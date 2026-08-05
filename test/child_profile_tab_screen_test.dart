@@ -10,7 +10,7 @@ void main() {
     Child(
       id: 'child-1',
       parentId: 1,
-      name: 'Амина',
+      name: 'Ахмад',
       ageGroup: '6-9',
       avatarId: 'default',
       createdAt: DateTime.utc(2026, 1, 1),
@@ -34,10 +34,11 @@ void main() {
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Профиль'), findsOneWidget);
-    expect(find.text('Амина'), findsOneWidget);
+    expect(find.text('Ахмад'), findsOneWidget);
     expect(find.text('6–9 лет'), findsOneWidget);
     expect(find.text('Сменить ребёнка'), findsOneWidget);
     expect(find.text('Родительский кабинет'), findsOneWidget);

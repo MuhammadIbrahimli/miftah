@@ -108,7 +108,7 @@ class LessonsRepository {
   /// Возвращает один approved-урок с полным контентом.
   ///
   /// В [Lesson.content] приходит один из ключей по типу модуля:
-  /// `letters` / `ayahs` / `story_scenes` / `dua`.
+  /// `letters` / `ayahs` / `story_chapters` / `dua`.
   /// При наличии кэша — мгновенно из Drift, затем фоновое обновление.
   Future<Lesson> getLessonDetail(
     String lessonId, {

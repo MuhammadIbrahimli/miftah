@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 
 /// Стиль полей ввода для экранов входа и регистрации.
@@ -10,11 +11,8 @@ InputDecoration authFieldDecoration({
   Widget? suffix,
 }) {
   final border = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-    borderSide: BorderSide(
-      color: AppColors.primary.withValues(alpha: 0.15),
-      width: 1.5,
-    ),
+    borderRadius: BorderRadius.circular(AppRadius.card),
+    borderSide: const BorderSide(color: AppColors.border, width: 1.5),
   );
 
   return InputDecoration(
@@ -27,15 +25,15 @@ InputDecoration authFieldDecoration({
     border: border,
     enabledBorder: border,
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      borderSide: const BorderSide(color: AppColors.primary, width: 2),
     ),
     errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.card),
       borderSide: const BorderSide(color: AppColors.error, width: 1.5),
     ),
     focusedErrorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.card),
       borderSide: const BorderSide(color: AppColors.error, width: 1.5),
     ),
   );
@@ -65,10 +63,10 @@ class AuthTabs extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.inputFill,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(3),
+        padding: const EdgeInsets.all(4),
         child: Row(
           children: [
             Expanded(
@@ -199,10 +197,10 @@ class PrimaryAuthButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.button),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.35),
+            color: AppColors.primary.withValues(alpha: 0.22),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -215,14 +213,13 @@ class PrimaryAuthButton extends StatelessWidget {
           foregroundColor: AppColors.surface,
           disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
           elevation: 0,
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size.fromHeight(54),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.button),
           ),
           textStyle: GoogleFonts.nunito(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            letterSpacing: 0.32,
           ),
         ),
         child: isLoading
@@ -253,12 +250,12 @@ class AuthFormCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.1),
-            blurRadius: 32,
-            offset: const Offset(0, 4),
+            color: AppColors.primary.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 6),
           ),
         ],
       ),

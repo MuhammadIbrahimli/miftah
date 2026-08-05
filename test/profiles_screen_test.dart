@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miftah/core/network/api_client.dart';
+import 'package:miftah/features/profiles/data/children_repository.dart';
 import 'package:miftah/features/profiles/domain/models/child.dart';
+import 'package:miftah/features/profiles/domain/models/profile_avatar.dart';
 import 'package:miftah/features/profiles/presentation/profiles_screen.dart';
+import 'package:miftah/features/profiles/presentation/providers/avatars_catalog.dart';
 import 'package:miftah/features/profiles/presentation/providers/children_list.dart';
 
 void main() {
@@ -10,24 +15,47 @@ void main() {
     Child(
       id: '1',
       parentId: 1,
-      name: 'Амина',
+      name: 'Ахмад',
       ageGroup: '6-9',
-      avatarId: 'default',
+      avatarId: 'boy_1',
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
     ),
   ];
+
+  final sampleAvatars = [
+    const ProfileAvatar(
+      id: 'boy_1',
+      label: 'Мальчик 1',
+      gender: 'boy',
+      path: 'avatars/boy_1.png',
+    ),
+    const ProfileAvatar(
+      id: 'girl_1',
+      label: 'Девочка 1',
+      gender: 'girl',
+      path: 'avatars/girl_1.png',
+    ),
+  ];
+
+  List<Override> baseOverrides({
+    List<Child> children = const [],
+    ChildrenRepository? repository,
+  }) {
+    return [
+      childrenListProvider.overrideWith(() => _FakeChildrenList(children)),
+      avatarsCatalogProvider.overrideWith(() => _FakeAvatarsCatalog(sampleAvatars)),
+      if (repository != null)
+        childrenRepositoryProvider.overrideWithValue(repository),
+    ];
+  }
 
   testWidgets('ProfilesScreen показывает список и кнопку добавления', (
     tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          childrenListProvider.overrideWith(
-            () => _FakeChildrenList(sampleChildren),
-          ),
-        ],
+        overrides: baseOverrides(children: sampleChildren),
         child: const MaterialApp(home: ProfilesScreen()),
       ),
     );
@@ -35,11 +63,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Кто учится сегодня?'), findsOneWidget);
-    expect(find.text('Амина'), findsOneWidget);
+    expect(find.text('Ахмад'), findsOneWidget);
     expect(find.text('6–9 лет'), findsOneWidget);
     expect(find.text('Добавить'), findsOneWidget);
     expect(find.text('Панель родителя'), findsOneWidget);
     expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
+    expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
   });
 
   testWidgets('ProfilesScreen показывает назад при открытии поверх стека', (
@@ -47,11 +76,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          childrenListProvider.overrideWith(
-            () => _FakeChildrenList(sampleChildren),
-          ),
-        ],
+        overrides: baseOverrides(children: sampleChildren),
         child: MaterialApp(
           home: Builder(
             builder: (context) => Scaffold(
@@ -89,9 +114,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          childrenListProvider.overrideWith(() => _FakeChildrenList(const [])),
-        ],
+        overrides: baseOverrides(),
         child: const MaterialApp(home: ProfilesScreen()),
       ),
     );
@@ -106,48 +129,66 @@ void main() {
     await tester.tap(find.text('Добавить').first);
     await tester.pumpAndSettle();
 
+    expect(find.text('Новый профиль'), findsOneWidget);
     expect(find.text('Имя ребёнка'), findsOneWidget);
-    expect(find.text('Например: Амина'), findsOneWidget);
+    expect(find.text('Например: Ахмад'), findsOneWidget);
     expect(find.text('Возраст'), findsOneWidget);
-    expect(find.text('Далее'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextFormField).first, 'Амина');
-    await tester.tap(find.text('Далее'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Установить PIN для этого профиля'), findsOneWidget);
-    expect(find.text('Пропустить'), findsOneWidget);
-    expect(find.text('Сохранить PIN'), findsOneWidget);
+    expect(find.text('Аватар'), findsOneWidget);
+    expect(find.text('Создать'), findsOneWidget);
+    expect(find.text('Отмена'), findsOneWidget);
   });
 
-  testWidgets('ProfilesScreen показывает замок для профиля с PIN', (
+  testWidgets('ProfilesScreen открывает форму редактирования профиля', (
     tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          childrenListProvider.overrideWith(
-            () => _FakeChildrenList([
-              Child(
-                id: '1',
-                parentId: 1,
-                name: 'Амина',
-                ageGroup: '6-9',
-                avatarId: 'default',
-                hasPin: true,
-                createdAt: DateTime.utc(2026, 1, 1),
-                updatedAt: DateTime.utc(2026, 1, 1),
-              ),
-            ]),
-          ),
-        ],
+        overrides: baseOverrides(
+          children: sampleChildren,
+          repository: _FakeChildrenRepository(),
+        ),
         child: const MaterialApp(home: ProfilesScreen()),
       ),
     );
 
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Изменить'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Изменить профиль'), findsOneWidget);
+    expect(find.text('Сохранить'), findsOneWidget);
+    expect(find.text('Аватар'), findsOneWidget);
+    expect(find.text('Ахмад'), findsWidgets);
+  });
+
+  testWidgets('ProfilesScreen показывает подтверждение удаления', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: baseOverrides(
+          children: sampleChildren,
+          repository: _FakeChildrenRepository(),
+        ),
+        child: const MaterialApp(home: ProfilesScreen()),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Удалить профиль?'), findsOneWidget);
+    expect(
+      find.textContaining('Профиль «Ахмад» и весь прогресс'),
+      findsOneWidget,
+    );
   });
 }
 
@@ -158,4 +199,42 @@ class _FakeChildrenList extends ChildrenList {
 
   @override
   Future<List<Child>> build() async => children;
+}
+
+class _FakeAvatarsCatalog extends AvatarsCatalog {
+  _FakeAvatarsCatalog(this.avatars);
+
+  final List<ProfileAvatar> avatars;
+
+  @override
+  Future<List<ProfileAvatar>> build() async => avatars;
+}
+
+class _FakeChildrenRepository extends ChildrenRepository {
+  _FakeChildrenRepository() : super(apiClient: _UnusedApiClient());
+
+  @override
+  Future<Child> updateChild({
+    required String id,
+    required String name,
+    required String ageGroup,
+    String? avatarId,
+  }) async {
+    return Child(
+      id: id,
+      parentId: 1,
+      name: name,
+      ageGroup: ageGroup,
+      avatarId: avatarId ?? 'boy_1',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 2),
+    );
+  }
+
+  @override
+  Future<void> deleteChild(String id) async {}
+}
+
+class _UnusedApiClient extends ApiClient {
+  _UnusedApiClient() : super(secureStorage: const FlutterSecureStorage());
 }

@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miftah/core/network/api_client.dart';
+import 'package:miftah/features/lessons/data/chapter_progress_store.dart';
 import 'package:miftah/features/lessons/domain/models/lesson.dart';
 import 'package:miftah/features/lessons/domain/models/lesson_content.dart';
-import 'package:miftah/features/lessons/domain/models/story_scene.dart';
+import 'package:miftah/features/lessons/domain/models/story_block.dart';
+import 'package:miftah/features/lessons/domain/models/story_chapter.dart';
 import 'package:miftah/features/lessons/presentation/providers/lesson_detail.dart';
 import 'package:miftah/features/lessons/presentation/story_lesson_screen.dart';
 import 'package:miftah/features/progress/data/progress_repository.dart';
@@ -21,22 +23,36 @@ void main() {
     order: 1,
     status: 'approved',
     content: LessonContent(
-      storyScenes: [
-        StoryScene(
+      storyChapters: [
+        StoryChapter(
           id: 'nuh-1',
           lessonId: 'nuh-ark',
-          sceneOrder: 1,
-          textRu: 'Нух мир ему строил ковчег.',
-          illustrationRef: 'illustrations/nuh-1.png',
-          audioFile: 'audio/nuh-1.mp3',
+          title: 'Глава 1',
+          order: 1,
+          blocks: const [
+            StoryBlock(
+              id: 'nuh-1-txt',
+              chapterId: 'nuh-1',
+              order: 1,
+              blockType: StoryBlockType.text,
+              textContent: 'Нух мир ему строил ковчег.',
+            ),
+          ],
         ),
-        StoryScene(
+        StoryChapter(
           id: 'nuh-2',
           lessonId: 'nuh-ark',
-          sceneOrder: 2,
-          textRu: 'Животные вошли в ковчег попарно.',
-          illustrationRef: 'illustrations/nuh-2.png',
-          audioFile: 'audio/nuh-2.mp3',
+          title: 'Глава 2',
+          order: 2,
+          blocks: const [
+            StoryBlock(
+              id: 'nuh-2-txt',
+              chapterId: 'nuh-2',
+              order: 1,
+              blockType: StoryBlockType.text,
+              textContent: 'Животные вошли в ковчег попарно.',
+            ),
+          ],
         ),
       ],
     ),
@@ -57,12 +73,19 @@ void main() {
       lessonDetailProvider(
         'nuh-ark',
       ).overrideWith(() => _FakeLessonDetail(sampleLesson)),
+      chapterProgressStoreProvider.overrideWithValue(
+        _FakeChapterProgressStore({}),
+      ),
+      readChaptersProvider((
+        childId: 'child-1',
+        lessonId: 'nuh-ark',
+      )).overrideWith((ref) async => <String>{}),
       if (progressRepository != null)
         progressRepositoryProvider.overrideWithValue(progressRepository),
     ];
   }
 
-  testWidgets('StoryLessonScreen показывает сцену и кнопку Далее', (
+  testWidgets('StoryLessonScreen открывает первую главу как страницу книги', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -77,13 +100,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Нух и ковчег'), findsOneWidget);
-    expect(find.text('Страница 1 из 2'), findsOneWidget);
+    expect(find.text('Глава 1'), findsOneWidget);
     expect(find.text('Нух мир ему строил ковчег.'), findsOneWidget);
     expect(find.text('Далее'), findsOneWidget);
-    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+    expect(find.text('Главы истории'), findsNothing);
   });
 
-  testWidgets('StoryLessonScreen на последней сцене показывает Завершить', (
+  testWidgets('StoryLessonScreen на последней главе показывает Завершить', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -98,14 +121,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Далее'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Страница 2 из 2'), findsOneWidget);
+    expect(find.text('Глава 2'), findsOneWidget);
     expect(find.text('Животные вошли в ковчег попарно.'), findsOneWidget);
-    expect(find.text('Завершить'), findsOneWidget);
+    expect(find.text('Завершить историю'), findsOneWidget);
   });
 
-  testWidgets('StoryLessonScreen сохраняет прогресс и показывает результат', (
+  testWidgets('StoryLessonScreen сохраняет прогресс при Завершить', (
     tester,
   ) async {
     final fakeProgress = _FakeProgressRepository();
@@ -122,8 +145,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Далее'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.text('Завершить'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Завершить историю'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
@@ -132,12 +155,9 @@ void main() {
     expect(fakeProgress.lastLessonId, 'nuh-ark');
     expect(fakeProgress.lastStars, 3);
     expect(find.text('Урок пройден!'), findsOneWidget);
-    expect(find.text('Ты заработал 3 звезды'), findsOneWidget);
-    expect(find.text('Вернуться к урокам'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
   });
 
-  testWidgets('StoryLessonScreen показывает пустое состояние без сцен', (
+  testWidgets('StoryLessonScreen показывает пустое состояние без глав', (
     tester,
   ) async {
     final emptyLesson = Lesson(
@@ -146,7 +166,7 @@ void main() {
       title: 'Пустой урок',
       order: 1,
       status: 'approved',
-      content: const LessonContent(storyScenes: []),
+      content: const LessonContent(storyChapters: []),
     );
 
     await tester.pumpWidget(
@@ -155,6 +175,13 @@ void main() {
           lessonDetailProvider(
             'empty',
           ).overrideWith(() => _FakeLessonDetail(emptyLesson)),
+          chapterProgressStoreProvider.overrideWithValue(
+            _FakeChapterProgressStore({}),
+          ),
+          readChaptersProvider((
+            childId: 'child-1',
+            lessonId: 'empty',
+          )).overrideWith((ref) async => <String>{}),
         ],
         child: app(
           const StoryLessonScreen(childId: 'child-1', lessonId: 'empty'),
@@ -164,30 +191,35 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('В этом уроке пока нет сцен'), findsOneWidget);
+    expect(find.text('В этом уроке пока нет глав'), findsOneWidget);
   });
 
-  testWidgets('StoryLessonScreen показывает длинный текст сцены целиком', (
+  testWidgets('StoryLessonScreen показывает один мини-плеер при audioFile', (
     tester,
   ) async {
-    const longText =
-        'Даже имея огромное царство, Сулейман оставался скромным рабом Аллаха. '
-        'Настоящее богатство — благодарность и ум. Он учил людей быть добрыми '
-        'и справедливыми, помнить о Творце в радости и в трудностях.';
-
-    final longLesson = Lesson(
-      id: 'long-story',
+    final withAudio = Lesson(
+      id: 'nuh-ark',
       moduleId: 'prophets',
-      title: 'Сулейман',
+      title: 'Нух и ковчег',
       order: 1,
       status: 'approved',
       content: LessonContent(
-        storyScenes: [
-          StoryScene(
-            id: 's1',
-            lessonId: 'long-story',
-            sceneOrder: 1,
-            textRu: longText,
+        storyChapters: [
+          StoryChapter(
+            id: 'nuh-1',
+            lessonId: 'nuh-ark',
+            title: 'Глава 1',
+            order: 1,
+            audioFile: 'https://example.com/stub.mp3',
+            blocks: const [
+              StoryBlock(
+                id: 'nuh-1-txt',
+                chapterId: 'nuh-1',
+                order: 1,
+                blockType: StoryBlockType.text,
+                textContent: 'Нух мир ему строил ковчег.',
+              ),
+            ],
           ),
         ],
       ),
@@ -197,20 +229,27 @@ void main() {
       ProviderScope(
         overrides: [
           lessonDetailProvider(
-            'long-story',
-          ).overrideWith(() => _FakeLessonDetail(longLesson)),
+            'nuh-ark',
+          ).overrideWith(() => _FakeLessonDetail(withAudio)),
+          chapterProgressStoreProvider.overrideWithValue(
+            _FakeChapterProgressStore({}),
+          ),
+          readChaptersProvider((
+            childId: 'child-1',
+            lessonId: 'nuh-ark',
+          )).overrideWith((ref) async => <String>{}),
         ],
         child: app(
-          const StoryLessonScreen(childId: 'child-1', lessonId: 'long-story'),
+          const StoryLessonScreen(childId: 'child-1', lessonId: 'nuh-ark'),
         ),
       ),
     );
 
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Даже имея огромное царство'), findsOneWidget);
-    expect(find.textContaining('благодарность и ум'), findsOneWidget);
-    expect(find.text('Завершить'), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.text('Послушать страницу'), findsNothing);
   });
 }
 
@@ -221,6 +260,28 @@ class _FakeLessonDetail extends LessonDetail {
 
   @override
   Future<Lesson> build(String lessonId) async => lesson;
+}
+
+class _FakeChapterProgressStore extends ChapterProgressStore {
+  _FakeChapterProgressStore(this._read);
+
+  final Set<String> _read;
+
+  @override
+  Future<Set<String>> readChapters({
+    required String childId,
+    required String lessonId,
+  }) async => Set<String>.from(_read);
+
+  @override
+  Future<Set<String>> markRead({
+    required String childId,
+    required String lessonId,
+    required String chapterId,
+  }) async {
+    _read.add(chapterId);
+    return Set<String>.from(_read);
+  }
 }
 
 class _FakeProgressRepository extends ProgressRepository {

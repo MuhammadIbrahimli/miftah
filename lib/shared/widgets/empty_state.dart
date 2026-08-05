@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_theme.dart';
-import 'geometric_ornament.dart';
 
-/// Декоративное пустое состояние с иллюстрацией и тёплым текстом.
+/// Декоративное пустое состояние Soft Storybook.
 class EmptyState extends StatelessWidget {
   /// Создаёт пустое состояние.
   const EmptyState({
@@ -35,47 +34,30 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 112,
-              height: 112,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  const Positioned(
-                    top: -6,
-                    left: -2,
-                    child: GeometricOrnament(size: 28, backgroundOpacity: 0.55),
-                  ),
-                  const Positioned(
-                    bottom: -4,
-                    right: -4,
-                    child: GeometricOrnament(size: 26, backgroundOpacity: 0.4),
-                  ),
-                  Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.primaryLight.withValues(alpha: 0.7),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.15),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Icon(icon, size: 40, color: AppColors.primary),
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.primaryLight,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
+              child: Icon(icon, size: 40, color: AppColors.primary),
             ),
             const SizedBox(height: 20),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+              style: GoogleFonts.literata(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
               ),
             ),
             if (subtitle != null) ...[
@@ -86,6 +68,7 @@ class EmptyState extends StatelessWidget {
                 style: GoogleFonts.nunito(
                   fontSize: 14,
                   height: 1.4,
+                  fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary,
                 ),
               ),

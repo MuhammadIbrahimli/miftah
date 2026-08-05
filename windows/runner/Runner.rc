@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.miftah" "\0"
-            VALUE "FileDescription", "miftah" "\0"
+            VALUE "FileDescription", "Miftah" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "miftah" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.miftah. All rights reserved." "\0"
             VALUE "OriginalFilename", "miftah.exe" "\0"
-            VALUE "ProductName", "miftah" "\0"
+            VALUE "ProductName", "Miftah" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

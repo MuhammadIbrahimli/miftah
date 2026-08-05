@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Декоративные исламские элементы из дизайн-системы (арки, звёзды, логотип).
+/// Декоративные исламские элементы из дизайн-системы (арки, орнаменты).
 abstract final class IslamicDecor {
   IslamicDecor._();
 }
@@ -281,82 +281,5 @@ class _DiamondDividerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DiamondDividerPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
-/// Логотип: полумесяц со звездой в круге.
-class CrescentLogo extends StatelessWidget {
-  /// Создаёт логотип-полумесяц.
-  const CrescentLogo({
-    this.size = 56,
-    this.color = AppColors.primary,
-    super.key,
-  });
-
-  /// Размер логотипа.
-  final double size;
-
-  /// Основной цвет.
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(size, size),
-      painter: _CrescentLogoPainter(color: color),
-    );
-  }
-}
-
-class _CrescentLogoPainter extends CustomPainter {
-  _CrescentLogoPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 56;
-    final circlePaint = Paint()
-      ..color = color.withValues(alpha: 0.2)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5 * s;
-    canvas.drawCircle(Offset(28 * s, 28 * s), 27 * s, circlePaint);
-
-    final crescent = Path()
-      ..moveTo(38 * s, 16 * s)
-      ..cubicTo(30 * s, 16 * s, 23 * s, 22 * s, 23 * s, 30 * s)
-      ..cubicTo(23 * s, 38 * s, 30 * s, 44 * s, 38 * s, 44 * s)
-      ..cubicTo(34 * s, 44 * s, 26 * s, 40 * s, 26 * s, 30 * s)
-      ..cubicTo(26 * s, 20 * s, 34 * s, 16 * s, 38 * s, 16 * s)
-      ..close();
-    canvas.drawPath(
-      crescent,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.fill,
-    );
-
-    final star = Path()
-      ..moveTo(42 * s, 18 * s)
-      ..lineTo(43.2 * s, 21.6 * s)
-      ..lineTo(47 * s, 21.6 * s)
-      ..lineTo(44 * s, 23.8 * s)
-      ..lineTo(45.2 * s, 27.4 * s)
-      ..lineTo(42 * s, 25.2 * s)
-      ..lineTo(38.8 * s, 27.4 * s)
-      ..lineTo(40 * s, 23.8 * s)
-      ..lineTo(37 * s, 21.6 * s)
-      ..lineTo(40.8 * s, 21.6 * s)
-      ..close();
-    canvas.drawPath(
-      star,
-      Paint()
-        ..color = AppColors.secondary
-        ..style = PaintingStyle.fill,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CrescentLogoPainter oldDelegate) =>
       oldDelegate.color != color;
 }

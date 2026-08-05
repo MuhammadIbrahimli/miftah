@@ -5,6 +5,9 @@
 		},
 		{
 			"path": "../../../../OSPanel/home/miftah-backend"
+		},
+		{
+			"path": "../../../../miftah-docs"
 		}
 	],
 	"settings": {}

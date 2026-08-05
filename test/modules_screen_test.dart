@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miftah/features/lessons/domain/models/module_summary.dart';
 import 'package:miftah/features/lessons/presentation/modules_screen.dart';
 import 'package:miftah/features/lessons/presentation/providers/modules.dart';
+import 'package:miftah/features/onboarding/data/child_learning_preferences.dart';
 import 'package:miftah/features/profiles/domain/models/child.dart';
 import 'package:miftah/features/profiles/presentation/providers/children_list.dart';
 import 'package:miftah/shared/widgets/module_card.dart';
@@ -48,37 +49,54 @@ void main() {
     Child(
       id: 'child-42',
       parentId: 1,
-      name: 'Амина',
+      name: 'Ахмад',
       ageGroup: '6-9',
-      avatarId: 'default',
+      avatarId: 'boy_1',
       currentStreak: 3,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
     ),
   ];
 
+  List<Override> baseOverrides({
+    required String childId,
+    required List<ModuleSummary> modules,
+    List<Child> children = const [],
+  }) {
+    return [
+      modulesProvider(childId).overrideWith(() => _FakeModules(modules)),
+      childrenListProvider.overrideWith(() => _FakeChildrenList(children)),
+      childLearningPreferencesProvider.overrideWithValue(
+        _FakeLearningPreferences(),
+      ),
+    ];
+  }
+
   testWidgets('ModulesScreen показывает сетку карточек модулей', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1400));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          modulesProvider(
-            'child-42',
-          ).overrideWith(() => _FakeModules(sampleModules)),
-          childrenListProvider.overrideWith(
-            () => _FakeChildrenList(sampleChildren),
-          ),
-        ],
+        overrides: baseOverrides(
+          childId: 'child-42',
+          modules: sampleModules,
+          children: sampleChildren,
+        ),
         child: const MaterialApp(home: ModulesScreen(childId: 'child-42')),
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Разделы'), findsOneWidget);
     expect(find.byTooltip('Сменить профиль'), findsOneWidget);
-    expect(find.textContaining('Амина!'), findsOneWidget);
+    expect(find.textContaining('Ахмад!'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.byIcon(Icons.local_fire_department_rounded), findsOneWidget);
     expect(find.text('Арабский алфавит'), findsOneWidget);
@@ -91,19 +109,37 @@ void main() {
   });
 
   testWidgets('ModulesScreen показывает пустое состояние', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1400));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          modulesProvider('child-1').overrideWith(() => _FakeModules(const [])),
-        ],
+        overrides: baseOverrides(childId: 'child-1', modules: const []),
         child: const MaterialApp(home: ModulesScreen(childId: 'child-1')),
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Пока нет доступных модулей'), findsOneWidget);
   });
+}
+
+class _FakeLearningPreferences implements ChildLearningPreferences {
+  @override
+  Future<void> savePreferredModule(String childId, String? moduleId) async {}
+
+  @override
+  Future<String?> readPreferredModule(String childId) async => null;
+
+  @override
+  Future<void> dismissAgeBanner(String childId) async {}
+
+  @override
+  Future<bool> isAgeBannerDismissed(String childId) async => false;
 }
 
 class _FakeModules extends Modules {

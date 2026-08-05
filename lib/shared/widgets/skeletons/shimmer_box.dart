@@ -3,9 +3,9 @@ import 'package:shimmer/shimmer.dart';
 
 import '../../../core/theme/app_theme.dart';
 
-/// Базовый прямоугольник со shimmer-пульсацией.
+/// Базовый прямоугольник со shimmer Soft Storybook.
 class ShimmerBox extends StatelessWidget {
-  /// Создаёт серый плейсхолдер с анимацией shimmer.
+  /// Создаёт кремовый плейсхолдер с анимацией shimmer.
   const ShimmerBox({
     this.width,
     this.height,
@@ -30,7 +30,7 @@ class ShimmerBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
       baseColor: AppColors.border,
-      highlightColor: AppColors.primaryLight.withValues(alpha: 0.85),
+      highlightColor: AppColors.surface,
       child: Container(
         width: width,
         height: height,

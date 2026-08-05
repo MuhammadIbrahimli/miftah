@@ -6,10 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/network/error_message_mapper.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_view.dart';
-import '../../../shared/widgets/islamic_decor.dart';
+import '../../../shared/widgets/lesson_chrome.dart';
 import '../../../shared/widgets/skeletons/badge_card_skeleton.dart';
 import '../../lessons/domain/models/module_summary.dart';
 import '../../lessons/presentation/providers/modules.dart';
@@ -60,11 +61,39 @@ class AchievementsScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       body: Column(
         children: [
-          _AchievementsHeader(
-            unlockedCount: unlockedCount,
-            totalBadges: totalBadges,
-            canPop: canPop,
+          LessonTopBar(
+            title: 'Достижения',
+            subtitle: totalBadges > 0
+                ? '$unlockedCount из $totalBadges получено'
+                : 'Звёзды и награды за старание',
+            showBack: canPop,
             onBack: canPop ? () => context.pop() : null,
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.starBadge,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.star_rounded,
+                    size: 16,
+                    color: AppColors.secondary.withValues(alpha: 0.95),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${childStats.points}',
+                    style: GoogleFonts.nunito(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           Expanded(
             child: modulesAsync.when(
@@ -107,88 +136,6 @@ class AchievementsScreen extends ConsumerWidget {
   }
 }
 
-class _AchievementsHeader extends StatelessWidget {
-  const _AchievementsHeader({
-    required this.unlockedCount,
-    required this.totalBadges,
-    required this.canPop,
-    this.onBack,
-  });
-
-  final int unlockedCount;
-  final int totalBadges;
-  final bool canPop;
-  final VoidCallback? onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(
-            bottom: BorderSide(
-              color: AppColors.primary.withValues(alpha: 0.08),
-            ),
-          ),
-        ),
-        child: Row(
-          children: [
-            if (canPop)
-              Material(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  onTap: onBack,
-                  borderRadius: BorderRadius.circular(12),
-                  child: const SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(
-                      Icons.chevron_left_rounded,
-                      color: AppColors.primary,
-                      size: 28,
-                    ),
-                  ),
-                ),
-              ),
-            if (canPop) const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Достижения',
-                    style: GoogleFonts.nunito(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    '$unlockedCount из $totalBadges получено',
-                    style: GoogleFonts.nunito(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Star8Decor(
-              color: AppColors.secondary,
-              size: 22,
-              opacity: 0.9,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _AchievementsBody extends StatelessWidget {
   const _AchievementsBody({
     required this.modules,
@@ -217,31 +164,38 @@ class _AchievementsBody extends StatelessWidget {
     final totalStars = progress.fold<int>(0, (sum, item) => sum + item.stars);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 80),
       children: [
         _LevelPointsCard(totalPoints: totalPoints),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         _StreakCard(currentStreak: currentStreak),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         _ProgressSummaryCard(
           overallPercent: overallPercent,
           completedLessons: completedLessons,
           totalStars: totalStars,
           modules: modules,
         ),
-        const SizedBox(height: 20),
-        const DiamondDivider(color: AppColors.primary, opacity: 0.12),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         Text(
-          'БЕЙДЖИ',
-          style: GoogleFonts.nunito(
-            fontSize: 13,
+          'Бейджи',
+          style: GoogleFonts.literata(
+            fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
-            letterSpacing: 0.08 * 13,
+            color: AppColors.primary,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
+        Text(
+          'Награды за добрые успехи',
+          style: GoogleFonts.nunito(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 14),
         if (badges.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
@@ -289,11 +243,14 @@ class _LevelPointsCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.14),
-          width: 1.5,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,7 +262,7 @@ class _LevelPointsCard extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primary.withValues(alpha: 0.12),
+                  color: AppColors.primaryLight,
                 ),
                 child: const Icon(
                   Icons.workspace_premium_rounded,
@@ -320,10 +277,10 @@ class _LevelPointsCard extends StatelessWidget {
                   children: [
                     Text(
                       'Уровень $level',
-                      style: GoogleFonts.nunito(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.textPrimary,
+                      style: GoogleFonts.literata(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
                         height: 1.1,
                       ),
                     ),
@@ -390,11 +347,14 @@ class _StreakCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.secondary.withValues(alpha: 0.28),
-          width: 1.5,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.secondary.withValues(alpha: 0.1),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -403,7 +363,7 @@ class _StreakCard extends StatelessWidget {
             height: 56,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.secondary.withValues(alpha: 0.14),
+              color: AppColors.starBadge,
             ),
             child: const Icon(
               Icons.local_fire_department_rounded,
@@ -418,9 +378,9 @@ class _StreakCard extends StatelessWidget {
               children: [
                 Text(
                   '$currentStreak',
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.literata(
                     fontSize: 36,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.secondary,
                     height: 1,
                   ),
@@ -477,7 +437,14 @@ class _ProgressSummaryCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.primary,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.22),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -498,9 +465,9 @@ class _ProgressSummaryCard extends StatelessWidget {
                     children: [
                       Text(
                         'Общий прогресс',
-                        style: GoogleFonts.nunito(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                        style: GoogleFonts.literata(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
                       ),
@@ -694,17 +661,20 @@ class _BadgeCard extends StatelessWidget {
         : 'Получено';
 
     return Opacity(
-      opacity: unlocked ? 1 : 0.6,
+      opacity: unlocked ? 1 : 0.72,
       child: Container(
         decoration: BoxDecoration(
-          color: unlocked ? AppColors.surface : const Color(0xFFF5F5F5),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: unlocked
-                ? AppColors.secondary.withValues(alpha: 0.2)
-                : const Color(0xFFE8E8E8),
-            width: 1.5,
-          ),
+          color: unlocked ? AppColors.surface : AppColors.primaryLight.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          boxShadow: unlocked
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.06),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         child: Stack(
           children: [
@@ -719,8 +689,8 @@ class _BadgeCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: unlocked
-                          ? AppColors.secondary.withValues(alpha: 0.12)
-                          : const Color(0xFFEAEAEA),
+                          ? AppColors.starBadge
+                          : AppColors.letterLocked.withValues(alpha: 0.35),
                     ),
                     child: Icon(
                       unlocked
@@ -729,7 +699,7 @@ class _BadgeCard extends StatelessWidget {
                       size: unlocked ? 26 : 20,
                       color: unlocked
                           ? AppColors.secondary
-                          : const Color(0xFF999999),
+                          : AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -740,7 +710,7 @@ class _BadgeCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: unlocked
                           ? AppColors.textPrimary
-                          : const Color(0xFF999999),
+                          : AppColors.textSecondary,
                       height: 1.3,
                     ),
                     textAlign: TextAlign.center,
@@ -752,9 +722,7 @@ class _BadgeCard extends StatelessWidget {
                     unlocked ? earnedLabel : 'Ещё не получено',
                     style: GoogleFonts.nunito(
                       fontSize: 10,
-                      color: unlocked
-                          ? AppColors.textSecondary
-                          : const Color(0xFFBBBBBB),
+                      color: AppColors.textSecondary,
                       height: 1.4,
                     ),
                     textAlign: TextAlign.center,
@@ -763,13 +731,13 @@ class _BadgeCard extends StatelessWidget {
               ),
             ),
             if (unlocked)
-              const Positioned(
+              Positioned(
                 top: 8,
                 right: 8,
-                child: Star8Decor(
-                  color: AppColors.secondary,
-                  size: 12,
-                  opacity: 0.8,
+                child: Icon(
+                  Icons.star_rounded,
+                  size: 14,
+                  color: AppColors.secondary.withValues(alpha: 0.85),
                 ),
               ),
           ],

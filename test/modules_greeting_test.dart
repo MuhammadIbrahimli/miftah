@@ -5,8 +5,8 @@ void main() {
   group('modulesGreeting', () {
     test('утро с именем', () {
       expect(
-        modulesGreeting(childName: 'Амина', now: DateTime(2026, 7, 31, 8, 30)),
-        'Доброе утро, Амина!',
+        modulesGreeting(childName: 'Ахмад', now: DateTime(2026, 7, 31, 8, 30)),
+        'Доброе утро, Ахмад!',
       );
     });
 
@@ -26,8 +26,8 @@ void main() {
 
     test('ночь считается вечером', () {
       expect(
-        modulesGreeting(childName: 'Амина', now: DateTime(2026, 7, 31, 2)),
-        'Добрый вечер, Амина!',
+        modulesGreeting(childName: 'Ахмад', now: DateTime(2026, 7, 31, 2)),
+        'Добрый вечер, Ахмад!', 
       );
     });
 

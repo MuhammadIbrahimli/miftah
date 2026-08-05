@@ -5,8 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/feedback/sound_preferences.dart';
 import '../../../core/network/error_message_mapper.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/lesson_chrome.dart';
 import '../../auth/presentation/providers/auth_state.dart';
 
 /// Защищённый родительский кабинет (пункты-заглушки + выход).
@@ -59,62 +61,25 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
       backgroundColor: AppColors.background,
       body: Column(
         children: [
-          SafeArea(
-            bottom: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                  ),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Material(
-                    color: AppColors.primaryLight,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      onTap: () => context.pop(),
-                      borderRadius: BorderRadius.circular(12),
-                      child: const SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: Icon(
-                          Icons.chevron_left_rounded,
-                          color: AppColors.primary,
-                          size: 28,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Icon(
-                    Icons.lock_rounded,
-                    color: AppColors.primary,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Для родителей',
-                    style: GoogleFonts.nunito(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ],
+          const LessonTopBar(
+            title: 'Для родителей',
+            subtitle: 'Настройки и подписка',
+            trailing: Padding(
+              padding: EdgeInsets.only(left: 8),
+              child: Icon(
+                Icons.lock_rounded,
+                color: AppColors.primary,
+                size: 20,
               ),
             ),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
               children: [
                 _SettingsCard(
-                  sectionTitle: 'УПРАВЛЕНИЕ',
+                  sectionTitle: 'Управление',
                   children: [
                     _SettingRow(
                       icon: Icons.manage_accounts_rounded,
@@ -168,29 +133,22 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 _SettingsCard(
-                  sectionTitle: 'ПОДПИСКА',
+                  sectionTitle: 'Подписка',
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
                           onTap: () => _showStub('Подписка'),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.card),
                           child: Ink(
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFFFFF8E7), Color(0xFFFFF3D0)],
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: AppColors.secondary.withValues(
-                                  alpha: 0.27,
-                                ),
+                              color: AppColors.starBadge,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.card,
                               ),
                             ),
                             child: Padding(
@@ -200,12 +158,20 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(
-                                        Icons.credit_card_rounded,
-                                        color: AppColors.secondary,
-                                        size: 18,
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: AppColors.surface,
+                                        ),
+                                        child: const Icon(
+                                          Icons.credit_card_rounded,
+                                          color: AppColors.secondary,
+                                          size: 18,
+                                        ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
@@ -213,17 +179,18 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                                           children: [
                                             Text(
                                               'Оформить подписку',
-                                              style: GoogleFonts.nunito(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w800,
-                                                color: const Color(0xFF5A4000),
+                                              style: GoogleFonts.literata(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.primary,
                                               ),
                                             ),
                                             Text(
                                               'Открыть все уроки и функции',
                                               style: GoogleFonts.nunito(
                                                 fontSize: 12,
-                                                color: const Color(0xFF8A6000),
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.textSecondary,
                                               ),
                                             ),
                                           ],
@@ -238,7 +205,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                                     'перехода.',
                                     style: GoogleFonts.nunito(
                                       fontSize: 12,
-                                      color: const Color(0xFF7A5200),
+                                      color: AppColors.textSecondary,
                                       height: 1.5,
                                     ),
                                   ),
@@ -251,7 +218,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 _SettingsCard(
                   children: [
                     _SettingRow(
@@ -283,12 +250,12 @@ class _SettingsCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 1),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -298,14 +265,13 @@ class _SettingsCard extends StatelessWidget {
         children: [
           if (sectionTitle != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
               child: Text(
                 sectionTitle!,
-                style: GoogleFonts.nunito(
-                  fontSize: 11,
+                style: GoogleFonts.literata(
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                  letterSpacing: 0.08 * 11,
+                  color: AppColors.primary,
                 ),
               ),
             ),
@@ -337,6 +303,9 @@ class _SettingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textColor = color ?? AppColors.textPrimary;
     final iconColor = color ?? AppColors.primary;
+    final iconBg = color == null
+        ? AppColors.primaryLight
+        : color!.withValues(alpha: 0.12);
 
     return Material(
       color: Colors.transparent,
@@ -353,8 +322,8 @@ class _SettingRow extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(10),
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(AppRadius.small + 2),
                 ),
                 child: Icon(icon, size: 17, color: iconColor),
               ),
@@ -431,7 +400,7 @@ class _SettingSwitchRow extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.small + 2),
             ),
             child: Icon(icon, size: 17, color: AppColors.primary),
           ),

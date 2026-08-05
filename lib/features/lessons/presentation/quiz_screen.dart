@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/feedback/ui_feedback.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -127,7 +128,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   Color _optionBorderColor(String option) {
     if (!_answered) {
-      return AppColors.primary.withValues(alpha: 0.1);
+      return AppColors.border;
     }
     if (option == _current.correctAnswer) {
       return AppColors.success;
@@ -135,7 +136,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     if (option == _selectedAnswer) {
       return AppColors.error;
     }
-    return AppColors.primary.withValues(alpha: 0.1);
+    return AppColors.border;
   }
 
   Color _optionFillColor(String option) {
@@ -155,6 +156,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   Widget build(BuildContext context) {
     final total = _questions.length;
     final isLast = _index >= total - 1;
+    final progress = ((_index + 1) / total).clamp(0.0, 1.0);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -163,58 +165,89 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
           LessonTopBar(
             title: 'Проверим знания',
             subtitle: 'Вопрос ${_index + 1} из $total',
-            trailing: SizedBox(
-              width: 60,
-              height: 5,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: ColoredBox(
-                  color: AppColors.primaryLight,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: ((_index + 1) / total).clamp(0.0, 1.0),
-                      child: const ColoredBox(color: AppColors.primary),
+            trailing: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${_index + 1}/$total',
+                  style: GoogleFonts.nunito(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: 72,
+                  height: 8,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 8,
+                      backgroundColor: AppColors.primaryLight,
+                      valueColor: const AlwaysStoppedAnimation(
+                        AppColors.primary,
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DecoratedBox(
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: AppColors.primaryLight,
-                        width: 1.5,
-                      ),
+                      borderRadius: BorderRadius.circular(AppRadius.hero),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.1),
-                          blurRadius: 24,
-                          offset: const Offset(0, 4),
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          blurRadius: 22,
+                          offset: const Offset(0, 6),
                         ),
                       ],
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        _current.questionText,
-                        style: GoogleFonts.nunito(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                          height: 1.35,
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.starBadge,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'Вопрос ${_index + 1}',
+                            style: GoogleFonts.nunito(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
+                            ),
+                          ),
                         ),
-                        textAlign: TextAlign.center,
-                      ),
+                        const SizedBox(height: 16),
+                        Text(
+                          _current.questionText,
+                          style: GoogleFonts.literata(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                            height: 1.35,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -232,30 +265,16 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                         fillColor: _optionFillColor(option),
                         onTap: _answered ? null : () => _selectAnswer(option),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                     ],
                 ],
               ),
             ),
           ),
           if (_showNext)
-            SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(
-                    top: BorderSide(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                    ),
-                  ),
-                ),
-                child: AppButton(
-                  label: isLast ? 'Узнать результат' : 'Далее',
-                  onPressed: _goNext,
-                ),
-              ),
+            LessonBottomAction(
+              label: isLast ? 'Узнать результат' : 'Далее',
+              onPressed: _goNext,
             ),
         ],
       ),
@@ -280,20 +299,20 @@ class _QuizOptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: fillColor,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.cardLarge),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         child: Ink(
           decoration: BoxDecoration(
             color: fillColor,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
             border: Border.all(color: borderColor, width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.05),
-                blurRadius: 6,
-                offset: const Offset(0, 1),
+                color: AppColors.primary.withValues(alpha: 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
@@ -302,9 +321,9 @@ class _QuizOptionCard extends StatelessWidget {
             child: Text(
               label,
               style: GoogleFonts.nunito(
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: AppColors.primary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -443,22 +462,55 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog> {
       alignment: Alignment.center,
       children: [
         AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+          ),
           title: Text(
             'Урок пройден!',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary),
+            textAlign: TextAlign.center,
+            style: GoogleFonts.literata(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+            ),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_starsLabel),
-              const SizedBox(height: AppSpacing.s + AppSpacing.xs),
-              ProgressStars(count: widget.stars, size: 36),
+              Text(
+                _starsLabel,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.nunito(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.m),
+              ProgressStars(count: widget.stars, size: 40),
+              const SizedBox(height: AppSpacing.s),
+              Text(
+                'Машаллах! Продолжай в том же духе',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.nunito(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ],
           ),
+          actionsAlignment: MainAxisAlignment.center,
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           actions: [
-            AppButton(label: 'Вернуться к урокам', onPressed: widget.onDone),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                label: 'Вернуться к урокам',
+                onPressed: widget.onDone,
+              ),
+            ),
           ],
         ),
         if (_confetti != null)
@@ -477,7 +529,7 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog> {
                 AppColors.secondary,
                 AppColors.success,
                 AppColors.primary,
-                AppColors.primaryLight,
+                AppColors.starBadge,
               ],
             ),
           ),

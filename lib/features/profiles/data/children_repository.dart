@@ -7,7 +7,7 @@ import '../domain/models/children_response.dart';
 
 part 'children_repository.g.dart';
 
-/// Репозиторий профилей детей: список / создание / удаление.
+/// Репозиторий профилей детей: список / создание / обновление / удаление.
 class ChildrenRepository {
   /// Создаёт репозиторий с HTTP-клиентом.
   ChildrenRepository({required this.apiClient});
@@ -27,15 +27,16 @@ class ChildrenRepository {
     required String name,
     required String ageGroup,
     String? avatarId,
-    String? pinCode,
+    int? avatarColor,
   }) async {
+    final resolvedAvatarId = avatarId ?? avatarColor?.toString() ?? 'boy_1';
+
     final response = await apiClient.post<Map<String, dynamic>>(
       '/children',
       data: {
         'name': name,
         'age_group': ageGroup,
-        'avatar_id': ?avatarId,
-        'pin_code': ?pinCode,
+        'avatar_id': resolvedAvatarId,
       },
     );
 
@@ -50,17 +51,31 @@ class ChildrenRepository {
     throw StateError('Неожиданный формат ответа create child API');
   }
 
-  /// Проверяет PIN профиля ребёнка. Возвращает `true`, если PIN верный.
-  Future<bool> verifyPin({
-    required String childId,
-    required String pinCode,
+  /// Обновляет профиль ребёнка по [id].
+  Future<Child> updateChild({
+    required String id,
+    required String name,
+    required String ageGroup,
+    String? avatarId,
   }) async {
-    final response = await apiClient.post<Map<String, dynamic>>(
-      '/children/$childId/verify-pin',
-      data: {'pin_code': pinCode},
+    final response = await apiClient.put<Map<String, dynamic>>(
+      '/children/$id',
+      data: {
+        'name': name,
+        'age_group': ageGroup,
+        if (avatarId != null) 'avatar_id': avatarId,
+      },
     );
+
     final json = _asJsonMap(response.data);
-    return json['valid'] == true;
+    final data = json['data'];
+    if (data is Map<String, dynamic>) {
+      return Child.fromJson(data);
+    }
+    if (data is Map) {
+      return Child.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw StateError('Неожиданный формат ответа update child API');
   }
 
   /// Удаляет профиль ребёнка по [id].

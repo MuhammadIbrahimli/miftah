@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Цветовая схема карточки модуля.
 typedef ModuleColorScheme = ({Color bg, Color border, Color text});
 
-/// Палитра карточек модулей из Figma.
+/// Палитра карточек модулей Soft Storybook.
 ModuleColorScheme moduleColorScheme(String moduleId) {
   return switch (moduleId) {
     'alphabet' => (
-      bg: const Color(0xFFEBF5F0),
-      border: const Color(0xFFB0D9C5),
-      text: const Color(0xFF2D6A4F),
+      bg: const Color(0xFFDBE7DC),
+      border: const Color(0xFFB5C9B8),
+      text: const Color(0xFF2F4F3E),
     ),
     'surahs' => (
       bg: const Color(0xFFFDF3E0),
@@ -43,14 +44,16 @@ class ModuleCard extends StatelessWidget {
   const ModuleCard({
     required this.title,
     required this.progressPercent,
-    required this.icon,
     required this.accentColor,
+    this.icon,
+    this.iconAsset,
     this.moduleId,
     this.completedLessons,
     this.totalLessons,
     this.onTap,
+    this.isRecommended = false,
     super.key,
-  });
+  }) : assert(icon != null || iconAsset != null);
 
   /// Название модуля.
   final String title;
@@ -58,13 +61,16 @@ class ModuleCard extends StatelessWidget {
   /// Прогресс модуля в процентах (0–100).
   final int progressPercent;
 
-  /// Иконка модуля.
-  final IconData icon;
+  /// Material-иконка модуля (fallback, если нет [iconAsset]).
+  final IconData? icon;
+
+  /// Путь к PNG-глифу модуля.
+  final String? iconAsset;
 
   /// Акцентный цвет (fallback, если нет [moduleId]).
   final Color accentColor;
 
-  /// Идентификатор модуля для палитры Figma.
+  /// Идентификатор модуля для палитры Soft Storybook.
   final String? moduleId;
 
   /// Число пройденных уроков.
@@ -75,6 +81,9 @@ class ModuleCard extends StatelessWidget {
 
   /// Обработчик нажатия.
   final VoidCallback? onTap;
+
+  /// Показывает бейдж «Рекомендуем начать здесь».
+  final bool isRecommended;
 
   @override
   Widget build(BuildContext context) {
@@ -89,87 +98,137 @@ class ModuleCard extends StatelessWidget {
 
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.cardLarge),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         child: Ink(
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: colors.border, width: 1.5),
+            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+            border: Border.all(
+              color: isRecommended ? colors.text : colors.border,
+              width: isRecommended ? 2 : 1,
+            ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.07),
-                blurRadius: 12,
-                offset: const Offset(0, 2),
+                color: colors.text.withValues(
+                  alpha: isRecommended ? 0.14 : 0.08,
+                ),
+                blurRadius: isRecommended ? 18 : 14,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: colors.bg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Icon(icon, color: colors.text, size: 24),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  title,
-                  style: GoogleFonts.nunito(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const Spacer(),
-                const SizedBox(height: 12),
-                Row(
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (completedLessons != null && totalLessons != null)
-                      Expanded(
-                        child: Text(
-                          '$completedLessons/$totalLessons уроков',
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: colors.bg,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: colors.border),
+                      ),
+                      alignment: Alignment.center,
+                      child: iconAsset != null
+                          ? Image.asset(
+                              iconAsset!,
+                              width: 28,
+                              height: 28,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => Icon(
+                                icon ?? Icons.school_rounded,
+                                color: colors.text,
+                                size: 26,
+                              ),
+                            )
+                          : Icon(icon, color: colors.text, size: 26),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      title,
+                      style: GoogleFonts.literata(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                        height: 1.2,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const Spacer(),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (completedLessons != null && totalLessons != null)
+                          Expanded(
+                            child: Text(
+                              '$completedLessons/$totalLessons',
+                              style: GoogleFonts.nunito(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        Text(
+                          '$progressPercent%',
                           style: GoogleFonts.nunito(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: colors.text,
                           ),
                         ),
-                      )
-                    else
-                      const Spacer(),
-                    Text(
-                      '$progressPercent%',
-                      style: GoogleFonts.nunito(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: colors.text,
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: fraction,
+                        minHeight: 8,
+                        backgroundColor: colors.bg,
+                        valueColor: AlwaysStoppedAnimation(colors.text),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 5),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: fraction,
-                    minHeight: 4,
-                    backgroundColor: colors.bg,
-                    valueColor: AlwaysStoppedAnimation(colors.text),
+              ),
+              if (isRecommended)
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.success.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      'Рекомендуем начать здесь',
+                      style: GoogleFonts.nunito(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.success,
+                      ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

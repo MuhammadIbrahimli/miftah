@@ -11,11 +11,16 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/lesson_card.dart';
 import '../../../shared/widgets/skeletons/lesson_card_skeleton.dart';
+import '../../profiles/presentation/providers/children_list.dart';
 import '../../progress/domain/models/progress.dart';
 import '../../progress/presentation/providers/progress.dart'
     show progressProvider;
 import '../domain/models/module.dart';
+import 'alphabet_module_body.dart';
+import 'dua_module_body.dart';
+import 'prophets_module_body.dart';
 import 'providers/lessons.dart';
+import 'surahs_module_body.dart';
 
 /// Экран списка уроков выбранного модуля.
 class ModuleLessonsScreen extends ConsumerWidget {
@@ -36,6 +41,19 @@ class ModuleLessonsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lessonsAsync = ref.watch(lessonsProvider(childId));
     final progressAsync = ref.watch(progressProvider(childId));
+    final childrenAsync = ref.watch(childrenListProvider);
+
+    final totalPoints = childrenAsync.maybeWhen(
+      data: (children) {
+        for (final child in children) {
+          if (child.id == childId) {
+            return child.totalPoints;
+          }
+        }
+        return 0;
+      },
+      orElse: () => 0,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -68,6 +86,43 @@ class ModuleLessonsScreen extends ConsumerWidget {
             for (final item in progressAsync.valueOrNull ?? const <Progress>[])
               item.lessonId: item,
           };
+
+          if (module.id == 'alphabet') {
+            return AlphabetModuleBody(
+              childId: childId,
+              module: module,
+              progressByLessonId: progressByLessonId,
+              totalPoints: totalPoints,
+            );
+          }
+
+          if (module.id == 'surahs') {
+            return SurahsModuleBody(
+              childId: childId,
+              module: module,
+              progressByLessonId: progressByLessonId,
+              totalPoints: totalPoints,
+            );
+          }
+
+          if (module.id == 'prophets') {
+            return ProphetsModuleBody(
+              childId: childId,
+              module: module,
+              progressByLessonId: progressByLessonId,
+              totalPoints: totalPoints,
+            );
+          }
+
+          if (module.id == 'dua') {
+            return DuaModuleBody(
+              childId: childId,
+              module: module,
+              progressByLessonId: progressByLessonId,
+              totalPoints: totalPoints,
+            );
+          }
+
           return _ModuleLessonsBody(
             childId: childId,
             module: module,
@@ -149,9 +204,9 @@ class _ModuleLessonsBody extends StatelessWidget {
                     children: [
                       Text(
                         module.title,
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.literata(
                           fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
                         ),
                       ),

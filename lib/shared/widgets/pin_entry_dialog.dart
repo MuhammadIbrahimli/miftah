@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
-import 'app_button.dart';
 
 /// Ряд из 4 отдельных полей для ввода PIN-кода.
 class PinDigitsInput extends StatefulWidget {
@@ -128,7 +129,7 @@ class PinDigitsInputState extends State<PinDigitsInput> {
   Widget build(BuildContext context) {
     final borderColor = widget.hasError
         ? AppColors.error
-        : AppColors.primary.withValues(alpha: 0.25);
+        : AppColors.border;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -136,8 +137,8 @@ class PinDigitsInputState extends State<PinDigitsInput> {
         for (var i = 0; i < 4; i++) ...[
           if (i > 0) const SizedBox(width: 10),
           SizedBox(
-            width: 48,
-            height: 56,
+            width: 52,
+            height: 60,
             child: TextField(
               controller: _controllers[i],
               focusNode: _focusNodes[i],
@@ -147,26 +148,27 @@ class PinDigitsInputState extends State<PinDigitsInput> {
               keyboardType: TextInputType.number,
               obscureText: true,
               maxLength: 4,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: GoogleFonts.nunito(
+                fontSize: 24,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: AppColors.primary,
               ),
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
                 counterText: '',
                 filled: true,
                 fillColor: AppColors.inputFill,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                   borderSide: BorderSide(color: borderColor, width: 1.5),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                   borderSide: BorderSide(color: borderColor, width: 1.5),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                   borderSide: BorderSide(
                     color: widget.hasError
                         ? AppColors.error
@@ -335,115 +337,212 @@ class _PinEntryDialogState extends State<PinEntryDialog>
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return Dialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(
-        widget.title,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
-        ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
       ),
-      content: AnimatedBuilder(
-        animation: _shakeAnimation,
-        builder: (context, child) {
-          return Transform.translate(
-            offset: Offset(_shakeAnimation.value, 0),
-            child: child,
-          );
-        },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.primaryLight,
+              ),
+              child: const Icon(
+                Icons.lock_rounded,
+                color: AppColors.primary,
+                size: 26,
+              ),
+            ),
+            const SizedBox(height: 14),
             Text(
-              widget.requireConfirmation ? 'Новый PIN-код' : 'PIN-код',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              widget.title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.literata(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              widget.requireConfirmation
+                  ? 'Придумайте код для кабинета родителей'
+                  : 'Только для взрослых',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.nunito(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: AppSpacing.s),
-            PinDigitsInput(
-              key: _pinKey,
-              enabled: !_isVerifying,
-              hasError: _hasError,
-              onChanged: (value) {
-                setState(() {
-                  _pin = value;
-                  _errorText = null;
-                });
+            const SizedBox(height: 20),
+            AnimatedBuilder(
+              animation: _shakeAnimation,
+              builder: (context, child) {
+                return Transform.translate(
+                  offset: Offset(_shakeAnimation.value, 0),
+                  child: child,
+                );
               },
-              onCompleted: (_) {
-                if (!widget.requireConfirmation) {
-                  _submit();
-                }
-              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.requireConfirmation ? 'Новый PIN-код' : 'PIN-код',
+                    style: GoogleFonts.nunito(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s),
+                  PinDigitsInput(
+                    key: _pinKey,
+                    enabled: !_isVerifying,
+                    hasError: _hasError,
+                    onChanged: (value) {
+                      setState(() {
+                        _pin = value;
+                        _errorText = null;
+                      });
+                    },
+                    onCompleted: (_) {
+                      if (!widget.requireConfirmation) {
+                        _submit();
+                      }
+                    },
+                  ),
+                  if (widget.requireConfirmation) ...[
+                    const SizedBox(height: AppSpacing.m),
+                    Text(
+                      'Повторите PIN-код',
+                      style: GoogleFonts.nunito(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s),
+                    PinDigitsInput(
+                      key: _confirmKey,
+                      enabled: !_isVerifying,
+                      autofocus: false,
+                      hasError: _hasError,
+                      onChanged: (value) {
+                        setState(() {
+                          _confirmPin = value;
+                          _errorText = null;
+                        });
+                      },
+                      onCompleted: (_) => _submit(),
+                    ),
+                  ],
+                  if (_errorText != null) ...[
+                    const SizedBox(height: AppSpacing.s),
+                    Text(
+                      _errorText!,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.nunito(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-            if (widget.requireConfirmation) ...[
-              const SizedBox(height: AppSpacing.m),
-              Text(
-                'Повторите PIN-код',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s),
-              PinDigitsInput(
-                key: _confirmKey,
-                enabled: !_isVerifying,
-                autofocus: false,
-                hasError: _hasError,
-                onChanged: (value) {
-                  setState(() {
-                    _confirmPin = value;
-                    _errorText = null;
-                  });
-                },
-                onCompleted: (_) => _submit(),
-              ),
-            ],
-            if (_errorText != null) ...[
-              const SizedBox(height: AppSpacing.s),
-              Text(
-                _errorText!,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.error,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-      actionsAlignment: MainAxisAlignment.center,
-      actionsPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.m,
-        0,
-        AppSpacing.m,
-        AppSpacing.m,
-      ),
-      actions: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppButton(
+            const SizedBox(height: 22),
+            _PinDialogButton(
               label: widget.requireConfirmation ? 'Сохранить' : 'Продолжить',
               onPressed: _isVerifying ? null : _submit,
               isLoading: _isVerifying,
             ),
-            const SizedBox(height: AppSpacing.s),
-            AppButton(
-              label: 'Отмена',
-              variant: AppButtonVariant.secondary,
+            const SizedBox(height: 10),
+            TextButton(
               onPressed: _isVerifying
                   ? null
                   : () => Navigator.of(context).pop(),
+              child: Text(
+                'Отмена',
+                style: GoogleFonts.nunito(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
           ],
         ),
-      ],
+      ),
+    );
+  }
+}
+
+class _PinDialogButton extends StatelessWidget {
+  const _PinDialogButton({
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.button),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.2),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Material(
+          color: onPressed == null && !isLoading
+              ? AppColors.primary.withValues(alpha: 0.45)
+              : AppColors.primary,
+          borderRadius: BorderRadius.circular(AppRadius.button),
+          child: InkWell(
+            onTap: isLoading ? null : onPressed,
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            child: Center(
+              child: isLoading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.surface,
+                      ),
+                    )
+                  : Text(
+                      label,
+                      style: GoogleFonts.nunito(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.surface,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

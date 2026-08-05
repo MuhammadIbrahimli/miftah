@@ -4,13 +4,13 @@ import 'ayah.dart';
 import 'dua.dart';
 import 'letter.dart';
 import 'quiz_question.dart';
-import 'story_scene.dart';
+import 'story_chapter.dart';
 
 part 'lesson_content.freezed.dart';
 part 'lesson_content.g.dart';
 
 /// Контент урока: один из ключей по типу модуля
-/// (`letters` / `ayahs` / `story_scenes` / `dua`) плюс опциональные
+/// (`letters` / `ayahs` / `story_chapters` / `dua`) плюс опциональные
 /// `quiz_questions`.
 @freezed
 class LessonContent with _$LessonContent {
@@ -19,7 +19,7 @@ class LessonContent with _$LessonContent {
   const factory LessonContent({
     List<Letter>? letters,
     List<Ayah>? ayahs,
-    List<StoryScene>? storyScenes,
+    List<StoryChapter>? storyChapters,
     List<Dua>? dua,
     List<QuizQuestion>? quizQuestions,
   }) = _LessonContent;

@@ -4,21 +4,35 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_radius.dart';
 import 'app_spacing.dart';
 
-/// Цветовые токены приложения Miftah.
+/// Цветовые токены Soft Storybook UI.
 abstract final class AppColors {
-  static const Color primary = Color(0xFF2D6A4F);
-  static const Color primaryLight = Color(0xFFD8F0E1);
-  static const Color secondary = Color(0xFFE8A93B);
-  static const Color background = Color(0xFFF7FBF8);
+  /// Глубокий лесной зелёный — primary actions и заголовки.
+  static const Color primary = Color(0xFF2F4F3E);
+
+  /// Мягкий шалфей — изученные плитки и трек прогресса.
+  static const Color primaryLight = Color(0xFFDBE7DC);
+
+  /// Тёплый солнечный акцент — награды и звёзды.
+  static const Color secondary = Color(0xFFD4A017);
+
+  /// Кремовая «хлопковая бумага» — фон экранов.
+  static const Color background = Color(0xFFFAF7F2);
+
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textPrimary = Color(0xFF1A2E25);
-  static const Color textSecondary = Color(0xFF5A7A6A);
+  static const Color textPrimary = Color(0xFF2F4F3E);
+  static const Color textSecondary = Color(0xFF8A8F84);
 
   /// Фон полей ввода и мягких панелей.
-  static const Color inputFill = Color(0xFFF0F7F4);
-  static const Color success = Color(0xFF52B788);
-  static const Color error = Color(0xFFE07856);
-  static const Color border = Color(0xFFE3EDE7);
+  static const Color inputFill = Color(0xFFF3EFE7);
+  static const Color success = Color(0xFF5A9E78);
+  static const Color error = Color(0xFFC47A5A);
+  static const Color border = Color(0xFFE8E2D6);
+
+  /// Фон бейджа со звёздами / очками.
+  static const Color starBadge = Color(0xFFF4E8C1);
+
+  /// Приглушённый цвет заблокированных букв.
+  static const Color letterLocked = Color(0xFFC5C9C0);
 }
 
 /// Возвращает основную [ThemeData] приложения Miftah.
@@ -47,38 +61,38 @@ ThemeData buildAppTheme() {
       );
 
   final baseTextTheme = GoogleFonts.nunitoTextTheme().copyWith(
-    // Заголовки — минимум 24sp для детской аудитории
-    displayLarge: GoogleFonts.nunito(
+    // Storybook-заголовки — Literata (serif)
+    displayLarge: GoogleFonts.literata(
       fontSize: 40,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
     ),
-    displayMedium: GoogleFonts.nunito(
+    displayMedium: GoogleFonts.literata(
       fontSize: 34,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
     ),
-    displaySmall: GoogleFonts.nunito(
+    displaySmall: GoogleFonts.literata(
       fontSize: 28,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
     ),
-    headlineLarge: GoogleFonts.nunito(
+    headlineLarge: GoogleFonts.literata(
       fontSize: 26,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
     ),
-    headlineMedium: GoogleFonts.nunito(
+    headlineMedium: GoogleFonts.literata(
       fontSize: 24,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
     ),
-    headlineSmall: GoogleFonts.nunito(
+    headlineSmall: GoogleFonts.literata(
       fontSize: 22,
       fontWeight: FontWeight.w600,
       color: AppColors.textPrimary,
     ),
-    titleLarge: GoogleFonts.nunito(
+    titleLarge: GoogleFonts.literata(
       fontSize: 20,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
@@ -93,7 +107,7 @@ ThemeData buildAppTheme() {
       fontWeight: FontWeight.w600,
       color: AppColors.textSecondary,
     ),
-    // Body — минимум 16sp
+    // Body — Nunito, минимум 16sp
     bodyLarge: GoogleFonts.nunito(
       fontSize: 18,
       fontWeight: FontWeight.w500,
@@ -137,7 +151,7 @@ ThemeData buildAppTheme() {
       foregroundColor: AppColors.textPrimary,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: GoogleFonts.nunito(
+      titleTextStyle: GoogleFonts.literata(
         fontSize: 20,
         fontWeight: FontWeight.w700,
         color: AppColors.textPrimary,

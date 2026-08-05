@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import 'shimmer_box.dart';
 
-/// Skeleton-карточка урока (зеркало [LessonCard]).
+/// Skeleton-карточка урока Soft Storybook.
 class LessonCardSkeleton extends StatelessWidget {
   /// Создаёт плейсхолдер карточки урока.
   const LessonCardSkeleton({super.key});
@@ -14,11 +15,14 @@ class LessonCardSkeleton extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.1),
-          width: 1.5,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: const Row(
@@ -52,9 +56,9 @@ class LessonsListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, AppSpacing.l),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, AppSpacing.l),
       itemCount: itemCount,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, _) => const LessonCardSkeleton(),
     );
   }

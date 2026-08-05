@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/onboarding/presentation/pending_onboarding_resume.dart';
 import 'features/progress/data/progress_sync.dart';
 
 void main() {
@@ -21,10 +22,12 @@ class MiftahApp extends ConsumerWidget {
 
     final router = ref.watch(appRouterProvider);
 
-    return MaterialApp.router(
-      title: 'Miftah',
-      theme: buildAppTheme(),
-      routerConfig: router,
+    return PendingOnboardingResume(
+      child: MaterialApp.router(
+        title: 'Miftah',
+        theme: buildAppTheme(),
+        routerConfig: router,
+      ),
     );
   }
 }

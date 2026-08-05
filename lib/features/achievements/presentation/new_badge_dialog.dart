@@ -5,9 +5,9 @@ import 'package:flutter/material.dart' hide Badge;
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/feedback/ui_feedback.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../domain/models/badge.dart';
 import 'badge_icons.dart';
 
@@ -67,52 +67,97 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog> {
     return Stack(
       alignment: Alignment.center,
       children: [
-        AlertDialog(
-          title: Text(
-            'Новое достижение!',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary),
-            textAlign: TextAlign.center,
+        Dialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.secondary.withValues(alpha: 0.15),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Новое достижение!',
+                  style: GoogleFonts.literata(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                child: Icon(
-                  badgeIconData(widget.badge.iconName),
-                  size: 36,
-                  color: AppColors.secondary,
+                const SizedBox(height: AppSpacing.m),
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.starBadge,
+                  ),
+                  child: Icon(
+                    badgeIconData(widget.badge.iconName),
+                    size: 40,
+                    color: AppColors.secondary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.m),
-              Text(
-                widget.badge.title,
-                style: GoogleFonts.nunito(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                const SizedBox(height: AppSpacing.m),
+                Text(
+                  widget.badge.title,
+                  style: GoogleFonts.nunito(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                widget.badge.description,
-                style: GoogleFonts.nunito(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  widget.badge.description,
+                  style: GoogleFonts.nunito(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+                const SizedBox(height: AppSpacing.l),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.22),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                      child: InkWell(
+                        onTap: widget.onDone,
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                        child: Center(
+                          child: Text(
+                            'Круто!',
+                            style: GoogleFonts.nunito(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.surface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          actions: [AppButton(label: 'Круто!', onPressed: widget.onDone)],
         ),
         Align(
           alignment: Alignment.topCenter,

@@ -116,7 +116,7 @@ void main() {
     Child(
       id: 'child-1',
       parentId: 1,
-      name: 'Амина',
+      name: 'Ахмад',
       ageGroup: '6-9',
       avatarId: 'default',
       currentStreak: 5,

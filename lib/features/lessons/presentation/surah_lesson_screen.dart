@@ -2,14 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/network/error_message_mapper.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
@@ -18,6 +17,28 @@ import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
 import 'providers/lesson_detail.dart';
 import 'quiz_screen.dart';
+
+/// Акценты урока суры — Warm Sand.
+abstract final class _SurahLessonColors {
+  static const Color accent = Color(0xFF8B6000);
+  static const Color accentSoft = Color(0xFFFDF3E0);
+  static const Color accentBorder = Color(0xFFF0D090);
+}
+
+String _ayahCountLabel(int count) {
+  if (count <= 0) {
+    return 'Нет аятов';
+  }
+  final mod10 = count % 10;
+  final mod100 = count % 100;
+  if (mod10 == 1 && mod100 != 11) {
+    return '$count аят';
+  }
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return '$count аята';
+  }
+  return '$count аятов';
+}
 
 /// Экран прохождения урока модуля «Суры»: аяты в прокручиваемом списке.
 ///
@@ -292,129 +313,40 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
         ),
         data: (lesson) {
           final ayahs = lesson.content.ayahs ?? const <Ayah>[];
+          final hasPlaylist = ayahs.any((a) => a.audioFile.isNotEmpty);
+
           return Column(
             children: [
-              _SurahLessonHeader(title: lesson.title, ayahCount: ayahs.length),
+              LessonTopBar(
+                title: lesson.title,
+                subtitle: _ayahCountLabel(ayahs.length),
+                trailing: hasPlaylist
+                    ? LessonAudioFab(
+                        size: 44,
+                        isPlaying: _isPlayingAll,
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: () => _togglePlayAll(ayahs),
+                      )
+                    : null,
+              ),
               Expanded(
-                child: Stack(
-                  children: [
-                    _SurahLessonBody(
-                      lesson: lesson,
-                      scrollController: _scrollController,
-                      ayahKeyBuilder: _keyForAyah,
-                      highlightedIndex: _highlightedIndex,
-                      playingAyahId: _playingAyahId,
-                      isSaving: _isSaving,
-                      isPlayingAll: _isPlayingAll,
-                      onToggleAyah: (ayah, index) =>
-                          _toggleAyahAudio(ayah, index),
-                      onComplete: () => _completeLesson(lesson),
-                    ),
-                    if (ayahs.any((a) => a.audioFile.isNotEmpty))
-                      Positioned(
-                        bottom: 88,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: LessonAudioFab(
-                            size: 60,
-                            isPlaying: _isPlayingAll,
-                            icon: _isPlayingAll
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            onPressed: () => _togglePlayAll(ayahs),
-                          ),
-                        ),
-                      ),
-                  ],
+                child: _SurahLessonBody(
+                  lesson: lesson,
+                  scrollController: _scrollController,
+                  ayahKeyBuilder: _keyForAyah,
+                  highlightedIndex: _highlightedIndex,
+                  playingAyahId: _playingAyahId,
+                  isSaving: _isSaving,
+                  isPlayingAll: _isPlayingAll,
+                  onToggleAyah: (ayah, index) =>
+                      _toggleAyahAudio(ayah, index),
+                  onComplete: () => _completeLesson(lesson),
                 ),
               ),
             ],
           );
         },
       ),
-    );
-  }
-}
-
-/// Зелёный заголовок урока суры с закруглённым переходом к фону.
-class _SurahLessonHeader extends StatelessWidget {
-  const _SurahLessonHeader({required this.title, required this.ayahCount});
-
-  final String title;
-  final int ayahCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          color: AppColors.primary,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-          child: SafeArea(
-            bottom: false,
-            child: Row(
-              children: [
-                Material(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    onTap: () => context.pop(),
-                    borderRadius: BorderRadius.circular(12),
-                    child: const SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: Icon(
-                        Icons.chevron_left_rounded,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.nunito(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                      Text(
-                        '$ayahCount аятов',
-                        style: GoogleFonts.nunito(
-                          fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.75),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Container(
-          height: 20,
-          color: AppColors.primary,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              height: 20,
-              decoration: const BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -452,9 +384,10 @@ class _SurahLessonBody extends StatelessWidget {
       return Center(
         child: Text(
           'В этом уроке пока нет аятов',
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
+          style: GoogleFonts.nunito(
+            fontSize: 16,
+            color: AppColors.textSecondary,
+          ),
         ),
       );
     }
@@ -464,10 +397,11 @@ class _SurahLessonBody extends StatelessWidget {
         Expanded(
           child: ListView.separated(
             controller: scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 160),
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             itemCount: ayahs.length + 1,
             separatorBuilder: (_, index) =>
-                SizedBox(height: index == 0 ? 12 : 10),
+                SizedBox(height: index == 0 ? 14 : 10),
             itemBuilder: (context, index) {
               if (index == 0) {
                 return _BasmalahBanner(text: _basmalah);
@@ -489,16 +423,11 @@ class _SurahLessonBody extends StatelessWidget {
             },
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: AppButton(
-              label: 'Завершить урок',
-              onPressed: isSaving ? null : onComplete,
-              isLoading: isSaving,
-            ),
-          ),
+        LessonBottomAction(
+          label: 'Завершить урок',
+          onPressed: isSaving ? null : onComplete,
+          isLoading: isSaving,
+          accentColor: _SurahLessonColors.accent,
         ),
       ],
     );
@@ -513,20 +442,40 @@ class _BasmalahBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primaryLight),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+        boxShadow: [
+          BoxShadow(
+            color: _SurahLessonColors.accent.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Text(
-          text,
-          style: arabicTextStyle(fontSize: 20, color: AppColors.primary),
-          textAlign: TextAlign.center,
-          textDirection: TextDirection.rtl,
-        ),
+      child: Column(
+        children: [
+          Text(
+            text,
+            style: arabicTextStyle(
+              fontSize: 22,
+              color: _SurahLessonColors.accent,
+            ),
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Читай спокойно и внимательно',
+            style: GoogleFonts.nunito(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -550,26 +499,28 @@ class _AyahTile extends StatelessWidget {
     final hasAudio = ayah.audioFile.isNotEmpty;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.all(16),
+      duration: const Duration(milliseconds: 220),
+      padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
       decoration: BoxDecoration(
-        color: isHighlighted ? AppColors.primaryLight : AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: isHighlighted
+            ? _SurahLessonColors.accentSoft
+            : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         border: Border.all(
           color: isHighlighted
-              ? AppColors.primary
-              : AppColors.primary.withValues(alpha: 0.1),
-          width: 1.5,
+              ? _SurahLessonColors.accentBorder
+              : AppColors.border,
+          width: isHighlighted ? 1.5 : 1,
         ),
-        boxShadow: isHighlighted
-            ? [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  blurRadius: 16,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
+        boxShadow: [
+          BoxShadow(
+            color: _SurahLessonColors.accent.withValues(
+              alpha: isHighlighted ? 0.1 : 0.04,
+            ),
+            blurRadius: isHighlighted ? 16 : 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -586,7 +537,10 @@ class _AyahTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   ayah.arabicText,
-                  style: arabicTextStyle(fontSize: 22).copyWith(height: 1.8),
+                  style: arabicTextStyle(
+                    fontSize: 22,
+                    color: AppColors.primary,
+                  ).copyWith(height: 1.85),
                   textAlign: TextAlign.right,
                   textDirection: TextDirection.rtl,
                 ),
@@ -617,7 +571,8 @@ class _AyahTile extends StatelessWidget {
             Text(
               ayah.translationRu,
               style: GoogleFonts.nunito(
-                fontSize: 13,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
                 color: AppColors.textPrimary,
                 height: 1.5,
               ),
@@ -639,11 +594,18 @@ class _AyahNumberBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      width: 28,
-      height: 28,
+      width: 30,
+      height: 30,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isActive ? AppColors.primary : AppColors.primaryLight,
+        color: isActive
+            ? _SurahLessonColors.accent
+            : _SurahLessonColors.accentSoft,
+        border: Border.all(
+          color: isActive
+              ? _SurahLessonColors.accent
+              : _SurahLessonColors.accentBorder,
+        ),
       ),
       alignment: Alignment.center,
       child: Text(
@@ -651,7 +613,7 @@ class _AyahNumberBadge extends StatelessWidget {
         style: GoogleFonts.nunito(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: isActive ? Colors.white : AppColors.primary,
+          color: isActive ? AppColors.surface : _SurahLessonColors.accent,
         ),
       ),
     );
@@ -667,18 +629,18 @@ class _AyahAudioButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isPlaying ? AppColors.secondary : AppColors.primaryLight,
+      color: isPlaying ? AppColors.secondary : _SurahLessonColors.accentSoft,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onPressed,
         child: SizedBox(
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           child: Icon(
             isPlaying ? Icons.stop_rounded : Icons.volume_up_rounded,
-            size: 16,
-            color: isPlaying ? AppColors.textPrimary : AppColors.primary,
+            size: 18,
+            color: isPlaying ? AppColors.primary : _SurahLessonColors.accent,
           ),
         ),
       ),

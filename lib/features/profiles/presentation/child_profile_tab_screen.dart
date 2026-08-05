@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -9,6 +10,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../parent/presentation/open_parent_cabinet.dart';
+import '../domain/avatar_url.dart';
 import '../domain/models/child.dart';
 import 'providers/children_list.dart';
 
@@ -79,20 +81,26 @@ class _ProfileBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final avatarUrl = resolveAvatarUrl(child.avatarId);
+    final initial = child.name.isNotEmpty ? child.name[0].toUpperCase() : '?';
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.m),
       children: [
         const SizedBox(height: AppSpacing.m),
         Center(
-          child: CircleAvatar(
-            radius: 48,
-            backgroundColor: AppColors.primaryLight,
-            child: Text(
-              child.name.isNotEmpty ? child.name[0].toUpperCase() : '?',
-              style: theme.textTheme.displaySmall?.copyWith(
-                color: AppColors.primary,
-              ),
+          child: ClipOval(
+            child: SizedBox(
+              width: 96,
+              height: 96,
+              child: avatarUrl != null
+                  ? Image.network(
+                      avatarUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          _LetterAvatar(initial: initial),
+                    )
+                  : _LetterAvatar(initial: initial),
             ),
           ),
         ),
@@ -124,6 +132,29 @@ class _ProfileBody extends ConsumerWidget {
           onPressed: () => openParentCabinet(context, ref),
         ),
       ],
+    );
+  }
+}
+
+class _LetterAvatar extends StatelessWidget {
+  const _LetterAvatar({required this.initial});
+
+  final String initial;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: AppColors.primaryLight,
+      child: Center(
+        child: Text(
+          initial,
+          style: GoogleFonts.literata(
+            fontSize: 36,
+            fontWeight: FontWeight.w700,
+            color: AppColors.primary,
+          ),
+        ),
+      ),
     );
   }
 }

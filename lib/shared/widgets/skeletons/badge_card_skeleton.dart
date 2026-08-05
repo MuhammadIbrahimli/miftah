@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import 'shimmer_box.dart';
 
-/// Skeleton-карточка бейджа.
+/// Skeleton-карточка бейджа Soft Storybook.
 class BadgeCardSkeleton extends StatelessWidget {
   /// Создаёт плейсхолдер карточки бейджа.
   const BadgeCardSkeleton({super.key});
@@ -13,17 +14,20 @@ class BadgeCardSkeleton extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.1),
-          width: 1.5,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       padding: const EdgeInsets.all(14),
       child: const Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          ShimmerBox(width: 48, height: 48, borderRadius: 14),
+          ShimmerBox(width: 48, height: 48, shape: BoxShape.circle),
           SizedBox(height: 12),
           ShimmerBox(width: double.infinity, height: 13, borderRadius: 5),
           SizedBox(height: 6),
@@ -34,7 +38,7 @@ class BadgeCardSkeleton extends StatelessWidget {
   }
 }
 
-/// Skeleton экрана достижений: карточки статистики + сетка бейджей.
+/// Skeleton экрана достижений Soft Storybook.
 class AchievementsSkeleton extends StatelessWidget {
   /// Создаёт плейсхолдер экрана достижений.
   const AchievementsSkeleton({super.key});
@@ -42,17 +46,21 @@ class AchievementsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 80),
       children: [
         Container(
           height: 120,
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.14),
-              width: 1.5,
-            ),
+            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           child: const Column(
@@ -79,13 +87,21 @@ class AchievementsSkeleton extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        const ShimmerBox(width: double.infinity, height: 72, borderRadius: 20),
-        const SizedBox(height: 14),
-        const ShimmerBox(width: double.infinity, height: 140, borderRadius: 20),
-        const SizedBox(height: 28),
-        const ShimmerBox(width: 70, height: 13, borderRadius: 4),
         const SizedBox(height: 12),
+        const ShimmerBox(
+          width: double.infinity,
+          height: 72,
+          borderRadius: AppRadius.cardLarge,
+        ),
+        const SizedBox(height: 12),
+        const ShimmerBox(
+          width: double.infinity,
+          height: 140,
+          borderRadius: AppRadius.cardLarge,
+        ),
+        const SizedBox(height: 24),
+        const ShimmerBox(width: 90, height: 18, borderRadius: 6),
+        const SizedBox(height: 14),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),

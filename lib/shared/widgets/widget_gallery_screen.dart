@@ -101,11 +101,11 @@ class WidgetGalleryScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: ChildAvatarCard(name: 'Амина', onTap: () {}),
+                  child: ChildAvatarCard(name: 'Ахмад', onTap: () {}),
                 ),
                 Expanded(
                   child: ChildAvatarCard(
-                    name: 'Юсуф',
+                    name: 'Али',
                     isSelected: true,
                     onTap: () {},
                   ),

@@ -25,7 +25,7 @@ void main() {
 
     expect(find.byType(OnboardingScreen), findsOneWidget);
     expect(
-      find.text('Учите Коран и основы ислама вместе с ребёнком'),
+      find.text('Обучение Исламу, которое действительно нравится детям'),
       findsOneWidget,
     );
   });

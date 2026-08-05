@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:miftah/features/auth/presentation/auth_screen.dart';
-import 'package:miftah/shared/widgets/islamic_decor.dart';
+import 'package:miftah/shared/widgets/miftah_logo.dart';
 
 void main() {
   testWidgets('AuthScreen показывает форму входа', (tester) async {
@@ -85,14 +85,14 @@ void main() {
       ProviderScope(child: MaterialApp.router(routerConfig: router)),
     );
 
-    final logoBefore = tester.element(find.byType(CrescentLogo));
+    final logoBefore = tester.element(find.byType(MiftahLogo));
     final screenStateBefore = tester.state(find.byType(AuthScreen));
 
     await tester.tap(find.text('Регистрация'));
     await tester.pumpAndSettle();
 
     expect(find.text('Ваше имя'), findsOneWidget);
-    expect(tester.element(find.byType(CrescentLogo)), same(logoBefore));
+    expect(tester.element(find.byType(MiftahLogo)), same(logoBefore));
     expect(tester.state(find.byType(AuthScreen)), same(screenStateBefore));
   });
 }

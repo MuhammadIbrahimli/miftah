@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/network/error_message_mapper.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
@@ -99,8 +100,8 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
       return;
     }
     await _pageController.nextPage(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -152,20 +153,24 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
           final letters = lesson.content.letters ?? const <Letter>[];
           final letterCount = letters.length;
           final progress = letterCount > 0
-              ? (currentIndex) => (currentIndex + 1) / letterCount
-              : (_) => 0.0;
+              ? (_currentIndex + 1) / letterCount
+              : 0.0;
 
           return Column(
             children: [
               LessonTopBar(
                 title: letters.isNotEmpty && _currentIndex < letters.length
-                    ? letters[_currentIndex].nameRu
+                    ? 'Буква ${letters[_currentIndex].nameRu}'
                     : lesson.title,
                 subtitle: letterCount > 0
-                    ? 'Урок ${_currentIndex + 1} из $letterCount'
+                    ? '${_currentIndex + 1} из $letterCount'
                     : null,
                 trailing: letterCount > 0
-                    ? _LessonProgressBar(progress: progress(_currentIndex))
+                    ? _LessonProgressChip(
+                        current: _currentIndex + 1,
+                        total: letterCount,
+                        progress: progress,
+                      )
                     : null,
               ),
               Expanded(
@@ -189,30 +194,46 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
   }
 }
 
-/// Тонкая полоска прогресса урока (60×5).
-class _LessonProgressBar extends StatelessWidget {
-  const _LessonProgressBar({required this.progress});
+class _LessonProgressChip extends StatelessWidget {
+  const _LessonProgressChip({
+    required this.current,
+    required this.total,
+    required this.progress,
+  });
 
+  final int current;
+  final int total;
   final double progress;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 60,
-      height: 5,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(3),
-        child: ColoredBox(
-          color: AppColors.primaryLight,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: progress.clamp(0.0, 1.0),
-              child: const ColoredBox(color: AppColors.primary),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$current/$total',
+          style: GoogleFonts.nunito(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          width: 72,
+          height: 8,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress.clamp(0.0, 1.0),
+              minHeight: 8,
+              backgroundColor: AppColors.primaryLight,
+              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -246,9 +267,10 @@ class _LetterLessonBody extends StatelessWidget {
       return Center(
         child: Text(
           'В этом уроке пока нет букв',
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
+          style: GoogleFonts.nunito(
+            fontSize: 16,
+            color: AppColors.textSecondary,
+          ),
         ),
       );
     }
@@ -271,84 +293,12 @@ class _LetterLessonBody extends StatelessWidget {
             },
           ),
         ),
-        _LetterBottomBar(
+        LessonBottomAction(
           label: isLast ? 'Завершить урок' : 'Далее',
           onPressed: isSaving ? null : onNext,
           isLoading: isSaving && isLast,
         ),
       ],
-    );
-  }
-}
-
-/// Нижняя панель с кнопкой «Далее» / «Завершить урок».
-class _LetterBottomBar extends StatelessWidget {
-  const _LetterBottomBar({
-    required this.label,
-    required this.onPressed,
-    this.isLoading = false,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final bool isLoading;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(
-            top: BorderSide(color: AppColors.primary.withValues(alpha: 0.08)),
-          ),
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.3),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Material(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              onTap: isLoading ? null : onPressed,
-              borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: Center(
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          label,
-                          style: GoogleFonts.nunito(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -388,79 +338,102 @@ class _LetterPage extends StatelessWidget {
         : letter.letter;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.primaryLight, width: 1.5),
+              borderRadius: BorderRadius.circular(AppRadius.hero),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  blurRadius: 24,
-                  offset: const Offset(0, 4),
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  blurRadius: 22,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  Text(
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+                  ),
+                  child: Text(
                     mainLetter,
+                    textAlign: TextAlign.center,
                     style: arabicLargeTextStyle(
-                      fontSize: 120,
+                      fontSize: 112,
                       color: AppColors.primary,
                     ),
                     textDirection: TextDirection.rtl,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    letter.nameRu,
-                    style: GoogleFonts.nunito(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  letter.nameRu,
+                  style: GoogleFonts.literata(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Послушай и запомни написание',
+                  style: GoogleFonts.nunito(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                LessonAudioFab(
+                  isPlaying: isPlaying,
+                  size: 68,
+                  onPressed: letter.audioFile.isEmpty
+                      ? null
+                      : () => onPlayAudio(letter.audioFile),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
           Text(
-            'ФОРМЫ НАПИСАНИЯ',
-            style: GoogleFonts.nunito(
-              fontSize: 12,
+            'Формы написания',
+            style: GoogleFonts.literata(
+              fontSize: 20,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Как буква выглядит в слове',
+            style: GoogleFonts.nunito(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.35,
+            childAspectRatio: 1.2,
             children: [
               for (final (label, key) in _formLabels)
                 _FormCard(label: label, value: _formValue(key)),
             ],
-          ),
-          const SizedBox(height: 20),
-          Center(
-            child: LessonAudioFab(
-              isPlaying: isPlaying,
-              onPressed: letter.audioFile.isEmpty
-                  ? null
-                  : () => onPlayAudio(letter.audioFile),
-            ),
           ),
         ],
       ),
@@ -478,47 +451,42 @@ class _FormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final display = value.isEmpty ? '—' : value;
 
-    return DecoratedBox(
+    return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.1),
-          width: 1.5,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 1),
+            color: AppColors.primary.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              display,
-              style: arabicLargeTextStyle(
-                fontSize: 36,
-                fontWeight: FontWeight.w400,
-                color: AppColors.primary,
-              ),
-              textDirection: TextDirection.rtl,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            display,
+            style: arabicLargeTextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w400,
+              color: AppColors.primary,
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: GoogleFonts.nunito(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
-              ),
+            textDirection: TextDirection.rtl,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: GoogleFonts.nunito(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

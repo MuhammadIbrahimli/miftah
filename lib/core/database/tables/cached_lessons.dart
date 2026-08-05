@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 /// Кэш метаданных и не-letter контента урока.
 ///
 /// Буквы хранятся отдельно в [Letters]; остальные типы контента —
-/// в [contentJson] (ayahs / story_scenes / dua).
+/// в [contentJson] (ayahs / story_chapters / dua).
 class CachedLessons extends Table {
   /// Идентификатор урока.
   TextColumn get id => text()();
@@ -20,7 +20,7 @@ class CachedLessons extends Table {
   /// Статус модерации (`approved` и т.д.).
   TextColumn get status => text()();
 
-  /// JSON контента без letters (`ayahs`, `story_scenes`, `dua`, `quiz_questions`).
+  /// JSON контента без letters (`ayahs`, `story_chapters`, `dua`, `quiz_questions`).
   TextColumn get contentJson => text().withDefault(const Constant('{}'))();
 
   /// Когда урок был закэширован.

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/network/error_message_mapper.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -11,15 +12,20 @@ import '../../../shared/widgets/child_avatar_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/islamic_decor.dart';
-import '../../../shared/widgets/pin_entry_dialog.dart';
 import '../../../shared/widgets/skeletons/child_avatar_card_skeleton.dart';
 import '../../parent/presentation/open_parent_cabinet.dart';
 import '../data/children_repository.dart';
+import '../domain/avatar_url.dart';
 import '../domain/models/child.dart';
+import '../domain/models/profile_avatar.dart';
+import 'providers/avatars_catalog.dart';
 import 'providers/children_list.dart';
 
 /// Допустимые возрастные группы API (`age_group`).
 const _ageGroups = <String>['3-5', '6-9', '10-13'];
+
+/// Аватар по умолчанию при создании профиля.
+const _defaultAvatarId = 'boy_1';
 
 /// Подписи возрастных групп для UI.
 String _ageGroupLabel(String ageGroup) => switch (ageGroup) {
@@ -46,7 +52,7 @@ class ProfilesScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          const TopArchDecor(),
+          const TopArchDecor(opacity: 0.08),
           childrenAsync.when(
             loading: () => const ProfilesGridSkeleton(),
             error: (error, _) => ErrorView(
@@ -64,8 +70,11 @@ class ProfilesScreen extends ConsumerWidget {
                   Navigator.of(context).maybePop();
                 }
               },
-              onAdd: () => _showCreateChildDialog(context, ref),
-              onSelect: (child) => _openChildProfile(context, ref, child),
+              onAdd: () => _showChildFormDialog(context, ref),
+              onSelect: (child) => _openChildProfile(context, child),
+              onEdit: (child) =>
+                  _showChildFormDialog(context, ref, child: child),
+              onDelete: (child) => _confirmDeleteChild(context, ref, child),
               onOpenParent: () => openParentCabinet(context, ref),
             ),
           ),
@@ -74,43 +83,128 @@ class ProfilesScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _openChildProfile(
+  void _openChildProfile(BuildContext context, Child child) {
+    // go сбрасывает стек: иначе два StatefulShellRoute делят GlobalKey веток.
+    context.go('/child/${child.id}/learn');
+  }
+
+  Future<void> _showChildFormDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    Child? child,
+  }) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => _ChildFormDialog(child: child),
+    );
+
+    if (saved == true && context.mounted) {
+      await ref.read(childrenListProvider.notifier).refresh();
+    }
+  }
+
+  Future<void> _confirmDeleteChild(
     BuildContext context,
     WidgetRef ref,
     Child child,
   ) async {
-    if (child.hasPin) {
-      final pin = await PinEntryDialog.show(
-        context,
-        title: 'PIN профиля «${child.name}»',
-        onVerify: (entered) {
-          return ref
-              .read(childrenRepositoryProvider)
-              .verifyPin(childId: child.id, pinCode: entered);
-        },
-      );
-      if (pin == null || !context.mounted) {
-        return;
-      }
-    }
-
-    if (!context.mounted) {
-      return;
-    }
-    context.push('/child/${child.id}/learn');
-  }
-
-  Future<void> _showCreateChildDialog(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final created = await showDialog<bool>(
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => const _CreateChildDialog(),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+        ),
+        title: Text(
+          'Удалить профиль?',
+          style: GoogleFonts.literata(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            color: AppColors.primary,
+          ),
+        ),
+        content: Text(
+          'Профиль «${child.name}» и весь прогресс будут удалены без возможности восстановления.',
+          style: GoogleFonts.nunito(
+            fontSize: 14,
+            height: 1.4,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.m,
+          0,
+          AppSpacing.m,
+          AppSpacing.m,
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  style: TextButton.styleFrom(
+                    backgroundColor: AppColors.inputFill,
+                    foregroundColor: AppColors.textSecondary,
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Отмена',
+                    style: GoogleFonts.nunito(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  style: TextButton.styleFrom(
+                    backgroundColor: AppColors.error.withValues(alpha: 0.12),
+                    foregroundColor: AppColors.error,
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Удалить',
+                    style: GoogleFonts.nunito(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
 
-    if (created == true && context.mounted) {
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(childrenRepositoryProvider).deleteChild(child.id);
+      if (!context.mounted) {
+        return;
+      }
       await ref.read(childrenListProvider.notifier).refresh();
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Профиль «${child.name}» удалён')),
+      );
+    } catch (error) {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ErrorMessageMapper.map(error))),
+      );
     }
   }
 }
@@ -122,6 +216,8 @@ class _ProfilesBody extends StatelessWidget {
     required this.onBack,
     required this.onAdd,
     required this.onSelect,
+    required this.onEdit,
+    required this.onDelete,
     required this.onOpenParent,
   });
 
@@ -130,6 +226,8 @@ class _ProfilesBody extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onAdd;
   final ValueChanged<Child> onSelect;
+  final ValueChanged<Child> onEdit;
+  final ValueChanged<Child> onDelete;
   final VoidCallback onOpenParent;
 
   @override
@@ -137,62 +235,44 @@ class _ProfilesBody extends StatelessWidget {
     final title = canPop ? 'Управление профилями' : 'Кто учится сегодня?';
     final subtitle = canPop
         ? 'Добавьте или выберите профиль'
-        : 'Выберите профиль';
+        : 'Выберите профиль и откройте книгу знаний';
 
     return SafeArea(
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(20, canPop ? 12 : 36, 20, 20),
+            padding: EdgeInsets.fromLTRB(20, canPop ? 8 : 28, 20, 8),
             child: Column(
               children: [
                 if (canPop)
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Material(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        onTap: onBack,
-                        borderRadius: BorderRadius.circular(12),
-                        child: const SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: Icon(
-                            Icons.chevron_left_rounded,
-                            color: AppColors.primary,
-                            size: 28,
-                          ),
-                        ),
+                    child: IconButton(
+                      onPressed: onBack,
+                      icon: const Icon(
+                        Icons.chevron_left_rounded,
+                        color: AppColors.primary,
+                        size: 28,
                       ),
                     ),
                   ),
-                if (canPop) const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Star8Decor(size: 14, opacity: 0.7),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.nunito(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Star8Decor(size: 14, opacity: 0.7),
-                  ],
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.literata(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                    height: 1.2,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   subtitle,
+                  textAlign: TextAlign.center,
                   style: GoogleFonts.nunito(
-                    fontSize: 13,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -207,13 +287,14 @@ class _ProfilesBody extends StatelessWidget {
                     subtitle: 'Добавьте первый профиль — и учёба начнётся!',
                   )
                 : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 14,
-                          childAspectRatio: 0.85,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.82,
                         ),
                     itemCount: children.length + 1,
                     itemBuilder: (context, index) {
@@ -224,24 +305,29 @@ class _ProfilesBody extends StatelessWidget {
                       return ChildAvatarCard(
                         name: child.name,
                         subtitle: _ageGroupLabel(child.ageGroup),
+                        avatarUrl: resolveAvatarUrl(child.avatarId),
                         colorIndex: index,
-                        hasPin: child.hasPin,
                         onTap: () => onSelect(child),
+                        onEdit: () => onEdit(child),
+                        onDelete: () => onDelete(child),
                       );
                     },
                   ),
           ),
           if (children.isEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              child: AddProfileCard(onTap: onAdd),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: SizedBox(
+                height: 140,
+                child: AddProfileCard(onTap: onAdd),
+              ),
             ),
           if (!canPop)
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               child: OutlinedButton.icon(
                 onPressed: onOpenParent,
-                icon: const Icon(Icons.lock_outline, size: 15),
+                icon: const Icon(Icons.lock_outline_rounded, size: 16),
                 label: Text(
                   'Панель родителя',
                   style: GoogleFonts.nunito(
@@ -251,42 +337,54 @@ class _ProfilesBody extends StatelessWidget {
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.textSecondary,
-                  minimumSize: const Size.fromHeight(46),
-                  side: BorderSide(
-                    color: AppColors.primary.withValues(alpha: 0.18),
-                    width: 1.5,
-                  ),
+                  minimumSize: const Size.fromHeight(48),
+                  side: const BorderSide(color: AppColors.border),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.button),
                   ),
                 ),
               ),
             )
           else
-            const SizedBox(height: 28),
+            const SizedBox(height: 16),
         ],
       ),
     );
   }
 }
 
-class _CreateChildDialog extends ConsumerStatefulWidget {
-  const _CreateChildDialog();
+/// Диалог создания или редактирования профиля ребёнка.
+class _ChildFormDialog extends ConsumerStatefulWidget {
+  const _ChildFormDialog({this.child});
+
+  final Child? child;
 
   @override
-  ConsumerState<_CreateChildDialog> createState() => _CreateChildDialogState();
+  ConsumerState<_ChildFormDialog> createState() => _ChildFormDialogState();
 }
 
-class _CreateChildDialogState extends ConsumerState<_CreateChildDialog> {
+class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _pinKey = GlobalKey<PinDigitsInputState>();
-  String _ageGroup = '6-9';
-  String _pin = '';
+  late final TextEditingController _nameController;
+  late String _ageGroup;
+  late String _avatarId;
   bool _isLoading = false;
 
-  /// 0 — имя/возраст, 1 — опциональный PIN.
-  int _step = 0;
+  bool get _isEditing => widget.child != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final child = widget.child;
+    _nameController = TextEditingController(text: child?.name ?? '');
+    _ageGroup = child?.ageGroup ?? '6-9';
+    final existing = child?.avatarId;
+    _avatarId = (existing != null &&
+            existing != 'default' &&
+            int.tryParse(existing) == null)
+        ? existing
+        : _defaultAvatarId;
+  }
 
   @override
   void dispose() {
@@ -294,27 +392,29 @@ class _CreateChildDialogState extends ConsumerState<_CreateChildDialog> {
     super.dispose();
   }
 
-  void _goToPinStep() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate() || _isLoading) {
-      return;
-    }
-    setState(() => _step = 1);
-  }
-
-  Future<void> _submit({String? pinCode}) async {
-    if (_isLoading) {
       return;
     }
 
     setState(() => _isLoading = true);
     try {
-      await ref
-          .read(childrenRepositoryProvider)
-          .createChild(
-            name: _nameController.text.trim(),
-            ageGroup: _ageGroup,
-            pinCode: pinCode,
-          );
+      final repository = ref.read(childrenRepositoryProvider);
+      final name = _nameController.text.trim();
+      if (_isEditing) {
+        await repository.updateChild(
+          id: widget.child!.id,
+          name: name,
+          ageGroup: _ageGroup,
+          avatarId: _avatarId,
+        );
+      } else {
+        await repository.createChild(
+          name: name,
+          ageGroup: _ageGroup,
+          avatarId: _avatarId,
+        );
+      }
       if (!mounted) {
         return;
       }
@@ -325,7 +425,7 @@ class _CreateChildDialogState extends ConsumerState<_CreateChildDialog> {
       }
       final messenger = ScaffoldMessenger.of(context);
       final message = ErrorMessageMapper.map(error);
-      if (ErrorMessageMapper.isChildProfileLimitError(error)) {
+      if (!_isEditing && ErrorMessageMapper.isChildProfileLimitError(error)) {
         Navigator.of(context).pop(false);
         messenger.showSnackBar(SnackBar(content: Text(message)));
       } else {
@@ -338,156 +438,125 @@ class _CreateChildDialogState extends ConsumerState<_CreateChildDialog> {
     }
   }
 
-  Future<void> _submitWithPin() async {
-    final error = validateParentPin(_pin);
-    if (error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
-    await _submit(pinCode: _pin);
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (_step == 1) {
-      return AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Установить PIN для этого профиля',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.nunito(
-            fontWeight: FontWeight.w800,
-            fontSize: 16,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Необязательно. PIN защитит профиль от случайного выбора другим ребёнком.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.m),
-            PinDigitsInput(
-              key: _pinKey,
-              enabled: !_isLoading,
-              onChanged: (value) => setState(() => _pin = value),
-            ),
-          ],
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actionsPadding: const EdgeInsets.fromLTRB(
-          AppSpacing.m,
-          0,
-          AppSpacing.m,
-          AppSpacing.m,
-        ),
-        actions: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppButton(
-                label: 'Сохранить PIN',
-                onPressed: _isLoading ? null : _submitWithPin,
-                isLoading: _isLoading,
-              ),
-              const SizedBox(height: AppSpacing.s),
-              AppButton(
-                label: 'Пропустить',
-                variant: AppButtonVariant.secondary,
-                onPressed: _isLoading ? null : () => _submit(),
-              ),
-            ],
-          ),
-        ],
-      );
-    }
+    final avatarsAsync = ref.watch(avatarsCatalogProvider);
 
     return AlertDialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+      ),
       title: Text(
-        'Имя ребёнка',
-        style: GoogleFonts.nunito(
-          fontWeight: FontWeight.w800,
-          fontSize: 16,
-          color: AppColors.textPrimary,
+        _isEditing ? 'Изменить профиль' : 'Новый профиль',
+        style: GoogleFonts.literata(
+          fontWeight: FontWeight.w700,
+          fontSize: 18,
+          color: AppColors.primary,
         ),
       ),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                hintText: 'Например: Амина',
-                filled: true,
-                fillColor: AppColors.inputFill,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+      content: SizedBox(
+        width: 320,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    hintText: 'Например: Ахмад',
+                    labelText: 'Имя ребёнка',
+                    filled: true,
+                    fillColor: AppColors.inputFill,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                  ),
+                  enabled: !_isLoading,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Введите имя';
+                    }
+                    return null;
+                  },
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: AppColors.primary.withValues(alpha: 0.2),
-                    width: 1.5,
+                const SizedBox(height: AppSpacing.s + AppSpacing.xs),
+                DropdownButtonFormField<String>(
+                  initialValue: _ageGroup,
+                  decoration: InputDecoration(
+                    labelText: 'Возраст',
+                    filled: true,
+                    fillColor: AppColors.inputFill,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  items: [
+                    for (final group in _ageGroups)
+                      DropdownMenuItem(
+                        value: group,
+                        child: Text(_ageGroupLabel(group)),
+                      ),
+                  ],
+                  onChanged: _isLoading
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            _ageGroup = value;
+                          }
+                        },
+                ),
+                const SizedBox(height: AppSpacing.m),
+                Text(
+                  'Аватар',
+                  style: GoogleFonts.nunito(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: AppColors.primary.withValues(alpha: 0.2),
-                    width: 1.5,
+                const SizedBox(height: 10),
+                avatarsAsync.when(
+                  loading: () => const SizedBox(
+                    height: 72,
+                    child: Center(
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  ),
+                  error: (_, _) => Text(
+                    'Не удалось загрузить аватары',
+                    style: GoogleFonts.nunito(
+                      fontSize: 13,
+                      color: AppColors.error,
+                    ),
+                  ),
+                  data: (avatars) => _AvatarPicker(
+                    avatars: avatars,
+                    selectedId: _avatarId,
+                    enabled: !_isLoading,
+                    onSelected: (id) => setState(() => _avatarId = id),
                   ),
                 ),
-              ),
-              enabled: !_isLoading,
-              textCapitalization: TextCapitalization.words,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Введите имя';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: AppSpacing.s + AppSpacing.xs),
-            DropdownButtonFormField<String>(
-              initialValue: _ageGroup,
-              decoration: InputDecoration(
-                labelText: 'Возраст',
-                filled: true,
-                fillColor: AppColors.inputFill,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              items: [
-                for (final group in _ageGroups)
-                  DropdownMenuItem(
-                    value: group,
-                    child: Text(_ageGroupLabel(group)),
-                  ),
               ],
-              onChanged: _isLoading
-                  ? null
-                  : (value) {
-                      if (value != null) {
-                        _ageGroup = value;
-                      }
-                    },
             ),
-          ],
+          ),
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,
@@ -522,13 +591,89 @@ class _CreateChildDialogState extends ConsumerState<_CreateChildDialog> {
             const SizedBox(width: 10),
             Expanded(
               child: AppButton(
-                label: 'Далее',
-                onPressed: _isLoading ? null : _goToPinStep,
+                label: _isEditing ? 'Сохранить' : 'Создать',
+                onPressed: _isLoading ? null : _submit,
+                isLoading: _isLoading,
               ),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _AvatarPicker extends StatelessWidget {
+  const _AvatarPicker({
+    required this.avatars,
+    required this.selectedId,
+    required this.onSelected,
+    required this.enabled,
+  });
+
+  final List<ProfileAvatar> avatars;
+  final String selectedId;
+  final ValueChanged<String> onSelected;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        for (final avatar in avatars)
+          _AvatarChoice(
+            avatar: avatar,
+            selected: avatar.id == selectedId,
+            enabled: enabled,
+            onTap: () => onSelected(avatar.id),
+          ),
+      ],
+    );
+  }
+}
+
+class _AvatarChoice extends StatelessWidget {
+  const _AvatarChoice({
+    required this.avatar,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final ProfileAvatar avatar;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: selected ? 2.5 : 1,
+          ),
+        ),
+        padding: const EdgeInsets.all(2),
+        child: ClipOval(
+          child: Image.network(
+            mediaUrlFromPath(avatar.path),
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const ColoredBox(
+              color: AppColors.primaryLight,
+              child: Icon(Icons.person_rounded, color: AppColors.primary),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

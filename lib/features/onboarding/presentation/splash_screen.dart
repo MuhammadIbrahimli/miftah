@@ -4,15 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/geometric_ornament.dart';
 import '../../../shared/widgets/islamic_decor.dart';
+import '../../../shared/widgets/miftah_logo.dart';
 import '../../auth/presentation/providers/auth_state.dart';
 import '../data/onboarding_preferences.dart';
 
 const _splashDuration = Duration(milliseconds: 1800);
 const _storageTimeout = Duration(seconds: 3);
 
-/// Стартовый экран приложения.
+/// Стартовый экран приложения Soft Storybook.
 class SplashScreen extends ConsumerStatefulWidget {
   /// Создаёт splash-экран.
   const SplashScreen({super.key});
@@ -78,56 +78,35 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          const TopArchDecor(color: Colors.white, opacity: 0.13),
-          const BottomArchDecor(color: Colors.white, opacity: 0.11),
-          const Positioned(
-            top: 136,
-            left: 32,
-            child: GeometricOrnament(
-              size: 48,
-              strokeColor: Colors.white,
-              backgroundOpacity: 0.2,
-              animated: true,
-            ),
-          ),
-          const Positioned(
-            right: 32,
-            bottom: 136,
-            child: GeometricOrnament(
-              size: 56,
-              strokeColor: Colors.white,
-              backgroundOpacity: 0.16,
-              animated: true,
-            ),
-          ),
+          const TopArchDecor(opacity: 0.1),
+          const BottomArchDecor(opacity: 0.08),
           Center(
             child: FadeTransition(
               opacity: _fadeAnimation,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CrescentLogo(size: 112, color: Colors.white),
-                  const SizedBox(height: 20),
+                  const MiftahLogo(size: 120),
+                  const SizedBox(height: 24),
                   Text(
                     'Miftah',
-                    style: GoogleFonts.amiri(
-                      color: Colors.white,
-                      fontSize: 48,
+                    style: GoogleFonts.literata(
+                      color: AppColors.primary,
+                      fontSize: 44,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
+                      letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     'Исламское обучение для детей',
                     style: GoogleFonts.nunito(
-                      color: Colors.white.withValues(alpha: 0.82),
+                      color: AppColors.textSecondary,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
                     ),
                   ),
                 ],

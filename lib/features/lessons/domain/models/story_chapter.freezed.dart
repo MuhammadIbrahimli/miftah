@@ -3,7 +3,7 @@
 // ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-part of 'story_scene.dart';
+part of 'story_chapter.dart';
 
 // **************************************************************************
 // FreezedGenerator
@@ -15,67 +15,67 @@ final _privateConstructorUsedError = UnsupportedError(
   'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
 );
 
-StoryScene _$StorySceneFromJson(Map<String, dynamic> json) {
-  return _StoryScene.fromJson(json);
+StoryChapter _$StoryChapterFromJson(Map<String, dynamic> json) {
+  return _StoryChapter.fromJson(json);
 }
 
 /// @nodoc
-mixin _$StoryScene {
+mixin _$StoryChapter {
   String get id => throw _privateConstructorUsedError;
   String get lessonId => throw _privateConstructorUsedError;
-  int get sceneOrder => throw _privateConstructorUsedError;
-  String get textRu => throw _privateConstructorUsedError;
-  String get illustrationRef => throw _privateConstructorUsedError;
+  String get title => throw _privateConstructorUsedError;
+  int get order => throw _privateConstructorUsedError;
   String get audioFile => throw _privateConstructorUsedError;
+  List<StoryBlock> get blocks => throw _privateConstructorUsedError;
 
-  /// Serializes this StoryScene to a JSON map.
+  /// Serializes this StoryChapter to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
-  /// Create a copy of StoryScene
+  /// Create a copy of StoryChapter
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
-  $StorySceneCopyWith<StoryScene> get copyWith =>
+  $StoryChapterCopyWith<StoryChapter> get copyWith =>
       throw _privateConstructorUsedError;
 }
 
 /// @nodoc
-abstract class $StorySceneCopyWith<$Res> {
-  factory $StorySceneCopyWith(
-    StoryScene value,
-    $Res Function(StoryScene) then,
-  ) = _$StorySceneCopyWithImpl<$Res, StoryScene>;
+abstract class $StoryChapterCopyWith<$Res> {
+  factory $StoryChapterCopyWith(
+    StoryChapter value,
+    $Res Function(StoryChapter) then,
+  ) = _$StoryChapterCopyWithImpl<$Res, StoryChapter>;
   @useResult
   $Res call({
     String id,
     String lessonId,
-    int sceneOrder,
-    String textRu,
-    String illustrationRef,
+    String title,
+    int order,
     String audioFile,
+    List<StoryBlock> blocks,
   });
 }
 
 /// @nodoc
-class _$StorySceneCopyWithImpl<$Res, $Val extends StoryScene>
-    implements $StorySceneCopyWith<$Res> {
-  _$StorySceneCopyWithImpl(this._value, this._then);
+class _$StoryChapterCopyWithImpl<$Res, $Val extends StoryChapter>
+    implements $StoryChapterCopyWith<$Res> {
+  _$StoryChapterCopyWithImpl(this._value, this._then);
 
   // ignore: unused_field
   final $Val _value;
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of StoryScene
+  /// Create a copy of StoryChapter
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
     Object? id = null,
     Object? lessonId = null,
-    Object? sceneOrder = null,
-    Object? textRu = null,
-    Object? illustrationRef = null,
+    Object? title = null,
+    Object? order = null,
     Object? audioFile = null,
+    Object? blocks = null,
   }) {
     return _then(
       _value.copyWith(
@@ -87,22 +87,22 @@ class _$StorySceneCopyWithImpl<$Res, $Val extends StoryScene>
                 ? _value.lessonId
                 : lessonId // ignore: cast_nullable_to_non_nullable
                       as String,
-            sceneOrder: null == sceneOrder
-                ? _value.sceneOrder
-                : sceneOrder // ignore: cast_nullable_to_non_nullable
+            title: null == title
+                ? _value.title
+                : title // ignore: cast_nullable_to_non_nullable
+                      as String,
+            order: null == order
+                ? _value.order
+                : order // ignore: cast_nullable_to_non_nullable
                       as int,
-            textRu: null == textRu
-                ? _value.textRu
-                : textRu // ignore: cast_nullable_to_non_nullable
-                      as String,
-            illustrationRef: null == illustrationRef
-                ? _value.illustrationRef
-                : illustrationRef // ignore: cast_nullable_to_non_nullable
-                      as String,
             audioFile: null == audioFile
                 ? _value.audioFile
                 : audioFile // ignore: cast_nullable_to_non_nullable
                       as String,
+            blocks: null == blocks
+                ? _value.blocks
+                : blocks // ignore: cast_nullable_to_non_nullable
+                      as List<StoryBlock>,
           )
           as $Val,
     );
@@ -110,47 +110,47 @@ class _$StorySceneCopyWithImpl<$Res, $Val extends StoryScene>
 }
 
 /// @nodoc
-abstract class _$$StorySceneImplCopyWith<$Res>
-    implements $StorySceneCopyWith<$Res> {
-  factory _$$StorySceneImplCopyWith(
-    _$StorySceneImpl value,
-    $Res Function(_$StorySceneImpl) then,
-  ) = __$$StorySceneImplCopyWithImpl<$Res>;
+abstract class _$$StoryChapterImplCopyWith<$Res>
+    implements $StoryChapterCopyWith<$Res> {
+  factory _$$StoryChapterImplCopyWith(
+    _$StoryChapterImpl value,
+    $Res Function(_$StoryChapterImpl) then,
+  ) = __$$StoryChapterImplCopyWithImpl<$Res>;
   @override
   @useResult
   $Res call({
     String id,
     String lessonId,
-    int sceneOrder,
-    String textRu,
-    String illustrationRef,
+    String title,
+    int order,
     String audioFile,
+    List<StoryBlock> blocks,
   });
 }
 
 /// @nodoc
-class __$$StorySceneImplCopyWithImpl<$Res>
-    extends _$StorySceneCopyWithImpl<$Res, _$StorySceneImpl>
-    implements _$$StorySceneImplCopyWith<$Res> {
-  __$$StorySceneImplCopyWithImpl(
-    _$StorySceneImpl _value,
-    $Res Function(_$StorySceneImpl) _then,
+class __$$StoryChapterImplCopyWithImpl<$Res>
+    extends _$StoryChapterCopyWithImpl<$Res, _$StoryChapterImpl>
+    implements _$$StoryChapterImplCopyWith<$Res> {
+  __$$StoryChapterImplCopyWithImpl(
+    _$StoryChapterImpl _value,
+    $Res Function(_$StoryChapterImpl) _then,
   ) : super(_value, _then);
 
-  /// Create a copy of StoryScene
+  /// Create a copy of StoryChapter
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
     Object? id = null,
     Object? lessonId = null,
-    Object? sceneOrder = null,
-    Object? textRu = null,
-    Object? illustrationRef = null,
+    Object? title = null,
+    Object? order = null,
     Object? audioFile = null,
+    Object? blocks = null,
   }) {
     return _then(
-      _$StorySceneImpl(
+      _$StoryChapterImpl(
         id: null == id
             ? _value.id
             : id // ignore: cast_nullable_to_non_nullable
@@ -159,22 +159,22 @@ class __$$StorySceneImplCopyWithImpl<$Res>
             ? _value.lessonId
             : lessonId // ignore: cast_nullable_to_non_nullable
                   as String,
-        sceneOrder: null == sceneOrder
-            ? _value.sceneOrder
-            : sceneOrder // ignore: cast_nullable_to_non_nullable
+        title: null == title
+            ? _value.title
+            : title // ignore: cast_nullable_to_non_nullable
+                  as String,
+        order: null == order
+            ? _value.order
+            : order // ignore: cast_nullable_to_non_nullable
                   as int,
-        textRu: null == textRu
-            ? _value.textRu
-            : textRu // ignore: cast_nullable_to_non_nullable
-                  as String,
-        illustrationRef: null == illustrationRef
-            ? _value.illustrationRef
-            : illustrationRef // ignore: cast_nullable_to_non_nullable
-                  as String,
         audioFile: null == audioFile
             ? _value.audioFile
             : audioFile // ignore: cast_nullable_to_non_nullable
                   as String,
+        blocks: null == blocks
+            ? _value._blocks
+            : blocks // ignore: cast_nullable_to_non_nullable
+                  as List<StoryBlock>,
       ),
     );
   }
@@ -182,55 +182,58 @@ class __$$StorySceneImplCopyWithImpl<$Res>
 
 /// @nodoc
 
-@JsonSerializable(fieldRename: FieldRename.snake)
-class _$StorySceneImpl implements _StoryScene {
-  const _$StorySceneImpl({
+@JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
+class _$StoryChapterImpl implements _StoryChapter {
+  const _$StoryChapterImpl({
     required this.id,
     required this.lessonId,
-    required this.sceneOrder,
-    required this.textRu,
-    this.illustrationRef = '',
+    required this.title,
+    required this.order,
     this.audioFile = '',
-  });
+    final List<StoryBlock> blocks = const <StoryBlock>[],
+  }) : _blocks = blocks;
 
-  factory _$StorySceneImpl.fromJson(Map<String, dynamic> json) =>
-      _$$StorySceneImplFromJson(json);
+  factory _$StoryChapterImpl.fromJson(Map<String, dynamic> json) =>
+      _$$StoryChapterImplFromJson(json);
 
   @override
   final String id;
   @override
   final String lessonId;
   @override
-  final int sceneOrder;
+  final String title;
   @override
-  final String textRu;
-  @override
-  @JsonKey()
-  final String illustrationRef;
+  final int order;
   @override
   @JsonKey()
   final String audioFile;
+  final List<StoryBlock> _blocks;
+  @override
+  @JsonKey()
+  List<StoryBlock> get blocks {
+    if (_blocks is EqualUnmodifiableListView) return _blocks;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_blocks);
+  }
 
   @override
   String toString() {
-    return 'StoryScene(id: $id, lessonId: $lessonId, sceneOrder: $sceneOrder, textRu: $textRu, illustrationRef: $illustrationRef, audioFile: $audioFile)';
+    return 'StoryChapter(id: $id, lessonId: $lessonId, title: $title, order: $order, audioFile: $audioFile, blocks: $blocks)';
   }
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
-            other is _$StorySceneImpl &&
+            other is _$StoryChapterImpl &&
             (identical(other.id, id) || other.id == id) &&
             (identical(other.lessonId, lessonId) ||
                 other.lessonId == lessonId) &&
-            (identical(other.sceneOrder, sceneOrder) ||
-                other.sceneOrder == sceneOrder) &&
-            (identical(other.textRu, textRu) || other.textRu == textRu) &&
-            (identical(other.illustrationRef, illustrationRef) ||
-                other.illustrationRef == illustrationRef) &&
+            (identical(other.title, title) || other.title == title) &&
+            (identical(other.order, order) || other.order == order) &&
             (identical(other.audioFile, audioFile) ||
-                other.audioFile == audioFile));
+                other.audioFile == audioFile) &&
+            const DeepCollectionEquality().equals(other._blocks, _blocks));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -239,56 +242,56 @@ class _$StorySceneImpl implements _StoryScene {
     runtimeType,
     id,
     lessonId,
-    sceneOrder,
-    textRu,
-    illustrationRef,
+    title,
+    order,
     audioFile,
+    const DeepCollectionEquality().hash(_blocks),
   );
 
-  /// Create a copy of StoryScene
+  /// Create a copy of StoryChapter
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   @pragma('vm:prefer-inline')
-  _$$StorySceneImplCopyWith<_$StorySceneImpl> get copyWith =>
-      __$$StorySceneImplCopyWithImpl<_$StorySceneImpl>(this, _$identity);
+  _$$StoryChapterImplCopyWith<_$StoryChapterImpl> get copyWith =>
+      __$$StoryChapterImplCopyWithImpl<_$StoryChapterImpl>(this, _$identity);
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$StorySceneImplToJson(this);
+    return _$$StoryChapterImplToJson(this);
   }
 }
 
-abstract class _StoryScene implements StoryScene {
-  const factory _StoryScene({
+abstract class _StoryChapter implements StoryChapter {
+  const factory _StoryChapter({
     required final String id,
     required final String lessonId,
-    required final int sceneOrder,
-    required final String textRu,
-    final String illustrationRef,
+    required final String title,
+    required final int order,
     final String audioFile,
-  }) = _$StorySceneImpl;
+    final List<StoryBlock> blocks,
+  }) = _$StoryChapterImpl;
 
-  factory _StoryScene.fromJson(Map<String, dynamic> json) =
-      _$StorySceneImpl.fromJson;
+  factory _StoryChapter.fromJson(Map<String, dynamic> json) =
+      _$StoryChapterImpl.fromJson;
 
   @override
   String get id;
   @override
   String get lessonId;
   @override
-  int get sceneOrder;
+  String get title;
   @override
-  String get textRu;
-  @override
-  String get illustrationRef;
+  int get order;
   @override
   String get audioFile;
+  @override
+  List<StoryBlock> get blocks;
 
-  /// Create a copy of StoryScene
+  /// Create a copy of StoryChapter
   /// with the given fields replaced by the non-null parameter values.
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$StorySceneImplCopyWith<_$StorySceneImpl> get copyWith =>
+  _$$StoryChapterImplCopyWith<_$StoryChapterImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

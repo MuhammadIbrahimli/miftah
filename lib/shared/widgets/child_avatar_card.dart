@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Палитра аватаров из дизайн-системы.
+/// Палитра аватаров Soft Storybook (fallback, если нет картинки).
 const avatarPalette = <Color>[
-  Color(0xFF2D6A4F),
-  Color(0xFF3A7CA5),
-  Color(0xFF7C5CBF),
-  Color(0xFFC05B3A),
-  Color(0xFF52B788),
+  Color(0xFF2F4F3E),
+  Color(0xFF8B6000),
+  Color(0xFF1A4080),
+  Color(0xFF5A2080),
+  Color(0xFF5A9E78),
 ];
 
 /// Карточка профиля ребёнка с аватаром и именем.
@@ -21,8 +23,9 @@ class ChildAvatarCard extends StatelessWidget {
     this.avatarUrl,
     this.colorIndex,
     this.onTap,
+    this.onEdit,
+    this.onDelete,
     this.isSelected = false,
-    this.hasPin = false,
     super.key,
   });
 
@@ -41,144 +44,213 @@ class ChildAvatarCard extends StatelessWidget {
   /// Обработчик нажатия.
   final VoidCallback? onTap;
 
+  /// Обработчик редактирования.
+  final VoidCallback? onEdit;
+
+  /// Обработчик удаления.
+  final VoidCallback? onDelete;
+
   /// Выделена ли карточка.
   final bool isSelected;
-
-  /// Показывать ли иконку замка (профиль защищён PIN).
-  final bool hasPin;
 
   Color get _avatarColor {
     final index = colorIndex ?? name.hashCode.abs();
     return avatarPalette[index % avatarPalette.length];
   }
 
+  bool get _hasActions => onEdit != null || onDelete != null;
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final color = _avatarColor;
+    final radius = BorderRadius.circular(AppRadius.cardLarge);
 
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
       elevation: 0,
-      shadowColor: AppColors.primary.withValues(alpha: 0.09),
+      shadowColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: isSelected ? AppColors.primary : AppColors.border,
+          width: isSelected ? 1.5 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? AppColors.primary : Colors.transparent,
-              width: 2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.09),
-                blurRadius: 16,
-                offset: const Offset(0, 2),
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.m,
+                _hasActions ? 28 : 22,
+                AppSpacing.m,
+                18,
               ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 24,
-                  horizontal: AppSpacing.m,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: avatarUrl == null ? color : null,
-                        image: avatarUrl != null
-                            ? DecorationImage(
-                                image: NetworkImage(avatarUrl!),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
-                        boxShadow: [
-                          BoxShadow(
-                            color: color.withValues(alpha: 0.27),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: avatarUrl == null
-                          ? Text(
-                              name.isNotEmpty ? name[0].toUpperCase() : '?',
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                color: AppColors.surface,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 26,
-                              ),
-                            )
-                          : null,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _AvatarCircle(
+                    name: name,
+                    avatarUrl: avatarUrl,
+                    color: color,
+                    size: 64,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    name,
+                    style: GoogleFonts.literata(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: AppColors.primary,
                     ),
-                    const SizedBox(height: 10),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
                     Text(
-                      name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        color: AppColors.textPrimary,
+                      subtitle!,
+                      style: GoogleFonts.nunito(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                       ),
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        subtitle!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
                   ],
-                ),
+                ],
               ),
-              if (hasPin)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.2),
+            ),
+            if (_hasActions)
+              Positioned(
+                top: 2,
+                right: 2,
+                child: PopupMenuButton<_ProfileCardAction>(
+                  tooltip: 'Действия с профилем',
+                  padding: EdgeInsets.zero,
+                  offset: const Offset(0, 36),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  color: AppColors.surface,
+                  elevation: 2,
+                  onSelected: (action) {
+                    switch (action) {
+                      case _ProfileCardAction.edit:
+                        onEdit?.call();
+                      case _ProfileCardAction.delete:
+                        onDelete?.call();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (onEdit != null)
+                      PopupMenuItem(
+                        value: _ProfileCardAction.edit,
+                        child: Text(
+                          'Изменить',
+                          style: GoogleFonts.nunito(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
                       ),
-                    ),
-                    child: const Icon(
-                      Icons.lock_rounded,
-                      size: 14,
-                      color: AppColors.primary,
-                    ),
+                    if (onDelete != null)
+                      PopupMenuItem(
+                        value: _ProfileCardAction.delete,
+                        child: Text(
+                          'Удалить',
+                          style: GoogleFonts.nunito(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                  ],
+                  icon: const Icon(
+                    Icons.more_horiz_rounded,
+                    size: 20,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-            ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Круглый аватар: картинка или буква имени.
+class _AvatarCircle extends StatelessWidget {
+  const _AvatarCircle({
+    required this.name,
+    required this.color,
+    required this.size,
+    this.avatarUrl,
+  });
+
+  final String name;
+  final String? avatarUrl;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: avatarUrl != null
+            ? Image.network(
+                avatarUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => _LetterFallback(
+                  name: name,
+                  color: color,
+                  size: size,
+                ),
+              )
+            : _LetterFallback(name: name, color: color, size: size),
+      ),
+    );
+  }
+}
+
+class _LetterFallback extends StatelessWidget {
+  const _LetterFallback({
+    required this.name,
+    required this.color,
+    required this.size,
+  });
+
+  final String name;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: color,
+      child: Center(
+        child: Text(
+          name.isNotEmpty ? name[0].toUpperCase() : '?',
+          style: GoogleFonts.literata(
+            color: AppColors.surface,
+            fontWeight: FontWeight.w700,
+            fontSize: size * 0.4,
           ),
         ),
       ),
     );
   }
 }
+
+enum _ProfileCardAction { edit, delete }
 
 /// Карточка «Добавить» с пунктирной рамкой.
 class AddProfileCard extends StatelessWidget {
@@ -190,39 +262,41 @@ class AddProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.cardLarge);
+
     return Material(
-      color: AppColors.primaryLight,
-      borderRadius: BorderRadius.circular(20),
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: radius),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
         child: CustomPaint(
           painter: _DashedBorderPainter(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            radius: 20,
+            color: AppColors.primary.withValues(alpha: 0.25),
+            radius: AppRadius.cardLarge,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: 0.1),
+                    color: AppColors.primaryLight,
                   ),
                   child: const Icon(
-                    Icons.add,
-                    size: 28,
+                    Icons.add_rounded,
+                    size: 26,
                     color: AppColors.primary,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Text(
                   'Добавить',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  style: GoogleFonts.nunito(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                     color: AppColors.primary,
@@ -248,12 +322,12 @@ class _DashedBorderPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+      ..strokeWidth = 1.5;
     final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
+      Rect.fromLTWH(0.75, 0.75, size.width - 1.5, size.height - 1.5),
       Radius.circular(radius),
     );
-    const dashWidth = 6.0;
+    const dashWidth = 5.0;
     const dashSpace = 4.0;
     final path = Path()..addRRect(rrect);
     for (final metric in path.computeMetrics()) {

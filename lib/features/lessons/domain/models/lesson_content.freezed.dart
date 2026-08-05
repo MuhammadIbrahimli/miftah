@@ -23,7 +23,7 @@ LessonContent _$LessonContentFromJson(Map<String, dynamic> json) {
 mixin _$LessonContent {
   List<Letter>? get letters => throw _privateConstructorUsedError;
   List<Ayah>? get ayahs => throw _privateConstructorUsedError;
-  List<StoryScene>? get storyScenes => throw _privateConstructorUsedError;
+  List<StoryChapter>? get storyChapters => throw _privateConstructorUsedError;
   List<Dua>? get dua => throw _privateConstructorUsedError;
   List<QuizQuestion>? get quizQuestions => throw _privateConstructorUsedError;
 
@@ -47,7 +47,7 @@ abstract class $LessonContentCopyWith<$Res> {
   $Res call({
     List<Letter>? letters,
     List<Ayah>? ayahs,
-    List<StoryScene>? storyScenes,
+    List<StoryChapter>? storyChapters,
     List<Dua>? dua,
     List<QuizQuestion>? quizQuestions,
   });
@@ -70,7 +70,7 @@ class _$LessonContentCopyWithImpl<$Res, $Val extends LessonContent>
   $Res call({
     Object? letters = freezed,
     Object? ayahs = freezed,
-    Object? storyScenes = freezed,
+    Object? storyChapters = freezed,
     Object? dua = freezed,
     Object? quizQuestions = freezed,
   }) {
@@ -84,10 +84,10 @@ class _$LessonContentCopyWithImpl<$Res, $Val extends LessonContent>
                 ? _value.ayahs
                 : ayahs // ignore: cast_nullable_to_non_nullable
                       as List<Ayah>?,
-            storyScenes: freezed == storyScenes
-                ? _value.storyScenes
-                : storyScenes // ignore: cast_nullable_to_non_nullable
-                      as List<StoryScene>?,
+            storyChapters: freezed == storyChapters
+                ? _value.storyChapters
+                : storyChapters // ignore: cast_nullable_to_non_nullable
+                      as List<StoryChapter>?,
             dua: freezed == dua
                 ? _value.dua
                 : dua // ignore: cast_nullable_to_non_nullable
@@ -114,7 +114,7 @@ abstract class _$$LessonContentImplCopyWith<$Res>
   $Res call({
     List<Letter>? letters,
     List<Ayah>? ayahs,
-    List<StoryScene>? storyScenes,
+    List<StoryChapter>? storyChapters,
     List<Dua>? dua,
     List<QuizQuestion>? quizQuestions,
   });
@@ -136,7 +136,7 @@ class __$$LessonContentImplCopyWithImpl<$Res>
   $Res call({
     Object? letters = freezed,
     Object? ayahs = freezed,
-    Object? storyScenes = freezed,
+    Object? storyChapters = freezed,
     Object? dua = freezed,
     Object? quizQuestions = freezed,
   }) {
@@ -150,10 +150,10 @@ class __$$LessonContentImplCopyWithImpl<$Res>
             ? _value._ayahs
             : ayahs // ignore: cast_nullable_to_non_nullable
                   as List<Ayah>?,
-        storyScenes: freezed == storyScenes
-            ? _value._storyScenes
-            : storyScenes // ignore: cast_nullable_to_non_nullable
-                  as List<StoryScene>?,
+        storyChapters: freezed == storyChapters
+            ? _value._storyChapters
+            : storyChapters // ignore: cast_nullable_to_non_nullable
+                  as List<StoryChapter>?,
         dua: freezed == dua
             ? _value._dua
             : dua // ignore: cast_nullable_to_non_nullable
@@ -174,12 +174,12 @@ class _$LessonContentImpl implements _LessonContent {
   const _$LessonContentImpl({
     final List<Letter>? letters,
     final List<Ayah>? ayahs,
-    final List<StoryScene>? storyScenes,
+    final List<StoryChapter>? storyChapters,
     final List<Dua>? dua,
     final List<QuizQuestion>? quizQuestions,
   }) : _letters = letters,
        _ayahs = ayahs,
-       _storyScenes = storyScenes,
+       _storyChapters = storyChapters,
        _dua = dua,
        _quizQuestions = quizQuestions;
 
@@ -206,12 +206,12 @@ class _$LessonContentImpl implements _LessonContent {
     return EqualUnmodifiableListView(value);
   }
 
-  final List<StoryScene>? _storyScenes;
+  final List<StoryChapter>? _storyChapters;
   @override
-  List<StoryScene>? get storyScenes {
-    final value = _storyScenes;
+  List<StoryChapter>? get storyChapters {
+    final value = _storyChapters;
     if (value == null) return null;
-    if (_storyScenes is EqualUnmodifiableListView) return _storyScenes;
+    if (_storyChapters is EqualUnmodifiableListView) return _storyChapters;
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(value);
   }
@@ -238,7 +238,7 @@ class _$LessonContentImpl implements _LessonContent {
 
   @override
   String toString() {
-    return 'LessonContent(letters: $letters, ayahs: $ayahs, storyScenes: $storyScenes, dua: $dua, quizQuestions: $quizQuestions)';
+    return 'LessonContent(letters: $letters, ayahs: $ayahs, storyChapters: $storyChapters, dua: $dua, quizQuestions: $quizQuestions)';
   }
 
   @override
@@ -249,8 +249,8 @@ class _$LessonContentImpl implements _LessonContent {
             const DeepCollectionEquality().equals(other._letters, _letters) &&
             const DeepCollectionEquality().equals(other._ayahs, _ayahs) &&
             const DeepCollectionEquality().equals(
-              other._storyScenes,
-              _storyScenes,
+              other._storyChapters,
+              _storyChapters,
             ) &&
             const DeepCollectionEquality().equals(other._dua, _dua) &&
             const DeepCollectionEquality().equals(
@@ -265,7 +265,7 @@ class _$LessonContentImpl implements _LessonContent {
     runtimeType,
     const DeepCollectionEquality().hash(_letters),
     const DeepCollectionEquality().hash(_ayahs),
-    const DeepCollectionEquality().hash(_storyScenes),
+    const DeepCollectionEquality().hash(_storyChapters),
     const DeepCollectionEquality().hash(_dua),
     const DeepCollectionEquality().hash(_quizQuestions),
   );
@@ -288,7 +288,7 @@ abstract class _LessonContent implements LessonContent {
   const factory _LessonContent({
     final List<Letter>? letters,
     final List<Ayah>? ayahs,
-    final List<StoryScene>? storyScenes,
+    final List<StoryChapter>? storyChapters,
     final List<Dua>? dua,
     final List<QuizQuestion>? quizQuestions,
   }) = _$LessonContentImpl;
@@ -301,7 +301,7 @@ abstract class _LessonContent implements LessonContent {
   @override
   List<Ayah>? get ayahs;
   @override
-  List<StoryScene>? get storyScenes;
+  List<StoryChapter>? get storyChapters;
   @override
   List<Dua>? get dua;
   @override

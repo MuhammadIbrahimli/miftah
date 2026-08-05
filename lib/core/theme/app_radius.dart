@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
-/// Константы скруглений для UI-компонентов.
+/// Константы скруглений Soft Storybook UI.
 abstract final class AppRadius {
   /// 8px — лёгкое скругление (chips, теги).
   static const double small = 8;
 
-  /// 16px — скругление карточек.
+  /// 16px — скругление мелких карточек.
   static const double card = 16;
 
-  /// 20px — скругление крупных карточек/панелей.
-  static const double cardLarge = 20;
+  /// 24px — скругление крупных карточек/панелей.
+  static const double cardLarge = 24;
 
-  /// 24px — скругление крупных кнопок.
-  static const double button = 24;
+  /// 28px — скругление крупных кнопок и плиток букв.
+  static const double button = 28;
+
+  /// 32px — hero-иллюстрации и крупные поверхности.
+  static const double hero = 32;
 
   /// [BorderRadius] для стандартной карточки.
   static const BorderRadius cardBorderRadius = BorderRadius.all(

@@ -54,7 +54,7 @@ class AppDatabase extends _$AppDatabase {
     final now = DateTime.now().toUtc();
     final contentWithoutLetters = LessonContent(
       ayahs: lesson.content.ayahs,
-      storyScenes: lesson.content.storyScenes,
+      storyChapters: lesson.content.storyChapters,
       dua: lesson.content.dua,
       quizQuestions: lesson.content.quizQuestions,
     );

@@ -2172,7 +2172,7 @@ class CachedLesson extends DataClass implements Insertable<CachedLesson> {
   /// Статус модерации (`approved` и т.д.).
   final String status;
 
-  /// JSON контента без letters (`ayahs`, `story_scenes`, `dua`, `quiz_questions`).
+  /// JSON контента без letters (`ayahs`, `story_chapters`, `dua`, `quiz_questions`).
   final String contentJson;
 
   /// Когда урок был закэширован.

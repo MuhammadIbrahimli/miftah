@@ -44,8 +44,8 @@ class UiFeedback {
     }
   }
 
-  /// Переход между сценами истории.
-  Future<void> storySceneChanged() async {
+  /// Переход между главами / блоками истории.
+  Future<void> storyChapterChanged() async {
     await HapticFeedback.lightImpact();
   }
 

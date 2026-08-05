@@ -58,6 +58,9 @@ GoRouter appRouter(AppRouterRef ref) {
         return '/auth-choice';
       }
       if (isLoggedIn && (isGuestRoute || location == '/')) {
+        if (location == '/onboarding') {
+          return null;
+        }
         return '/profiles';
       }
       return null;

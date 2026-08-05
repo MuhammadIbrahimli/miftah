@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import 'shimmer_box.dart';
 
-/// Skeleton-карточка профиля ребёнка.
+/// Skeleton-карточка профиля ребёнка Soft Storybook.
 class ChildAvatarCardSkeleton extends StatelessWidget {
   /// Создаёт плейсхолдер карточки профиля.
   const ChildAvatarCardSkeleton({super.key});
@@ -14,12 +15,12 @@ class ChildAvatarCardSkeleton extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.09),
+            color: AppColors.primary.withValues(alpha: 0.06),
             blurRadius: 16,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -41,7 +42,7 @@ class ChildAvatarCardSkeleton extends StatelessWidget {
   }
 }
 
-/// Сетка skeleton-карточек профилей.
+/// Сетка skeleton-карточек профилей Soft Storybook.
 class ProfilesGridSkeleton extends StatelessWidget {
   /// Создаёт сетку из [itemCount] плейсхолдеров.
   const ProfilesGridSkeleton({this.itemCount = 4, super.key});

@@ -16,7 +16,10 @@ abstract final class Env {
   /// и `kDebugMode ? apiBaseUrlDev : apiBaseUrlProd`.
   static String get apiBaseUrl => apiBaseUrlDev;
 
-  /// Базовый URL медиафайлов (`/storage`), выводится из [apiBaseUrl].
+  /// Базовый URL медиафайлов, выводится из [apiBaseUrl].
+  ///
+  /// Файлы идут через API, а не через прямой `/storage`: только у маршрутов
+  /// `api/*` есть CORS-заголовки, без которых Flutter Web не грузит картинки.
   static String get mediaBaseUrl =>
-      apiBaseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '/storage');
+      '${apiBaseUrl.replaceFirst(RegExp(r'/$'), '')}/media';
 }

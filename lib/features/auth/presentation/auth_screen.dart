@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/islamic_decor.dart';
+import '../../../shared/widgets/miftah_logo.dart';
 import 'auth_form_styles.dart';
 import 'login_form.dart';
 import 'register_form.dart';
@@ -64,23 +65,44 @@ class _AuthScreenState extends State<AuthScreen> {
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _isBusy
-                          ? null
-                          : () => context.go('/auth-choice'),
-                      icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                      label: const Text('Назад'),
+                    child: Material(
+                      color: AppColors.surface,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: _isBusy ? null : () => context.go('/auth-choice'),
+                        customBorder: const CircleBorder(),
+                        child: Ink(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.surface,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(alpha: 0.08),
+                                blurRadius: 10,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.chevron_left_rounded,
+                            color: AppColors.primary,
+                            size: 28,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const CrescentLogo(size: 64),
+                  const SizedBox(height: 12),
+                  const MiftahLogo(size: 72),
                   const SizedBox(height: 12),
                   Text(
                     'Miftah',
-                    style: GoogleFonts.amiri(
-                      fontSize: 32,
+                    style: GoogleFonts.literata(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.primary,
-                      letterSpacing: 0.64,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -90,13 +112,12 @@ class _AuthScreenState extends State<AuthScreen> {
                         : 'Исламское обучение для детей',
                     style: GoogleFonts.nunito(
                       fontSize: 13,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary,
-                      letterSpacing: 0.65,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.m),
-                  const DiamondDivider(opacity: 0.12),
-                  const SizedBox(height: AppSpacing.m),
+                  const SizedBox(height: AppSpacing.s),
                   AuthFormCard(
                     child: AnimatedSize(
                       duration: const Duration(milliseconds: 260),

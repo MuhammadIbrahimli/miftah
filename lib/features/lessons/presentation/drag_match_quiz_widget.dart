@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/models/quiz_question.dart';
 
@@ -112,9 +113,19 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
       children: [
         Text(
           'Перетащи на правильное место',
-          style: GoogleFonts.nunito(
-            fontSize: 14,
+          style: GoogleFonts.literata(
+            fontSize: 16,
             fontWeight: FontWeight.w700,
+            color: AppColors.primary,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Потяни карточку вниз к ответу',
+          style: GoogleFonts.nunito(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
             color: AppColors.textSecondary,
           ),
           textAlign: TextAlign.center,
@@ -164,24 +175,24 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
             ? AppColors.success
             : isHovering
             ? AppColors.primary
-            : AppColors.primary.withValues(alpha: 0.15);
+            : AppColors.border;
         final fillColor = isMatched
             ? AppColors.success.withValues(alpha: 0.12)
             : isHovering
-            ? AppColors.primaryLight.withValues(alpha: 0.5)
+            ? AppColors.primaryLight
             : AppColors.surface;
 
         return AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
             color: fillColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor, width: 1.5),
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: borderColor, width: isHovering || isMatched ? 1.5 : 1),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.05),
-                blurRadius: 6,
-                offset: const Offset(0, 1),
+                color: AppColors.primary.withValues(alpha: 0.06),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -214,12 +225,12 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
                             textAlign: TextAlign.right,
                           )
                         : Text(
-                            '↓ сюда',
+                            'сюда ↓',
                             style: GoogleFonts.nunito(
-                              fontSize: 14,
+                              fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary.withValues(
-                                alpha: 0.6,
+                                alpha: 0.7,
                               ),
                             ),
                           ),
@@ -308,16 +319,12 @@ class _ItemChip extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.2),
-          width: 1.5,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         boxShadow: elevated
             ? [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  blurRadius: 10,
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  blurRadius: 12,
                   offset: const Offset(0, 3),
                 ),
               ]
@@ -330,7 +337,7 @@ class _ItemChip extends StatelessWidget {
           style: GoogleFonts.nunito(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: AppColors.primary,
           ),
         ),
       ),
