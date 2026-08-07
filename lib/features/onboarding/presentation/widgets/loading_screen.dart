@@ -180,7 +180,7 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
                 _messages[_messageIndex],
                 key: ValueKey<int>(_messageIndex),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.fredoka(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
@@ -193,7 +193,7 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
             Text(
               quiz.createError!,
               textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.fredoka(
                 fontSize: 14,
                 color: AppColors.error,
               ),

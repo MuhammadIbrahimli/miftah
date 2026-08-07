@@ -3,10 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/lesson_chrome.dart';
-import 'onboarding_hero_image.dart';
-import 'onboarding_quiz_scaffold.dart';
 
-/// Экран приветствия onboarding-квиза.
+/// Экран приветствия: full-bleed иллюстрация + одна 3D-кнопка.
 class WelcomeScreen extends StatelessWidget {
   /// Создаёт экран приветствия.
   const WelcomeScreen({required this.onStart, super.key});
@@ -14,42 +12,118 @@ class WelcomeScreen extends StatelessWidget {
   /// Обработчик кнопки «Начать».
   final VoidCallback onStart;
 
+  /// Соотношение сторон `onboarding_welcome.png` (1536×1024).
+  static const _imageAspect = 1536 / 1024;
+
+  /// Горизонтальный фокус лица мальчика в исходнике (0..1).
+  static const _boyFocusX = 0.22;
+
+  /// Доля ширины экрана, где должно быть лицо (чуть слева, не под текстом).
+  static const _boyScreenX = 0.18;
+
   @override
   Widget build(BuildContext context) {
-    return OnboardingQuizScaffold(
-      body: Column(
-        children: [
-          const OnboardingHeroImage(
-            assetPath: 'assets/images/onboarding_welcome.png',
-            aspectRatio: 4 / 3,
-            fallbackIcon: Icons.auto_stories_rounded,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Обучение Исламу, которое действительно нравится детям',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.literata(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Короткие уроки, добрые истории и спокойный темп — чтобы ребёнок '
-            'открывал знания с радостью.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.nunito(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-              height: 1.45,
-            ),
-          ),
-        ],
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final screenW = constraints.maxWidth;
+          final screenH = constraints.maxHeight;
+          // Как BoxFit.cover по высоте: кадр на всю высоту, обрезка по бокам.
+          final imageW = screenH * _imageAspect;
+          final maxOffset = (imageW - screenW).clamp(0.0, double.infinity);
+          // Лицо слева (~18%), центр экрана остаётся светлым пейзажем под текстом.
+          final offset = (_boyFocusX * imageW - _boyScreenX * screenW)
+              .clamp(0.0, maxOffset);
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              ClipRect(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: -offset,
+                      top: 0,
+                      width: imageW,
+                      height: screenH,
+                      child: Image.asset(
+                        'assets/images/onboarding_welcome.png',
+                        fit: BoxFit.fill,
+                        errorBuilder: (_, _, _) => const ColoredBox(
+                          color: AppColors.primaryLight,
+                          child: Center(
+                            child: Icon(
+                              Icons.auto_stories_rounded,
+                              size: 96,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x33000000),
+                      Color(0x00000000),
+                      Color(0xCCFAF7F2),
+                      Color(0xFFFAF7F2),
+                    ],
+                    stops: [0, 0.35, 0.68, 1],
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Column(
+                  children: [
+                    // На низких экранах (SE) текст ниже — меньше пересечения с головой.
+                    Spacer(flex: screenH < 700 ? 4 : 3),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        children: [
+                          Text(
+                            'Обучение Исламу, которое действительно '
+                            'нравится детям',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.literata(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Короткие уроки, добрые истории и спокойный '
+                            'темп — чтобы ребёнок открывал знания с радостью.',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.fredoka(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(flex: 1),
+                    LessonBottomAction(label: 'Начать', onPressed: onStart),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
-      bottom: LessonBottomAction(label: 'Начать', onPressed: onStart),
     );
   }
 }

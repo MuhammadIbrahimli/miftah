@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
+import '../../../theme/kids_ui.dart';
 import '../domain/models/letter.dart';
 import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
@@ -152,9 +153,6 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
         data: (lesson) {
           final letters = lesson.content.letters ?? const <Letter>[];
           final letterCount = letters.length;
-          final progress = letterCount > 0
-              ? (_currentIndex + 1) / letterCount
-              : 0.0;
 
           return Column(
             children: [
@@ -166,10 +164,16 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
                     ? '${_currentIndex + 1} из $letterCount'
                     : null,
                 trailing: letterCount > 0
-                    ? _LessonProgressChip(
-                        current: _currentIndex + 1,
-                        total: letterCount,
-                        progress: progress,
+                    ? KidsPageDots(
+                        count: letterCount,
+                        currentIndex: _currentIndex,
+                        onDotTap: (index) {
+                          _pageController.animateToPage(
+                            index,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                          );
+                        },
                       )
                     : null,
               ),
@@ -190,50 +194,6 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
           );
         },
       ),
-    );
-  }
-}
-
-class _LessonProgressChip extends StatelessWidget {
-  const _LessonProgressChip({
-    required this.current,
-    required this.total,
-    required this.progress,
-  });
-
-  final int current;
-  final int total;
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '$current/$total',
-          style: GoogleFonts.nunito(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: AppColors.primary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(
-          width: 72,
-          height: 8,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              minHeight: 8,
-              backgroundColor: AppColors.primaryLight,
-              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -267,7 +227,7 @@ class _LetterLessonBody extends StatelessWidget {
       return Center(
         child: Text(
           'В этом уроке пока нет букв',
-          style: GoogleFonts.nunito(
+          style: GoogleFonts.fredoka(
             fontSize: 16,
             color: AppColors.textSecondary,
           ),
@@ -387,7 +347,7 @@ class _LetterPage extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Послушай и запомни написание',
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.fredoka(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
@@ -416,7 +376,7 @@ class _LetterPage extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Как буква выглядит в слове',
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.fredoka(
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
@@ -451,19 +411,8 @@ class _FormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final display = value.isEmpty ? '—' : value;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return KidsCard(
+      border: Border.all(color: AppColors.border),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -480,7 +429,7 @@ class _FormCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: GoogleFonts.nunito(
+            style: kidsUiTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: AppColors.textSecondary,

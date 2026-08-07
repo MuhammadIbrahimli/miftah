@@ -8,10 +8,11 @@ import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/lesson_chrome.dart';
+import '../../../theme/kids_ui.dart';
+import '../../../theme/parent_ui.dart';
 import '../../auth/presentation/providers/auth_state.dart';
 
-/// Защищённый родительский кабинет (пункты-заглушки + выход).
+/// Защищённый родительский кабинет (настройки + подписка + выход).
 class ParentDashboardScreen extends ConsumerStatefulWidget {
   /// Создаёт экран родительского кабинета.
   const ParentDashboardScreen({super.key});
@@ -32,7 +33,6 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
     setState(() => _isLoggingOut = true);
     try {
       await ref.read(authStateProvider.notifier).logout();
-      // Редирект на /login выполняет go_router.
     } catch (error) {
       if (!mounted) {
         return;
@@ -58,26 +58,58 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
     final soundEnabled = ref.watch(soundEnabledProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: ParentColors.background,
       body: Column(
         children: [
-          const LessonTopBar(
-            title: 'Для родителей',
-            subtitle: 'Настройки и подписка',
-            trailing: Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Icon(
-                Icons.lock_rounded,
-                color: AppColors.primary,
-                size: 20,
+          ParentTopBar(
+            title: 'Кабинет родителя',
+            subtitle: 'Настройки, подписка и безопасность',
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: ParentColors.accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: ParentColors.accent.withValues(alpha: 0.15),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.verified_user_rounded,
+                    size: 16,
+                    color: ParentColors.accent.withValues(alpha: 0.9),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'PIN',
+                    style: parentTextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: ParentColors.accent,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
           Expanded(
             child: ListView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
               children: [
+                Text(
+                  'Здесь спокойные настройки для взрослых. '
+                  'Игровой интерфейс остаётся в профиле ребёнка.',
+                  style: parentTextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: ParentColors.muted,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 16),
                 _SettingsCard(
                   sectionTitle: 'Управление',
                   children: [
@@ -103,7 +135,7 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                     const _SettingDivider(),
                     _SettingSwitchRow(
                       icon: Icons.volume_up_rounded,
-                      label: 'Звук',
+                      label: 'Звук в приложении',
                       value: soundEnabled,
                       onChanged: (enabled) {
                         ref
@@ -134,89 +166,123 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                _SettingsCard(
-                  sectionTitle: 'Подписка',
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () => _showStub('Подписка'),
-                          borderRadius: BorderRadius.circular(AppRadius.card),
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              color: AppColors.starBadge,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.card,
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 36,
-                                        height: 36,
-                                        decoration: const BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: AppColors.surface,
+                // Подписка — заметный 3D-CTA (единственный «игровой» акцент).
+                ParentCard(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Подписка',
+                        style: GoogleFonts.literata(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: ParentColors.accent,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFFF8F0DC),
+                              Color(0xFFF4E8C1),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.secondary.withValues(alpha: 0.35),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: ParentColors.surface,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.secondary.withValues(
+                                          alpha: 0.22,
                                         ),
-                                        child: const Icon(
-                                          Icons.credit_card_rounded,
-                                          color: AppColors.secondary,
-                                          size: 18,
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.workspace_premium_rounded,
+                                    color: AppColors.secondary,
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Оформить подписку',
+                                        style: GoogleFonts.literata(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                          color: ParentColors.accent,
                                         ),
                                       ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Оформить подписку',
-                                              style: GoogleFonts.literata(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.primary,
-                                              ),
-                                            ),
-                                            Text(
-                                              'Открыть все уроки и функции',
-                                              style: GoogleFonts.nunito(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.textSecondary,
-                                              ),
-                                            ),
-                                          ],
+                                      Text(
+                                        'Полный доступ ко всем урокам',
+                                        style: parentTextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: ParentColors.muted,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    'Подписка оформляется через App Store / '
-                                    'Google Play. Нажмите «Оформить» для '
-                                    'перехода.',
-                                    style: GoogleFonts.nunito(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Оплата через App Store / Google Play. '
+                              'Управление подпиской — в настройках магазина.',
+                              style: parentTextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: ParentColors.muted,
+                                height: 1.45,
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 14),
+                            KidsButton(
+                              label: 'Оформить',
+                              icon: Icons.arrow_forward_rounded,
+                              color: AppColors.secondary,
+                              foregroundColor: AppColors.primary,
+                              onPressed: () => _showStub('Подписка'),
+                              height: 52,
+                              fontSize: 16,
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
                 _SettingsCard(
@@ -247,19 +313,7 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+    return ParentCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -269,9 +323,9 @@ class _SettingsCard extends StatelessWidget {
               child: Text(
                 sectionTitle!,
                 style: GoogleFonts.literata(
-                  fontSize: 18,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: ParentColors.accent,
                 ),
               ),
             ),
@@ -302,7 +356,7 @@ class _SettingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textColor = color ?? AppColors.textPrimary;
-    final iconColor = color ?? AppColors.primary;
+    final iconColor = color ?? ParentColors.accent;
     final iconBg = color == null
         ? AppColors.primaryLight
         : color!.withValues(alpha: 0.12);
@@ -331,7 +385,7 @@ class _SettingRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: GoogleFonts.nunito(
+                  style: parentTextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: textColor,
@@ -351,17 +405,18 @@ class _SettingRow extends StatelessWidget {
                 if (value != null)
                   Text(
                     value!,
-                    style: GoogleFonts.nunito(
+                    style: parentTextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                      color: ParentColors.muted,
                     ),
                   ),
                 if (onTap != null) ...[
                   const SizedBox(width: 4),
                   Icon(
                     Icons.chevron_right_rounded,
-                    size: 16,
-                    color: AppColors.textSecondary.withValues(alpha: 0.8),
+                    size: 18,
+                    color: ParentColors.muted.withValues(alpha: 0.85),
                   ),
                 ],
               ],
@@ -402,13 +457,13 @@ class _SettingSwitchRow extends StatelessWidget {
               color: AppColors.primaryLight,
               borderRadius: BorderRadius.circular(AppRadius.small + 2),
             ),
-            child: Icon(icon, size: 17, color: AppColors.primary),
+            child: Icon(icon, size: 17, color: ParentColors.accent),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               label,
-              style: GoogleFonts.nunito(
+              style: parentTextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
@@ -417,16 +472,17 @@ class _SettingSwitchRow extends StatelessWidget {
           ),
           Text(
             value ? 'Вкл.' : 'Выкл.',
-            style: GoogleFonts.nunito(
+            style: parentTextStyle(
               fontSize: 13,
-              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+              color: ParentColors.muted,
             ),
           ),
           const SizedBox(width: 8),
           Switch.adaptive(
             value: value,
-            activeThumbColor: AppColors.surface,
-            activeTrackColor: AppColors.primary,
+            activeThumbColor: ParentColors.surface,
+            activeTrackColor: ParentColors.accent,
             onChanged: onChanged,
           ),
         ],
@@ -440,13 +496,9 @@ class _SettingDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Divider(
-        height: 1,
-        thickness: 1,
-        color: AppColors.primary.withValues(alpha: 0.07),
-      ),
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16),
+      child: Divider(height: 1, thickness: 1, color: ParentColors.border),
     );
   }
 }

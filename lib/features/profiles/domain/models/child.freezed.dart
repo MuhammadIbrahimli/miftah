@@ -24,7 +24,7 @@ mixin _$Child {
   String get id => throw _privateConstructorUsedError;
   int get parentId => throw _privateConstructorUsedError;
   String get name => throw _privateConstructorUsedError;
-  String get ageGroup => throw _privateConstructorUsedError;
+  int get age => throw _privateConstructorUsedError;
   String get avatarId => throw _privateConstructorUsedError;
   bool get hasPin => throw _privateConstructorUsedError;
   int get currentStreak => throw _privateConstructorUsedError;
@@ -52,7 +52,7 @@ abstract class $ChildCopyWith<$Res> {
     String id,
     int parentId,
     String name,
-    String ageGroup,
+    int age,
     String avatarId,
     bool hasPin,
     int currentStreak,
@@ -82,7 +82,7 @@ class _$ChildCopyWithImpl<$Res, $Val extends Child>
     Object? id = null,
     Object? parentId = null,
     Object? name = null,
-    Object? ageGroup = null,
+    Object? age = null,
     Object? avatarId = null,
     Object? hasPin = null,
     Object? currentStreak = null,
@@ -106,10 +106,10 @@ class _$ChildCopyWithImpl<$Res, $Val extends Child>
                 ? _value.name
                 : name // ignore: cast_nullable_to_non_nullable
                       as String,
-            ageGroup: null == ageGroup
-                ? _value.ageGroup
-                : ageGroup // ignore: cast_nullable_to_non_nullable
-                      as String,
+            age: null == age
+                ? _value.age
+                : age // ignore: cast_nullable_to_non_nullable
+                      as int,
             avatarId: null == avatarId
                 ? _value.avatarId
                 : avatarId // ignore: cast_nullable_to_non_nullable
@@ -160,7 +160,7 @@ abstract class _$$ChildImplCopyWith<$Res> implements $ChildCopyWith<$Res> {
     String id,
     int parentId,
     String name,
-    String ageGroup,
+    int age,
     String avatarId,
     bool hasPin,
     int currentStreak,
@@ -189,7 +189,7 @@ class __$$ChildImplCopyWithImpl<$Res>
     Object? id = null,
     Object? parentId = null,
     Object? name = null,
-    Object? ageGroup = null,
+    Object? age = null,
     Object? avatarId = null,
     Object? hasPin = null,
     Object? currentStreak = null,
@@ -213,10 +213,10 @@ class __$$ChildImplCopyWithImpl<$Res>
             ? _value.name
             : name // ignore: cast_nullable_to_non_nullable
                   as String,
-        ageGroup: null == ageGroup
-            ? _value.ageGroup
-            : ageGroup // ignore: cast_nullable_to_non_nullable
-                  as String,
+        age: null == age
+            ? _value.age
+            : age // ignore: cast_nullable_to_non_nullable
+                  as int,
         avatarId: null == avatarId
             ? _value.avatarId
             : avatarId // ignore: cast_nullable_to_non_nullable
@@ -262,7 +262,7 @@ class _$ChildImpl implements _Child {
     required this.id,
     required this.parentId,
     required this.name,
-    required this.ageGroup,
+    required this.age,
     required this.avatarId,
     this.hasPin = false,
     this.currentStreak = 0,
@@ -283,7 +283,7 @@ class _$ChildImpl implements _Child {
   @override
   final String name;
   @override
-  final String ageGroup;
+  final int age;
   @override
   final String avatarId;
   @override
@@ -307,7 +307,7 @@ class _$ChildImpl implements _Child {
 
   @override
   String toString() {
-    return 'Child(id: $id, parentId: $parentId, name: $name, ageGroup: $ageGroup, avatarId: $avatarId, hasPin: $hasPin, currentStreak: $currentStreak, longestStreak: $longestStreak, lastActivityDate: $lastActivityDate, totalPoints: $totalPoints, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'Child(id: $id, parentId: $parentId, name: $name, age: $age, avatarId: $avatarId, hasPin: $hasPin, currentStreak: $currentStreak, longestStreak: $longestStreak, lastActivityDate: $lastActivityDate, totalPoints: $totalPoints, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 
   @override
@@ -319,8 +319,7 @@ class _$ChildImpl implements _Child {
             (identical(other.parentId, parentId) ||
                 other.parentId == parentId) &&
             (identical(other.name, name) || other.name == name) &&
-            (identical(other.ageGroup, ageGroup) ||
-                other.ageGroup == ageGroup) &&
+            (identical(other.age, age) || other.age == age) &&
             (identical(other.avatarId, avatarId) ||
                 other.avatarId == avatarId) &&
             (identical(other.hasPin, hasPin) || other.hasPin == hasPin) &&
@@ -345,7 +344,7 @@ class _$ChildImpl implements _Child {
     id,
     parentId,
     name,
-    ageGroup,
+    age,
     avatarId,
     hasPin,
     currentStreak,
@@ -375,7 +374,7 @@ abstract class _Child implements Child {
     required final String id,
     required final int parentId,
     required final String name,
-    required final String ageGroup,
+    required final int age,
     required final String avatarId,
     final bool hasPin,
     final int currentStreak,
@@ -395,7 +394,7 @@ abstract class _Child implements Child {
   @override
   String get name;
   @override
-  String get ageGroup;
+  int get age;
   @override
   String get avatarId;
   @override

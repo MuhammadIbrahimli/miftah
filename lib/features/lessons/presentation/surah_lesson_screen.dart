@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
+import '../../../theme/kids_ui.dart';
 import '../domain/models/ayah.dart';
 import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
@@ -74,10 +75,17 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
   List<int> _playlistAyahIndexes = const [];
 
   int? _highlightedIndex;
+  int _maxReachedIndex = 0;
   String? _playingAyahId;
   bool _isPlayingAll = false;
   bool _isPlaying = false;
   bool _isSaving = false;
+
+  void _markReached(int index) {
+    if (index > _maxReachedIndex) {
+      _maxReachedIndex = index;
+    }
+  }
 
   @override
   void initState() {
@@ -114,6 +122,7 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
         setState(() {
           _highlightedIndex = ayahIndex;
           _playingAyahId = null;
+          _markReached(ayahIndex);
         });
         _scrollToAyah(ayahIndex);
       }
@@ -189,6 +198,7 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
         _highlightedIndex = index;
         _isPlayingAll = false;
         _playlistAyahIndexes = const [];
+        _markReached(index);
       });
       _scrollToAyah(index);
       await _audioPlayer.setAudioSource(_sourceForAyah(ayah));
@@ -230,6 +240,7 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
         _playingAyahId = null;
         _highlightedIndex = withAudio.first.index;
         _playlistAyahIndexes = withAudio.map((entry) => entry.index).toList();
+        _markReached(withAudio.first.index);
       });
       _scrollToAyah(withAudio.first.index);
       await _audioPlayer.setAudioSource(
@@ -320,14 +331,31 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
               LessonTopBar(
                 title: lesson.title,
                 subtitle: _ayahCountLabel(ayahs.length),
-                trailing: hasPlaylist
-                    ? LessonAudioFab(
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (ayahs.isNotEmpty)
+                      KidsStepProgress(
+                        current: _maxReachedIndex + 1,
+                        total: ayahs.length,
+                        width: 72,
+                        height: 11,
+                        segmented: false,
+                        showLabel: false,
+                        activeColor: _SurahLessonColors.accent,
+                        trackColor: _SurahLessonColors.accentSoft,
+                      ),
+                    if (hasPlaylist) ...[
+                      const SizedBox(width: 8),
+                      LessonAudioFab(
                         size: 44,
                         isPlaying: _isPlayingAll,
                         icon: Icons.play_arrow_rounded,
                         onPressed: () => _togglePlayAll(ayahs),
-                      )
-                    : null,
+                      ),
+                    ],
+                  ],
+                ),
               ),
               Expanded(
                 child: _SurahLessonBody(
@@ -384,7 +412,7 @@ class _SurahLessonBody extends StatelessWidget {
       return Center(
         child: Text(
           'В этом уроке пока нет аятов',
-          style: GoogleFonts.nunito(
+          style: GoogleFonts.fredoka(
             fontSize: 16,
             color: AppColors.textSecondary,
           ),
@@ -469,7 +497,7 @@ class _BasmalahBanner extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Читай спокойно и внимательно',
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.fredoka(
               fontSize: 12,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
@@ -558,7 +586,7 @@ class _AyahTile extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               ayah.transliteration,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.fredoka(
                 fontSize: 13,
                 fontStyle: FontStyle.italic,
                 color: AppColors.textSecondary,
@@ -570,7 +598,7 @@ class _AyahTile extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               ayah.translationRu,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.fredoka(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textPrimary,
@@ -610,7 +638,7 @@ class _AyahNumberBadge extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         '$number',
-        style: GoogleFonts.nunito(
+        style: GoogleFonts.fredoka(
           fontSize: 11,
           fontWeight: FontWeight.w800,
           color: isActive ? AppColors.surface : _SurahLessonColors.accent,

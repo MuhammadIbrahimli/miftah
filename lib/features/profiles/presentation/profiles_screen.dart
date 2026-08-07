@@ -7,12 +7,15 @@ import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/app_button.dart';
+import '../../../shared/utils/child_age.dart';
+import '../../../shared/widgets/age_slider.dart';
 import '../../../shared/widgets/child_avatar_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/islamic_decor.dart';
 import '../../../shared/widgets/skeletons/child_avatar_card_skeleton.dart';
+import '../../../theme/kids_ui.dart';
+import '../../../theme/parent_ui.dart';
 import '../../parent/presentation/open_parent_cabinet.dart';
 import '../data/children_repository.dart';
 import '../domain/avatar_url.dart';
@@ -21,19 +24,8 @@ import '../domain/models/profile_avatar.dart';
 import 'providers/avatars_catalog.dart';
 import 'providers/children_list.dart';
 
-/// Допустимые возрастные группы API (`age_group`).
-const _ageGroups = <String>['3-5', '6-9', '10-13'];
-
 /// Аватар по умолчанию при создании профиля.
 const _defaultAvatarId = 'boy_1';
-
-/// Подписи возрастных групп для UI.
-String _ageGroupLabel(String ageGroup) => switch (ageGroup) {
-  '3-5' => '3–5 лет',
-  '6-9' => '6–9 лет',
-  '10-13' => '10–13 лет',
-  _ => ageGroup,
-};
 
 /// Экран списка детских профилей и добавления нового.
 class ProfilesScreen extends ConsumerWidget {
@@ -110,75 +102,60 @@ class ProfilesScreen extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-        ),
-        title: Text(
-          'Удалить профиль?',
-          style: GoogleFonts.literata(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-            color: AppColors.primary,
-          ),
-        ),
-        content: Text(
-          'Профиль «${child.name}» и весь прогресс будут удалены без возможности восстановления.',
-          style: GoogleFonts.nunito(
-            fontSize: 14,
-            height: 1.4,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actionsPadding: const EdgeInsets.fromLTRB(
-          AppSpacing.m,
-          0,
-          AppSpacing.m,
-          AppSpacing.m,
-        ),
-        actions: [
-          Row(
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        child: KidsCard(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  style: TextButton.styleFrom(
-                    backgroundColor: AppColors.inputFill,
-                    foregroundColor: AppColors.textSecondary,
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    'Отмена',
-                    style: GoogleFonts.nunito(fontWeight: FontWeight.w700),
-                  ),
+              Text(
+                'Удалить профиль?',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.literata(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20,
+                  color: AppColors.primary,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  style: TextButton.styleFrom(
-                    backgroundColor: AppColors.error.withValues(alpha: 0.12),
-                    foregroundColor: AppColors.error,
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 10),
+              Text(
+                'Профиль «${child.name}» и весь прогресс будут удалены '
+                'без возможности восстановления.',
+                textAlign: TextAlign.center,
+                style: kidsUiTextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.4,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: KidsButton.soft(
+                      label: 'Отмена',
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      height: 48,
+                      fontSize: 15,
                     ),
                   ),
-                  child: Text(
-                    'Удалить',
-                    style: GoogleFonts.nunito(fontWeight: FontWeight.w700),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: KidsButton.danger(
+                      label: 'Удалить',
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      height: 48,
+                      fontSize: 15,
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
 
@@ -247,13 +224,11 @@ class _ProfilesBody extends StatelessWidget {
                 if (canPop)
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: IconButton(
+                    child: KidsIconButton(
+                      icon: Icons.chevron_left_rounded,
                       onPressed: onBack,
-                      icon: const Icon(
-                        Icons.chevron_left_rounded,
-                        color: AppColors.primary,
-                        size: 28,
-                      ),
+                      size: 44,
+                      iconSize: 28,
                     ),
                   ),
                 Text(
@@ -270,7 +245,7 @@ class _ProfilesBody extends StatelessWidget {
                 Text(
                   subtitle,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.fredoka(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
@@ -304,7 +279,7 @@ class _ProfilesBody extends StatelessWidget {
                       final child = children[index];
                       return ChildAvatarCard(
                         name: child.name,
-                        subtitle: _ageGroupLabel(child.ageGroup),
+                        subtitle: ageLabel(child.age),
                         avatarUrl: resolveAvatarUrl(child.avatarId),
                         colorIndex: index,
                         onTap: () => onSelect(child),
@@ -325,24 +300,11 @@ class _ProfilesBody extends StatelessWidget {
           if (!canPop)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-              child: OutlinedButton.icon(
+              child: ParentButton(
+                label: 'Панель родителя',
+                icon: Icons.lock_outline_rounded,
+                variant: ParentButtonVariant.outline,
                 onPressed: onOpenParent,
-                icon: const Icon(Icons.lock_outline_rounded, size: 16),
-                label: Text(
-                  'Панель родителя',
-                  style: GoogleFonts.nunito(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
-                  minimumSize: const Size.fromHeight(48),
-                  side: const BorderSide(color: AppColors.border),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                  ),
-                ),
               ),
             )
           else
@@ -366,7 +328,7 @@ class _ChildFormDialog extends ConsumerStatefulWidget {
 class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late String _ageGroup;
+  late int _age;
   late String _avatarId;
   bool _isLoading = false;
 
@@ -377,7 +339,7 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
     super.initState();
     final child = widget.child;
     _nameController = TextEditingController(text: child?.name ?? '');
-    _ageGroup = child?.ageGroup ?? '6-9';
+    _age = child?.age ?? kChildAgeDefault;
     final existing = child?.avatarId;
     _avatarId = (existing != null &&
             existing != 'default' &&
@@ -405,13 +367,13 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
         await repository.updateChild(
           id: widget.child!.id,
           name: name,
-          ageGroup: _ageGroup,
+          age: _age,
           avatarId: _avatarId,
         );
       } else {
         await repository.createChild(
           name: name,
-          ageGroup: _ageGroup,
+          age: _age,
           avatarId: _avatarId,
         );
       }
@@ -494,35 +456,24 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
                   },
                 ),
                 const SizedBox(height: AppSpacing.s + AppSpacing.xs),
-                DropdownButtonFormField<String>(
-                  initialValue: _ageGroup,
-                  decoration: InputDecoration(
-                    labelText: 'Возраст',
-                    filled: true,
-                    fillColor: AppColors.inputFill,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                Text(
+                  'Возраст',
+                  style: GoogleFonts.fredoka(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
                   ),
-                  items: [
-                    for (final group in _ageGroups)
-                      DropdownMenuItem(
-                        value: group,
-                        child: Text(_ageGroupLabel(group)),
-                      ),
-                  ],
-                  onChanged: _isLoading
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            _ageGroup = value;
-                          }
-                        },
+                ),
+                const SizedBox(height: 8),
+                AgeSlider(
+                  value: _age,
+                  enabled: !_isLoading,
+                  onChanged: (age) => setState(() => _age = age),
                 ),
                 const SizedBox(height: AppSpacing.m),
                 Text(
                   'Аватар',
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.fredoka(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
@@ -542,7 +493,7 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
                   ),
                   error: (_, _) => Text(
                     'Не удалось загрузить аватары',
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.fredoka(
                       fontSize: 13,
                       color: AppColors.error,
                     ),
@@ -570,30 +521,23 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
         Row(
           children: [
             Expanded(
-              child: TextButton(
+              child: KidsButton.soft(
+                label: 'Отмена',
                 onPressed: _isLoading
                     ? null
                     : () => Navigator.of(context).pop(false),
-                style: TextButton.styleFrom(
-                  backgroundColor: AppColors.inputFill,
-                  foregroundColor: AppColors.textSecondary,
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Отмена',
-                  style: GoogleFonts.nunito(fontWeight: FontWeight.w700),
-                ),
+                height: 48,
+                fontSize: 15,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: AppButton(
+              child: KidsButton(
                 label: _isEditing ? 'Сохранить' : 'Создать',
                 onPressed: _isLoading ? null : _submit,
                 isLoading: _isLoading,
+                height: 48,
+                fontSize: 15,
               ),
             ),
           ],
@@ -659,8 +603,18 @@ class _AvatarChoice extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(
             color: selected ? AppColors.primary : AppColors.border,
-            width: selected ? 2.5 : 1,
+            width: selected ? 3 : 1.5,
           ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    blurRadius: 10,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         padding: const EdgeInsets.all(2),
         child: ClipOval(

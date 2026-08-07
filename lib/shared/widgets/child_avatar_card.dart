@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
+import '../../theme/kids_ui.dart';
 
 /// Палитра аватаров Soft Storybook (fallback, если нет картинки).
 const avatarPalette = <Color>[
@@ -63,123 +64,117 @@ class ChildAvatarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _avatarColor;
-    final radius = BorderRadius.circular(AppRadius.cardLarge);
 
-    return Material(
-      color: AppColors.surface,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(
-          color: isSelected ? AppColors.primary : AppColors.border,
-          width: isSelected ? 1.5 : 1,
-        ),
-      ),
+    return KidsCard(
+      onTap: onTap,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.m,
-                _hasActions ? 28 : 22,
-                AppSpacing.m,
-                18,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _AvatarCircle(
-                    name: name,
-                    avatarUrl: avatarUrl,
-                    color: color,
-                    size: 64,
+      padding: EdgeInsets.zero,
+      border: Border.all(
+        color: isSelected ? AppColors.primary : AppColors.border,
+        width: isSelected ? 1.5 : 1,
+      ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.m,
+              _hasActions ? 28 : 22,
+              AppSpacing.m,
+              18,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _AvatarCircle(
+                  name: name,
+                  avatarUrl: avatarUrl,
+                  color: color,
+                  size: 64,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  name,
+                  style: GoogleFonts.literata(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: AppColors.primary,
                   ),
-                  const SizedBox(height: 12),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 4),
                   Text(
-                    name,
-                    style: GoogleFonts.literata(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                      color: AppColors.primary,
+                    subtitle!,
+                    style: kidsUiTextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle!,
-                      style: GoogleFonts.nunito(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
-            if (_hasActions)
-              Positioned(
-                top: 2,
-                right: 2,
-                child: PopupMenuButton<_ProfileCardAction>(
-                  tooltip: 'Действия с профилем',
-                  padding: EdgeInsets.zero,
-                  offset: const Offset(0, 36),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  color: AppColors.surface,
-                  elevation: 2,
-                  onSelected: (action) {
-                    switch (action) {
-                      case _ProfileCardAction.edit:
-                        onEdit?.call();
-                      case _ProfileCardAction.delete:
-                        onDelete?.call();
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    if (onEdit != null)
-                      PopupMenuItem(
-                        value: _ProfileCardAction.edit,
-                        child: Text(
-                          'Изменить',
-                          style: GoogleFonts.nunito(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
+          ),
+          if (_hasActions)
+            Positioned(
+              top: 2,
+              right: 2,
+              child: PopupMenuButton<_ProfileCardAction>(
+                tooltip: 'Действия с профилем',
+                padding: EdgeInsets.zero,
+                offset: const Offset(0, 36),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                color: AppColors.surface,
+                elevation: 2,
+                onSelected: (action) {
+                  switch (action) {
+                    case _ProfileCardAction.edit:
+                      onEdit?.call();
+                    case _ProfileCardAction.delete:
+                      onDelete?.call();
+                  }
+                },
+                itemBuilder: (context) => [
+                  if (onEdit != null)
+                    PopupMenuItem(
+                      value: _ProfileCardAction.edit,
+                      child: Text(
+                        'Изменить',
+                        style: kidsUiTextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                          fontSize: 14,
                         ),
                       ),
-                    if (onDelete != null)
-                      PopupMenuItem(
-                        value: _ProfileCardAction.delete,
-                        child: Text(
-                          'Удалить',
-                          style: GoogleFonts.nunito(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.error,
-                          ),
+                    ),
+                  if (onDelete != null)
+                    PopupMenuItem(
+                      value: _ProfileCardAction.delete,
+                      child: Text(
+                        'Удалить',
+                        style: kidsUiTextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.error,
+                          fontSize: 14,
                         ),
                       ),
-                  ],
-                  icon: const Icon(
-                    Icons.more_horiz_rounded,
-                    size: 20,
-                    color: AppColors.textSecondary,
-                  ),
+                    ),
+                ],
+                icon: const Icon(
+                  Icons.more_horiz_rounded,
+                  size: 20,
+                  color: AppColors.textSecondary,
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -296,7 +291,7 @@ class AddProfileCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'Добавить',
-                  style: GoogleFonts.nunito(
+                  style: kidsUiTextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                     color: AppColors.primary,

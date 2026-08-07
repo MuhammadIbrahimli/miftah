@@ -178,4 +178,21 @@ void main() {
     expect(find.text('Первый аят'), findsOneWidget);
     expect(find.text('Второй аят'), findsOneWidget);
   });
+
+  testWidgets('QuizScreen показывает попытки и уменьшает при ошибке', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(QuizScreen(questions: questions)));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+
+    await tester.tap(find.text('Ба'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('3'), findsNothing);
+  });
 }

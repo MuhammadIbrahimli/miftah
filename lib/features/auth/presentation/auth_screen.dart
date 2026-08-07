@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/islamic_decor.dart';
 import '../../../shared/widgets/miftah_logo.dart';
+import '../../../theme/kids_ui.dart';
 import 'auth_form_styles.dart';
 import 'login_form.dart';
 import 'register_form.dart';
@@ -65,33 +66,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Material(
-                      color: AppColors.surface,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: _isBusy ? null : () => context.go('/auth-choice'),
-                        customBorder: const CircleBorder(),
-                        child: Ink(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.surface,
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.08),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.chevron_left_rounded,
-                            color: AppColors.primary,
-                            size: 28,
-                          ),
-                        ),
-                      ),
+                    child: KidsIconButton(
+                      icon: Icons.chevron_left_rounded,
+                      onPressed: _isBusy
+                          ? null
+                          : () => context.go('/auth-choice'),
+                      size: 42,
+                      iconSize: 28,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -110,7 +91,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     _isPinStep
                         ? 'PIN-код родителя'
                         : 'Исламское обучение для детей',
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.fredoka(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary,
@@ -161,7 +142,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   Text(
                     'Безопасное обучение для детей · بِسْمِ اللَّهِ',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.fredoka(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),

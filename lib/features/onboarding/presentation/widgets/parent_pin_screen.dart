@@ -84,7 +84,7 @@ class _ParentPinScreenState extends ConsumerState<ParentPinScreen> {
             'Придумайте 4-значный PIN для родительского кабинета. '
             'Дети не смогут открыть настройки без него.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.fredoka(
               fontSize: 15,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,

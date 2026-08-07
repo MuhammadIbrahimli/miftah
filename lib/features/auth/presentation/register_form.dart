@@ -181,7 +181,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           Text(
             'Вы сможете добавить профили детей после регистрации',
             textAlign: TextAlign.center,
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.fredoka(
               fontSize: 13,
               color: AppColors.textSecondary,
               height: 1.35,
@@ -208,7 +208,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
               Expanded(
                 child: Text(
                   'PIN-код родителя',
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.fredoka(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
@@ -221,7 +221,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           Text(
             'Придумайте 4-значный PIN для родительского кабинета. '
             'Дети не смогут открыть настройки без него.',
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.fredoka(
               fontSize: 14,
               color: AppColors.textSecondary,
               height: 1.4,

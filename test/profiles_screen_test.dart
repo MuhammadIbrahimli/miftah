@@ -16,7 +16,7 @@ void main() {
       id: '1',
       parentId: 1,
       name: 'Ахмад',
-      ageGroup: '6-9',
+      age: 7,
       avatarId: 'boy_1',
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
@@ -64,7 +64,7 @@ void main() {
 
     expect(find.text('Кто учится сегодня?'), findsOneWidget);
     expect(find.text('Ахмад'), findsOneWidget);
-    expect(find.text('6–9 лет'), findsOneWidget);
+    expect(find.text('7 лет'), findsOneWidget);
     expect(find.text('Добавить'), findsOneWidget);
     expect(find.text('Панель родителя'), findsOneWidget);
     expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
@@ -133,6 +133,8 @@ void main() {
     expect(find.text('Имя ребёнка'), findsOneWidget);
     expect(find.text('Например: Ахмад'), findsOneWidget);
     expect(find.text('Возраст'), findsOneWidget);
+    expect(find.text('7 лет'), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
     expect(find.text('Аватар'), findsOneWidget);
     expect(find.text('Создать'), findsOneWidget);
     expect(find.text('Отмена'), findsOneWidget);
@@ -217,14 +219,14 @@ class _FakeChildrenRepository extends ChildrenRepository {
   Future<Child> updateChild({
     required String id,
     required String name,
-    required String ageGroup,
+    required int age,
     String? avatarId,
   }) async {
     return Child(
       id: id,
       parentId: 1,
       name: name,
-      ageGroup: ageGroup,
+      age: age,
       avatarId: avatarId ?? 'boy_1',
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 2),

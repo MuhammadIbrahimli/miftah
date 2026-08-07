@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
+import '../../theme/parent_ui.dart';
 
 /// Ряд из 4 отдельных полей для ввода PIN-кода.
 class PinDigitsInput extends StatefulWidget {
@@ -148,7 +149,7 @@ class PinDigitsInputState extends State<PinDigitsInput> {
               keyboardType: TextInputType.number,
               obscureText: true,
               maxLength: 4,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.fredoka(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
@@ -338,9 +339,9 @@ class _PinEntryDialogState extends State<PinEntryDialog>
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: ParentColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
@@ -350,13 +351,14 @@ class _PinEntryDialogState extends State<PinEntryDialog>
             Container(
               width: 52,
               height: 52,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primaryLight,
+                color: ParentColors.accent.withValues(alpha: 0.08),
+                border: Border.all(color: ParentColors.border),
               ),
               child: const Icon(
                 Icons.lock_rounded,
-                color: AppColors.primary,
+                color: ParentColors.accent,
                 size: 26,
               ),
             ),
@@ -367,19 +369,19 @@ class _PinEntryDialogState extends State<PinEntryDialog>
               style: GoogleFonts.literata(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+                color: ParentColors.accent,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               widget.requireConfirmation
                   ? 'Придумайте код для кабинета родителей'
-                  : 'Только для взрослых',
+                  : 'Вход только для взрослых',
               textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
+              style: parentTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+                color: ParentColors.muted,
               ),
             ),
             const SizedBox(height: 20),
@@ -396,7 +398,7 @@ class _PinEntryDialogState extends State<PinEntryDialog>
                 children: [
                   Text(
                     widget.requireConfirmation ? 'Новый PIN-код' : 'PIN-код',
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.fredoka(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary,
@@ -423,7 +425,7 @@ class _PinEntryDialogState extends State<PinEntryDialog>
                     const SizedBox(height: AppSpacing.m),
                     Text(
                       'Повторите PIN-код',
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.fredoka(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textSecondary,
@@ -449,7 +451,7 @@ class _PinEntryDialogState extends State<PinEntryDialog>
                     Text(
                       _errorText!,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.fredoka(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.error,
@@ -460,87 +462,20 @@ class _PinEntryDialogState extends State<PinEntryDialog>
               ),
             ),
             const SizedBox(height: 22),
-            _PinDialogButton(
+            ParentButton(
               label: widget.requireConfirmation ? 'Сохранить' : 'Продолжить',
               onPressed: _isVerifying ? null : _submit,
               isLoading: _isVerifying,
             ),
             const SizedBox(height: 10),
-            TextButton(
+            ParentButton(
+              label: 'Отмена',
+              variant: ParentButtonVariant.outline,
               onPressed: _isVerifying
                   ? null
                   : () => Navigator.of(context).pop(),
-              child: Text(
-                'Отмена',
-                style: GoogleFonts.nunito(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PinDialogButton extends StatelessWidget {
-  const _PinDialogButton({
-    required this.label,
-    required this.onPressed,
-    this.isLoading = false,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final bool isLoading;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.button),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.2),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Material(
-          color: onPressed == null && !isLoading
-              ? AppColors.primary.withValues(alpha: 0.45)
-              : AppColors.primary,
-          borderRadius: BorderRadius.circular(AppRadius.button),
-          child: InkWell(
-            onTap: isLoading ? null : onPressed,
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            child: Center(
-              child: isLoading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: AppColors.surface,
-                      ),
-                    )
-                  : Text(
-                      label,
-                      style: GoogleFonts.nunito(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.surface,
-                      ),
-                    ),
-            ),
-          ),
         ),
       ),
     );

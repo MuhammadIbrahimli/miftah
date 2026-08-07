@@ -117,7 +117,7 @@ void main() {
       id: 'child-1',
       parentId: 1,
       name: 'Ахмад',
-      ageGroup: '6-9',
+      age: 7,
       avatarId: 'default',
       currentStreak: 5,
       totalPoints: 250,
@@ -149,7 +149,9 @@ void main() {
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(); // async providers
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('Достижения'), findsOneWidget);
     expect(find.text('1 из 6 получено'), findsOneWidget);
@@ -159,16 +161,26 @@ void main() {
     expect(find.text('До уровня 4'), findsOneWidget);
     expect(find.text('5'), findsWidgets);
     expect(find.text('5 дней подряд'), findsOneWidget);
-    expect(find.byIcon(Icons.local_fire_department_rounded), findsOneWidget);
+    expect(find.text('Цепочка дней'), findsOneWidget);
+    expect(find.byIcon(Icons.local_fire_department_rounded), findsWidgets);
     expect(find.text('Общий прогресс'), findsOneWidget);
     expect(find.text('25%'), findsOneWidget);
     expect(find.text('2 уроков завершено'), findsOneWidget);
     expect(find.text('5 звёзд заработано'), findsOneWidget);
-    expect(find.text('БЕЙДЖИ'), findsOneWidget);
+
+    await tester.dragUntilVisible(
+      find.text('Бейджи'),
+      find.byType(ListView),
+      const Offset(0, -120),
+    );
+    await tester.pump();
+
+    expect(find.text('Бейджи'), findsOneWidget);
     expect(find.text('Первый шаг'), findsOneWidget);
     expect(find.text('01.01.2026'), findsOneWidget);
     expect(find.text('Знаток алфавита'), findsOneWidget);
     expect(find.text('Ещё не получено'), findsNWidgets(5));
+    expect(find.byIcon(Icons.lock_rounded), findsNWidgets(5));
   });
 
   testWidgets('AchievementsScreen показывает пустое состояние бейджей', (
@@ -192,7 +204,16 @@ void main() {
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(); // async providers
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.dragUntilVisible(
+      find.text('Первая награда уже близко — пройдите урок!'),
+      find.byType(ListView),
+      const Offset(0, -120),
+    );
+    await tester.pump();
 
     expect(
       find.text('Первая награда уже близко — пройдите урок!'),

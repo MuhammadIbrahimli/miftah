@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/feedback/story_narration_preferences.dart';
 import '../../../core/feedback/ui_feedback.dart';
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_radius.dart';
@@ -15,6 +16,7 @@ import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/geometric_ornament.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
+import '../../../theme/kids_ui.dart';
 import '../data/chapter_progress_store.dart';
 import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
@@ -303,14 +305,27 @@ class _StoryLessonScreenState extends ConsumerState<StoryLessonScreen> {
     });
   }
 
+  /// Скрывает плеер озвучки и останавливает воспроизведение.
+  Future<void> _hideNarration() async {
+    await _stopAudio();
+    if (!mounted) {
+      return;
+    }
+    await ref.read(storyNarrationVisibleProvider.notifier).setVisible(false);
+  }
+
+  /// Показывает плеер озвучки.
+  Future<void> _showNarration() async {
+    await ref.read(storyNarrationVisibleProvider.notifier).setVisible(true);
+  }
+
   Future<void> _completeLesson(Lesson lesson) async {
     if (_isSaving) {
       return;
     }
     setState(() => _isSaving = true);
     try {
-      await _stopAudio();
-      if (!mounted) {
+      await _stopAudio();      if (!mounted) {
         return;
       }
       final questions = lesson.content.quizQuestions ?? const <QuizQuestion>[];
@@ -338,6 +353,7 @@ class _StoryLessonScreenState extends ConsumerState<StoryLessonScreen> {
   @override
   Widget build(BuildContext context) {
     final lessonAsync = ref.watch(lessonDetailProvider(widget.lessonId));
+    final showNarration = ref.watch(storyNarrationVisibleProvider);
 
     return Scaffold(
       backgroundColor: _StoryColors.skyTop,
@@ -367,10 +383,17 @@ class _StoryLessonScreenState extends ConsumerState<StoryLessonScreen> {
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        onPressed: () => context.pop(),
-                        icon: const Icon(Icons.chevron_left_rounded),
-                        color: _StoryColors.accent,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: KidsIconButton(
+                          icon: Icons.chevron_left_rounded,
+                          onPressed: () => context.pop(),
+                          size: 42,
+                          iconSize: 28,
+                          iconColor: _StoryColors.accent,
+                          borderColor: _StoryColors.accentSoft
+                              .withValues(alpha: 0.4),
+                        ),
                       ),
                     ),
                     const Expanded(
@@ -398,12 +421,15 @@ class _StoryLessonScreenState extends ConsumerState<StoryLessonScreen> {
             currentIndex: _currentIndex,
             isSaving: _isSaving,
             isPlaying: _isPlaying,
+            showNarration: showNarration,
             audioPlayer: _audioPlayer,
             mediaUrl: _mediaUrl,
             panelHeight: panelHeight,
             bottomInset: bottomInset,
             onPageChanged: (i) => _onPageChanged(i, chapters),
             onPlayAudio: _toggleAudio,
+            onHideNarration: _hideNarration,
+            onShowNarration: _showNarration,
             onNext: () => _goNext(lesson, chapters),
             onPrev: _goPrev,
             onBack: () => context.pop(),
@@ -430,12 +456,15 @@ class _PictureBookBody extends StatelessWidget {
     required this.currentIndex,
     required this.isSaving,
     required this.isPlaying,
+    required this.showNarration,
     required this.audioPlayer,
     required this.mediaUrl,
     required this.panelHeight,
     required this.bottomInset,
     required this.onPageChanged,
     required this.onPlayAudio,
+    required this.onHideNarration,
+    required this.onShowNarration,
     required this.onNext,
     required this.onPrev,
     required this.onBack,
@@ -449,12 +478,15 @@ class _PictureBookBody extends StatelessWidget {
   final int currentIndex;
   final bool isSaving;
   final bool isPlaying;
+  final bool showNarration;
   final AudioPlayer audioPlayer;
   final String Function(String ref) mediaUrl;
   final double panelHeight;
   final double bottomInset;
   final ValueChanged<int> onPageChanged;
   final Future<void> Function(String audioFile) onPlayAudio;
+  final VoidCallback onHideNarration;
+  final VoidCallback onShowNarration;
   final VoidCallback onNext;
   final VoidCallback onPrev;
   final VoidCallback onBack;
@@ -473,26 +505,33 @@ class _PictureBookBody extends StatelessWidget {
           itemBuilder: (context, index) {
             final chapter = chapters[index];
             final split = _splitChapterBlocks(chapter);
-            return _StoryPage(
-              chapter: chapter,
-              chapterIndex: index,
-              heroImage: split.heroImage,
-              panelBlocks: split.panelBlocks,
-              mediaUrl: mediaUrl,
-              panelHeight: panelHeight,
-              bottomInset: bottomInset,
-              isLast: index >= chapters.length - 1,
-              isSaving: isSaving,
-              isPlaying: isPlaying,
-              hasAudio: chapter.audioFile.isNotEmpty,
-              audioPlayer: audioPlayer,
-              showBack: index > 0,
-              onPrev: onPrev,
-              onNext: onNext,
-              onPanelDrag: onPanelDrag,
-              onPlayAudio: chapter.audioFile.isEmpty
-                  ? null
-                  : () => onPlayAudio(chapter.audioFile),
+            return _BookPageTurn(
+              pageController: pageController,
+              index: index,
+              child: _StoryPage(
+                chapter: chapter,
+                chapterIndex: index,
+                heroImage: split.heroImage,
+                panelBlocks: split.panelBlocks,
+                mediaUrl: mediaUrl,
+                panelHeight: panelHeight,
+                bottomInset: bottomInset,
+                isLast: index >= chapters.length - 1,
+                isSaving: isSaving,
+                isPlaying: isPlaying,
+                showNarration: showNarration,
+                hasAudio: chapter.audioFile.isNotEmpty,
+                audioPlayer: audioPlayer,
+                showBack: index > 0,
+                onPrev: onPrev,
+                onNext: onNext,
+                onPanelDrag: onPanelDrag,
+                onPlayAudio: chapter.audioFile.isEmpty
+                    ? null
+                    : () => onPlayAudio(chapter.audioFile),
+                onHideNarration: onHideNarration,
+                onShowNarration: onShowNarration,
+              ),
             );
           },
         ),
@@ -538,33 +577,13 @@ class _BookTopBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
         children: [
-          Material(
-            color: AppColors.surface,
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: onBack,
-              customBorder: const CircleBorder(),
-              child: Ink(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.surface,
-                  boxShadow: [
-                    BoxShadow(
-                      color: _StoryColors.accent.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.chevron_left_rounded,
-                  color: _StoryColors.accent,
-                  size: 28,
-                ),
-              ),
-            ),
+          KidsIconButton(
+            icon: Icons.chevron_left_rounded,
+            onPressed: onBack,
+            size: 42,
+            iconSize: 28,
+            iconColor: _StoryColors.accent,
+            borderColor: _StoryColors.accentSoft.withValues(alpha: 0.4),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -590,37 +609,66 @@ class _BookTopBar extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.92),
+              color: AppColors.surface.withValues(alpha: 0.95),
               borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < chapterCount; i++)
-                  Padding(
-                    padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
-                    child: GestureDetector(
-                      onTap: () => onDotTap(i),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        width: i == currentIndex ? 16 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(4),
-                          color: i == currentIndex
-                              ? _StoryColors.accent
-                              : _StoryColors.accentBorder,
-                        ),
-                      ),
-                    ),
-                  ),
+              border: Border.all(color: Colors.white, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: _StoryColors.accent.withValues(alpha: 0.18),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
               ],
+            ),
+            child: KidsPageDots(
+              count: chapterCount,
+              currentIndex: currentIndex,
+              onDotTap: onDotTap,
+              activeColor: _StoryColors.accent,
+              inactiveColor: _StoryColors.accentBorder,
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 3D page-turn при свайпе глав книги.
+class _BookPageTurn extends StatelessWidget {
+  const _BookPageTurn({
+    required this.pageController,
+    required this.index,
+    required this.child,
+  });
+
+  final PageController pageController;
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: pageController,
+      builder: (context, child) {
+        var page = index.toDouble();
+        if (pageController.hasClients &&
+            pageController.position.haveDimensions) {
+          page = pageController.page ?? index.toDouble();
+        }
+        final delta = (page - index).clamp(-1.0, 1.0);
+        final isTurningAway = delta > 0;
+        return Transform(
+          alignment: isTurningAway ? Alignment.centerLeft : Alignment.centerRight,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0012)
+            ..rotateY(-delta * 0.72),
+          child: child,
+        );
+      },
+      child: child,
     );
   }
 }
@@ -638,12 +686,15 @@ class _StoryPage extends StatelessWidget {
     required this.isLast,
     required this.isSaving,
     required this.isPlaying,
+    required this.showNarration,
     required this.hasAudio,
     required this.audioPlayer,
     required this.showBack,
     required this.onPrev,
     required this.onNext,
     required this.onPanelDrag,
+    required this.onHideNarration,
+    required this.onShowNarration,
     this.onPlayAudio,
   });
 
@@ -657,12 +708,15 @@ class _StoryPage extends StatelessWidget {
   final bool isLast;
   final bool isSaving;
   final bool isPlaying;
+  final bool showNarration;
   final bool hasAudio;
   final AudioPlayer audioPlayer;
   final bool showBack;
   final VoidCallback onPrev;
   final VoidCallback onNext;
   final ValueChanged<double> onPanelDrag;
+  final VoidCallback onHideNarration;
+  final VoidCallback onShowNarration;
   final VoidCallback? onPlayAudio;
 
   static const _skyPairs = [
@@ -702,6 +756,7 @@ class _StoryPage extends StatelessWidget {
               isLast: isLast,
               isSaving: isSaving,
               isPlaying: isPlaying,
+              showNarration: showNarration,
               hasAudio: hasAudio,
               audioPlayer: audioPlayer,
               showBack: showBack,
@@ -710,6 +765,8 @@ class _StoryPage extends StatelessWidget {
               onNext: onNext,
               onPanelDrag: onPanelDrag,
               onPlayAudio: onPlayAudio,
+              onHideNarration: onHideNarration,
+              onShowNarration: onShowNarration,
             ),
           ),
         ),
@@ -845,6 +902,7 @@ class _StoryTextPanel extends StatelessWidget {
     required this.isLast,
     required this.isSaving,
     required this.isPlaying,
+    required this.showNarration,
     required this.hasAudio,
     required this.audioPlayer,
     required this.showBack,
@@ -852,6 +910,8 @@ class _StoryTextPanel extends StatelessWidget {
     required this.onPrev,
     required this.onNext,
     required this.onPanelDrag,
+    required this.onHideNarration,
+    required this.onShowNarration,
     this.onPlayAudio,
   });
 
@@ -861,6 +921,7 @@ class _StoryTextPanel extends StatelessWidget {
   final bool isLast;
   final bool isSaving;
   final bool isPlaying;
+  final bool showNarration;
   final bool hasAudio;
   final AudioPlayer audioPlayer;
   final bool showBack;
@@ -868,161 +929,203 @@ class _StoryTextPanel extends StatelessWidget {
   final VoidCallback onPrev;
   final VoidCallback onNext;
   final ValueChanged<double> onPanelDrag;
+  final VoidCallback onHideNarration;
+  final VoidCallback onShowNarration;
   final VoidCallback? onPlayAudio;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _StoryColors.panel,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.hero),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: _StoryColors.accent.withValues(alpha: 0.18),
-            blurRadius: 28,
-            offset: const Offset(0, -8),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Стопка «листов» под текущей страницей.
+        Positioned(
+          left: 10,
+          right: 6,
+          top: 10,
+          bottom: 0,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8E0D2),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.hero - 4),
+              ),
+              border: Border.all(color: const Color(0xFFD4CBB8)),
+            ),
           ),
-        ],
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 10 + bottomInset),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: (details) {
-                onPanelDrag(details.delta.dy);
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: _StoryColors.accentBorder,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
+        ),
+        Positioned(
+          left: 5,
+          right: 3,
+          top: 5,
+          bottom: 0,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3EDE3),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadius.hero - 2),
               ),
+              border: Border.all(color: const Color(0xFFE0D8C8)),
             ),
-            Text(
-              chapter.title,
-              style: GoogleFonts.literata(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: _StoryColors.accent,
-                height: 1.2,
-              ),
+          ),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: _StoryColors.panel,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.hero),
             ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: _PanelBlocks(
-                  blocks: blocks,
-                  mediaUrl: mediaUrl,
-                ),
-              ),
-            ),
-            if (hasAudio && onPlayAudio != null) ...[
-              const SizedBox(height: 6),
-              _StoryAudioBar(
-                isPlaying: isPlaying,
-                audioPlayer: audioPlayer,
-                onPlayAudio: onPlayAudio!,
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: _StoryColors.accent.withValues(alpha: 0.18),
+                blurRadius: 28,
+                offset: const Offset(0, -8),
               ),
             ],
-            const SizedBox(height: 10),
-            Row(
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.hero),
+            ),
+            child: Stack(
               children: [
-                if (showBack) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: onPrev,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _StoryColors.accent,
-                        side: const BorderSide(
-                          color: _StoryColors.accentBorder,
-                          width: 1.5,
-                        ),
-                        minimumSize: const Size.fromHeight(50),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.button),
-                        ),
-                      ),
-                      child: Text(
-                        'Назад',
-                        style: GoogleFonts.nunito(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                // Тень корешка книги слева.
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 18,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            _StoryColors.accent.withValues(alpha: 0.10),
+                            Colors.transparent,
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  flex: showBack ? 2 : 1,
-                  child: FilledButton(
-                    onPressed: isSaving ? null : onNext,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: isLast
-                          ? AppColors.secondary
-                          : _StoryColors.accent,
-                      foregroundColor: isLast
-                          ? AppColors.primary
-                          : AppColors.surface,
-                      elevation: 0,
-                      minimumSize: const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button),
-                      ),
-                    ),
-                    child: isSaving && isLast
-                        ? SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: isLast
-                                  ? AppColors.primary
-                                  : AppColors.surface,
-                            ),
-                          )
-                        : Text(
-                            isLast ? 'Завершить историю' : 'Далее',
-                            style: GoogleFonts.nunito(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, 10 + bottomInset),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onVerticalDragUpdate: (details) {
+                          onPanelDrag(details.delta.dy);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Center(
+                            child: Container(
+                              width: 44,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: _StoryColors.accentBorder,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
                             ),
                           ),
+                        ),
+                      ),
+                      Text(
+                        chapter.title,
+                        style: GoogleFonts.literata(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: _StoryColors.accent,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          child: _PanelBlocks(
+                            blocks: blocks,
+                            mediaUrl: mediaUrl,
+                          ),
+                        ),
+                      ),
+                      if (hasAudio && onPlayAudio != null) ...[
+                        const SizedBox(height: 6),
+                        if (showNarration)
+                          _StoryAudioBar(
+                            isPlaying: isPlaying,
+                            audioPlayer: audioPlayer,
+                            onPlayAudio: onPlayAudio!,
+                            onHide: onHideNarration,
+                          )
+                        else
+                          _StoryNarrationReveal(onShow: onShowNarration),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          if (showBack) ...[
+                            Expanded(
+                              child: KidsButton(
+                                label: 'Назад',
+                                onPressed: onPrev,
+                                color: AppColors.surface,
+                                foregroundColor: _StoryColors.accent,
+                                borderColor: _StoryColors.accentBorder,
+                                height: 50,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            flex: showBack ? 2 : 1,
+                            child: KidsButton(
+                              label: isLast ? 'Завершить историю' : 'Далее',
+                              onPressed: isSaving ? null : onNext,
+                              isLoading: isSaving,
+                              color: isLast
+                                  ? AppColors.secondary
+                                  : _StoryColors.accent,
+                              foregroundColor: isLast
+                                  ? AppColors.primary
+                                  : AppColors.surface,
+                              height: 50,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
 
-/// Компактный плеер страницы: play/pause + seek + время.
+/// Компактный плеер страницы: play/pause + seek + время + скрытие.
 class _StoryAudioBar extends StatelessWidget {
   const _StoryAudioBar({
     required this.isPlaying,
     required this.audioPlayer,
     required this.onPlayAudio,
+    required this.onHide,
   });
 
   final bool isPlaying;
   final AudioPlayer audioPlayer;
   final VoidCallback onPlayAudio;
+  final VoidCallback onHide;
 
   @override
   Widget build(BuildContext context) {
@@ -1035,7 +1138,51 @@ class _StoryAudioBar extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(child: _AudioSeekBar(audioPlayer: audioPlayer)),
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: 'Скрыть озвучку',
+          onPressed: onHide,
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          icon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: _StoryColors.accent,
+            size: 28,
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// Компактная кнопка «вернуть» плеер озвучки после скрытия.
+class _StoryNarrationReveal extends StatelessWidget {
+  const _StoryNarrationReveal({required this.onShow});
+
+  final VoidCallback onShow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: onShow,
+        style: TextButton.styleFrom(
+          foregroundColor: _StoryColors.accent,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: const Icon(Icons.headphones_rounded, size: 20),
+        label: Text(
+          'Показать озвучку',
+          style: GoogleFonts.fredoka(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1095,7 +1242,7 @@ class _AudioSeekBar extends StatelessWidget {
               child: Text(
                 timeLabel,
                 textAlign: TextAlign.end,
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.fredoka(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: _StoryColors.accent.withValues(alpha: 0.7),
@@ -1121,7 +1268,7 @@ class _PanelBlocks extends StatelessWidget {
     if (blocks.isEmpty) {
       return Text(
         'Эта страница скоро наполнится историей.',
-        style: GoogleFonts.nunito(
+        style: GoogleFonts.fredoka(
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: AppColors.textSecondary,
@@ -1157,7 +1304,7 @@ class _PanelBlocks extends StatelessWidget {
           children.add(
             Text(
               block.textContent ?? '',
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.fredoka(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primary,

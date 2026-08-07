@@ -58,7 +58,7 @@ class _PendingOnboardingResumeState extends ConsumerState<PendingOnboardingResum
 
       final child = await ref.read(childrenRepositoryProvider).createChild(
         name: pending.name,
-        ageGroup: pending.ageGroup,
+        age: pending.age,
         avatarId: pending.avatarId,
       );
 

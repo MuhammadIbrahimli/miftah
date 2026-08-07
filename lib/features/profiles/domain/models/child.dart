@@ -12,7 +12,7 @@ class Child with _$Child {
     required String id,
     required int parentId,
     required String name,
-    required String ageGroup,
+    required int age,
     required String avatarId,
     @Default(false) bool hasPin,
     @Default(0) int currentStreak,

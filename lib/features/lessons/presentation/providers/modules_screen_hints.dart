@@ -21,11 +21,3 @@ final ageBannerDismissedProvider = FutureProvider.family<bool, String>((
       .watch(childLearningPreferencesProvider)
       .isAgeBannerDismissed(childId);
 });
-
-/// Подпись возрастной группы для UI.
-String modulesAgeGroupLabel(String ageGroup) => switch (ageGroup) {
-  '3-5' => '3–5 лет',
-  '6-9' => '6–9 лет',
-  '10-13' => '10–13 лет',
-  _ => ageGroup,
-};

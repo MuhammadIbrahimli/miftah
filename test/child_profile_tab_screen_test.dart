@@ -11,7 +11,7 @@ void main() {
       id: 'child-1',
       parentId: 1,
       name: 'Ахмад',
-      ageGroup: '6-9',
+      age: 7,
       avatarId: 'default',
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
@@ -39,8 +39,8 @@ void main() {
 
     expect(find.text('Профиль'), findsOneWidget);
     expect(find.text('Ахмад'), findsOneWidget);
-    expect(find.text('6–9 лет'), findsOneWidget);
-    expect(find.text('Сменить ребёнка'), findsOneWidget);
+    expect(find.text('7 лет'), findsOneWidget);
+    expect(find.text('Сменить профиль'), findsOneWidget);
     expect(find.text('Родительский кабинет'), findsOneWidget);
   });
 }

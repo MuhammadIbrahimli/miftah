@@ -83,7 +83,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Сура Аль-Ихлас'), findsOneWidget);
-    expect(find.text('2 аятов'), findsOneWidget);
+    expect(find.text('2 аята'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
     expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);

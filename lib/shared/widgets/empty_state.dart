@@ -65,7 +65,7 @@ class EmptyState extends StatelessWidget {
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.fredoka(
                   fontSize: 14,
                   height: 1.4,
                   fontWeight: FontWeight.w500,

@@ -1,0 +1,898 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../core/feedback/ui_feedback.dart';
+import '../core/theme/app_theme.dart';
+
+/// Толщина «подошвы» 3D-кнопки.
+const double _kKidsButtonDepth = 5;
+
+/// Радиус скругления [KidsButton].
+const double kKidsButtonRadius = 24;
+
+/// Радиус скругления [KidsCard].
+const double kKidsCardRadius = 20;
+
+/// Мягкая объёмная тень для [KidsCard].
+const List<BoxShadow> kKidsCardShadows = [
+  BoxShadow(
+    color: Color(0x1A2F4F3E),
+    blurRadius: 18,
+    offset: Offset(0, 10),
+  ),
+  BoxShadow(
+    color: Color(0x122F4F3E),
+    blurRadius: 6,
+    offset: Offset(0, 3),
+  ),
+];
+
+/// Визуальный вариант [KidsButton].
+enum KidsButtonVariant {
+  /// Заливка primary (основной CTA).
+  filled,
+
+  /// Светлая «мягкая» кнопка (Отмена / Позже / secondary).
+  soft,
+
+  /// Контурная на белом (Войти, второстепенные действия).
+  outline,
+
+  /// Деструктивное действие (Удалить).
+  danger,
+}
+
+/// Стиль текста для детских игровых контролов (Fredoka).
+TextStyle kidsUiTextStyle({
+  double fontSize = 18,
+  FontWeight fontWeight = FontWeight.w700,
+  Color color = AppColors.surface,
+  double? height,
+}) {
+  return GoogleFonts.fredoka(
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    color: color,
+    height: height,
+  );
+}
+
+/// 3D-кнопка в стиле Duolingo: подошва, обводка, просадка + haptic/звук.
+class KidsButton extends ConsumerStatefulWidget {
+  /// Создаёт игровую 3D-кнопку.
+  const KidsButton({
+    required this.label,
+    this.onPressed,
+    this.variant = KidsButtonVariant.filled,
+    this.color,
+    this.foregroundColor,
+    this.borderColor,
+    this.height = 56,
+    this.width,
+    this.expand = true,
+    this.icon,
+    this.isLoading = false,
+    this.fontSize = 17,
+    this.padding = const EdgeInsets.symmetric(horizontal: 22),
+    super.key,
+  });
+
+  /// Мягкая secondary-кнопка («Отмена», «Позже»).
+  const KidsButton.soft({
+    required this.label,
+    this.onPressed,
+    this.height = 52,
+    this.width,
+    this.expand = true,
+    this.icon,
+    this.isLoading = false,
+    this.fontSize = 16,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20),
+    super.key,
+  }) : variant = KidsButtonVariant.soft,
+       color = null,
+       foregroundColor = null,
+       borderColor = null;
+
+  /// Контурная кнопка.
+  const KidsButton.outline({
+    required this.label,
+    this.onPressed,
+    this.height = 52,
+    this.width,
+    this.expand = true,
+    this.icon,
+    this.isLoading = false,
+    this.fontSize = 16,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20),
+    super.key,
+  }) : variant = KidsButtonVariant.outline,
+       color = null,
+       foregroundColor = null,
+       borderColor = null;
+
+  /// Деструктивная кнопка.
+  const KidsButton.danger({
+    required this.label,
+    this.onPressed,
+    this.height = 52,
+    this.width,
+    this.expand = true,
+    this.icon,
+    this.isLoading = false,
+    this.fontSize = 16,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20),
+    super.key,
+  }) : variant = KidsButtonVariant.danger,
+       color = null,
+       foregroundColor = null,
+       borderColor = null;
+
+  /// Текст на кнопке.
+  final String label;
+
+  /// Обработчик нажатия. `null` — кнопка неактивна.
+  final VoidCallback? onPressed;
+
+  /// Пресет оформления.
+  final KidsButtonVariant variant;
+
+  /// Переопределение цвета лица (иначе из [variant]).
+  final Color? color;
+
+  /// Переопределение цвета текста/иконки.
+  final Color? foregroundColor;
+
+  /// Переопределение обводки.
+  final Color? borderColor;
+
+  /// Высота лица кнопки (без учёта 3D-тени).
+  final double height;
+
+  /// Фиксированная ширина.
+  final double? width;
+
+  /// Растягивать на всю ширину родителя.
+  final bool expand;
+
+  /// Опциональная иконка слева от текста.
+  final IconData? icon;
+
+  /// Показывает индикатор загрузки.
+  final bool isLoading;
+
+  /// Размер шрифта подписи.
+  final double fontSize;
+
+  /// Внутренние отступы лица.
+  final EdgeInsetsGeometry padding;
+
+  @override
+  ConsumerState<KidsButton> createState() => _KidsButtonState();
+}
+
+class _KidsButtonState extends ConsumerState<KidsButton> {
+  bool _pressed = false;
+
+  bool get _enabled => widget.onPressed != null && !widget.isLoading;
+
+  ({Color face, Color fg, Color border, Color shadow}) get _palette {
+    switch (widget.variant) {
+      case KidsButtonVariant.filled:
+        final face = widget.color ?? AppColors.primary;
+        return (
+          face: face,
+          fg: widget.foregroundColor ?? AppColors.surface,
+          border: widget.borderColor ?? Colors.white,
+          shadow: Color.lerp(face, Colors.black, 0.32)!,
+        );
+      case KidsButtonVariant.soft:
+        return (
+          face: widget.color ?? const Color(0xFFF3EFE7),
+          fg: widget.foregroundColor ?? AppColors.primary,
+          border: widget.borderColor ?? const Color(0xFFE0D8C8),
+          shadow: const Color(0xFFC9C0B0),
+        );
+      case KidsButtonVariant.outline:
+        return (
+          face: widget.color ?? AppColors.surface,
+          fg: widget.foregroundColor ?? AppColors.primary,
+          border: widget.borderColor ?? AppColors.primary,
+          shadow: const Color(0xFFD5D0C6),
+        );
+      case KidsButtonVariant.danger:
+        final face = widget.color ?? AppColors.error;
+        return (
+          face: face,
+          fg: widget.foregroundColor ?? AppColors.surface,
+          border: widget.borderColor ?? const Color(0xFFFFE8DE),
+          shadow: Color.lerp(face, Colors.black, 0.28)!,
+        );
+    }
+  }
+
+  void _handleTap() {
+    if (!_enabled) {
+      return;
+    }
+    ref.read(uiFeedbackProvider).buttonTap();
+    widget.onPressed?.call();
+  }
+
+  void _setPressed(bool value) {
+    if (!_enabled || _pressed == value) {
+      return;
+    }
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final faceOffset = _pressed && _enabled ? _kKidsButtonDepth : 0.0;
+    final hug = widget.width == null && !widget.expand;
+    final palette = _palette;
+
+    Widget buildContent() {
+      if (widget.isLoading) {
+        return SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: palette.fg,
+          ),
+        );
+      }
+
+      final label = Text(
+        widget.label,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: kidsUiTextStyle(
+          fontSize: widget.fontSize,
+          fontWeight: FontWeight.w700,
+          color: palette.fg,
+        ),
+      );
+
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (widget.icon != null) ...[
+            Icon(widget.icon, size: 22, color: palette.fg),
+            const SizedBox(width: 8),
+          ],
+          if (hug) label else Flexible(child: label),
+        ],
+      );
+    }
+
+    Widget buildFace() {
+      return Container(
+        height: widget.height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: palette.face,
+          borderRadius: BorderRadius.circular(kKidsButtonRadius),
+          border: Border.all(color: palette.border, width: 2.5),
+        ),
+        padding: widget.padding,
+        child: buildContent(),
+      );
+    }
+
+    Widget stack = SizedBox(
+      width: widget.width ?? (widget.expand ? double.infinity : null),
+      height: widget.height + _kKidsButtonDepth,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (hug)
+            Align(
+              alignment: Alignment.topCenter,
+              child: Visibility(
+                visible: false,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: buildFace(),
+              ),
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: _kKidsButtonDepth,
+            child: Container(
+              height: widget.height,
+              decoration: BoxDecoration(
+                color: palette.shadow,
+                borderRadius: BorderRadius.circular(kKidsButtonRadius),
+              ),
+            ),
+          ),
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 70),
+            curve: Curves.easeOut,
+            left: 0,
+            right: 0,
+            top: faceOffset,
+            child: buildFace(),
+          ),
+        ],
+      ),
+    );
+
+    if (hug) {
+      stack = IntrinsicWidth(child: stack);
+    }
+
+    return Opacity(
+      opacity: _enabled ? 1 : 0.45,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) {
+          _setPressed(false);
+          _handleTap();
+        },
+        onTapCancel: () => _setPressed(false),
+        child: stack,
+      ),
+    );
+  }
+}
+
+/// Круглая 3D-кнопка (назад, аудио, dismiss).
+class KidsIconButton extends ConsumerStatefulWidget {
+  /// Создаёт круглую игровую кнопку.
+  const KidsIconButton({
+    required this.icon,
+    this.onPressed,
+    this.size = 48,
+    this.color = AppColors.surface,
+    this.iconColor = AppColors.primary,
+    this.borderColor = const Color(0xFFE8E2D6),
+    this.iconSize,
+    super.key,
+  });
+
+  /// Иконка.
+  final IconData icon;
+
+  /// Обработчик; `null` — disabled.
+  final VoidCallback? onPressed;
+
+  /// Диаметр лица.
+  final double size;
+
+  /// Цвет лица.
+  final Color color;
+
+  /// Цвет иконки.
+  final Color iconColor;
+
+  /// Цвет обводки.
+  final Color borderColor;
+
+  /// Размер иконки; по умолчанию ~42% от [size].
+  final double? iconSize;
+
+  @override
+  ConsumerState<KidsIconButton> createState() => _KidsIconButtonState();
+}
+
+class _KidsIconButtonState extends ConsumerState<KidsIconButton> {
+  bool _pressed = false;
+
+  bool get _enabled => widget.onPressed != null;
+
+  static const _depth = 3.0;
+
+  Color get _shadow => Color.lerp(widget.color, Colors.black, 0.22)!;
+
+  void _handleTap() {
+    if (!_enabled) {
+      return;
+    }
+    ref.read(uiFeedbackProvider).buttonTap();
+    widget.onPressed?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final faceTop = _pressed && _enabled ? _depth : 0.0;
+    final iconSz = widget.iconSize ?? widget.size * 0.42;
+
+    return Opacity(
+      opacity: _enabled ? 1 : 0.45,
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size + _depth,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) {
+            if (_enabled) {
+              setState(() => _pressed = true);
+            }
+          },
+          onTapUp: (_) {
+            setState(() => _pressed = false);
+            _handleTap();
+          },
+          onTapCancel: () => setState(() => _pressed = false),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: _depth,
+                child: Container(
+                  height: widget.size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _shadow,
+                  ),
+                ),
+              ),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 70),
+                curve: Curves.easeOut,
+                left: 0,
+                right: 0,
+                top: faceTop,
+                child: Container(
+                  height: widget.size,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: widget.color,
+                    border: Border.all(color: widget.borderColor, width: 2),
+                  ),
+                  child: Icon(
+                    widget.icon,
+                    color: widget.iconColor,
+                    size: iconSz,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Выбор-чип (табы auth, пол ребёнка) с 3D-эффектом в выбранном состоянии.
+class KidsChip extends ConsumerWidget {
+  /// Создаёт чип выбора.
+  const KidsChip({
+    required this.label,
+    required this.selected,
+    this.onTap,
+    this.icon,
+    super.key,
+  });
+
+  /// Подпись.
+  final String label;
+
+  /// Выбран ли чип.
+  final bool selected;
+
+  /// Обработчик.
+  final VoidCallback? onTap;
+
+  /// Опциональная иконка.
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return KidsButton(
+      label: label,
+      onPressed: onTap == null
+          ? null
+          : () {
+              onTap!();
+            },
+      variant: selected ? KidsButtonVariant.filled : KidsButtonVariant.soft,
+      height: 48,
+      fontSize: 15,
+      expand: true,
+      icon: icon,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+    );
+  }
+}
+
+/// Пухлая игровая карточка: белая подложка, мягкая объёмная тень, radius 20.
+class KidsCard extends StatelessWidget {
+  /// Создаёт контейнер для игровых карточек.
+  const KidsCard({
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(16),
+    this.color = AppColors.surface,
+    this.width,
+    this.height,
+    this.border,
+    this.clipBehavior = Clip.none,
+    this.shadows = kKidsCardShadows,
+    super.key,
+  });
+
+  /// Содержимое карточки.
+  final Widget child;
+
+  /// Опциональный тап по карточке.
+  final VoidCallback? onTap;
+
+  /// Внутренние отступы.
+  final EdgeInsetsGeometry padding;
+
+  /// Цвет фона.
+  final Color color;
+
+  /// Фиксированная ширина.
+  final double? width;
+
+  /// Фиксированная высота.
+  final double? height;
+
+  /// Опциональная обводка.
+  final BoxBorder? border;
+
+  /// Обрезка содержимого по скруглению.
+  final Clip clipBehavior;
+
+  /// Тень; пустой список — без тени.
+  final List<BoxShadow> shadows;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(kKidsCardRadius);
+
+    final body = Material(
+      color: color,
+      borderRadius: radius,
+      clipBehavior: clipBehavior == Clip.none ? Clip.antiAlias : clipBehavior,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          width: width,
+          height: height,
+          padding: padding,
+          decoration: BoxDecoration(borderRadius: radius, border: border),
+          child: child,
+        ),
+      ),
+    );
+
+    if (shadows.isEmpty) {
+      return body;
+    }
+
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(borderRadius: radius, boxShadow: shadows),
+      child: body,
+    );
+  }
+}
+
+/// Точки страниц (как в историях): активная удлиняется при перелистывании.
+class KidsPageDots extends StatelessWidget {
+  /// [currentIndex] — 0-based индекс текущей страницы.
+  const KidsPageDots({
+    required this.count,
+    required this.currentIndex,
+    this.onDotTap,
+    this.activeColor = AppColors.primary,
+    this.inactiveColor = AppColors.primaryLight,
+    this.activeWidth = 16,
+    this.dotSize = 7,
+    this.spacing = 4,
+    super.key,
+  }) : assert(count > 0);
+
+  /// Число страниц.
+  final int count;
+
+  /// Текущая страница (0-based).
+  final int currentIndex;
+
+  /// Тап по точке — переход к странице.
+  final ValueChanged<int>? onDotTap;
+
+  /// Цвет активной точки.
+  final Color activeColor;
+
+  /// Цвет неактивных точек.
+  final Color inactiveColor;
+
+  /// Ширина активной «капли».
+  final double activeWidth;
+
+  /// Диаметр / высота точки.
+  final double dotSize;
+
+  /// Отступ между точками.
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < count; i++)
+          Padding(
+            padding: EdgeInsets.only(left: i == 0 ? 0 : spacing),
+            child: GestureDetector(
+              onTap: onDotTap == null ? null : () => onDotTap!(i),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                width: i == currentIndex ? activeWidth : dotSize,
+                height: dotSize,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(dotSize),
+                  color: i == currentIndex ? activeColor : inactiveColor,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Пухлый сегментный / pill-прогресс для уроков и квиза.
+class KidsStepProgress extends StatelessWidget {
+  /// [current] — текущий шаг (1…[total]), [total] — всего шагов.
+  ///
+  /// Если [segmented] = false — одна сплошная линия (как в Duolingo).
+  /// Если [width] = null — бар растягивается на всю доступную ширину.
+  const KidsStepProgress({
+    required this.current,
+    required this.total,
+    this.width = 88,
+    this.height = 10,
+    this.activeColor = AppColors.primary,
+    this.trackColor = AppColors.primaryLight,
+    this.segmented = true,
+    this.showLabel = true,
+    super.key,
+  }) : assert(total > 0);
+
+  /// Текущий шаг (1-based).
+  final int current;
+
+  /// Всего шагов.
+  final int total;
+
+  /// Ширина индикатора; `null` — на всю ширину родителя.
+  final double? width;
+
+  /// Высота сегментов / бара.
+  final double height;
+
+  /// Цвет заполнения.
+  final Color activeColor;
+
+  /// Цвет дорожки.
+  final Color trackColor;
+
+  /// Делить ли прогресс на сегменты (`false` — сплошная полоса).
+  final bool segmented;
+
+  /// Показывать ли подпись `current/total`.
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = current.clamp(0, total);
+    // Для квиза / Duolingo всегда сплошная полоса при segmented: false.
+    final useSegments = segmented && total <= 8;
+
+    final bar = SizedBox(
+      width: width ?? double.infinity,
+      height: height,
+      child: useSegments
+          ? Row(
+              children: [
+                for (var i = 0; i < total; i++) ...[
+                  if (i > 0) const SizedBox(width: 3),
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOut,
+                      decoration: BoxDecoration(
+                        color: i < filled ? activeColor : trackColor,
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 1.2,
+                        ),
+                        boxShadow: i < filled
+                            ? [
+                                BoxShadow(
+                                  color: activeColor.withValues(alpha: 0.35),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            )
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: trackColor),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 320),
+                      curve: Curves.easeOutCubic,
+                      widthFactor: (filled / total).clamp(0.0, 1.0),
+                      heightFactor: 1,
+                      alignment: Alignment.centerLeft,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              activeColor,
+                              Color.lerp(activeColor, Colors.white, 0.18)!,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+
+    if (!showLabel) {
+      return bar;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$filled/$total',
+          style: kidsUiTextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 5),
+        bar,
+      ],
+    );
+  }
+}
+
+/// Звёзды с поочерёдным «pop» появлением.
+class AnimatedProgressStars extends StatefulWidget {
+  /// Создаёт анимированные звёзды.
+  const AnimatedProgressStars({
+    required this.count,
+    this.maxStars = 3,
+    this.size = 40,
+    this.staggerMs = 120,
+    super.key,
+  });
+
+  /// Число закрашенных звёзд.
+  final int count;
+
+  /// Максимум звёзд.
+  final int maxStars;
+
+  /// Размер иконки.
+  final double size;
+
+  /// Задержка между появлением соседних звёзд.
+  final int staggerMs;
+
+  @override
+  State<AnimatedProgressStars> createState() => _AnimatedProgressStarsState();
+}
+
+class _AnimatedProgressStarsState extends State<AnimatedProgressStars>
+    with TickerProviderStateMixin {
+  late final List<AnimationController> _controllers;
+  late final List<Animation<double>> _scales;
+
+  @override
+  void initState() {
+    super.initState();
+    _controllers = List.generate(widget.maxStars, (i) {
+      return AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 420),
+      );
+    });
+    _scales = _controllers
+        .map(
+          (c) => TweenSequence<double>([
+            TweenSequenceItem(tween: Tween(begin: 0.2, end: 1.15), weight: 65),
+            TweenSequenceItem(tween: Tween(begin: 1.15, end: 1.0), weight: 35),
+          ]).animate(c),
+        )
+        .toList();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      for (var i = 0; i < widget.maxStars; i++) {
+        if (!mounted) {
+          return;
+        }
+        if (i > 0) {
+          await Future<void>.delayed(Duration(milliseconds: widget.staggerMs));
+        }
+        if (!mounted) {
+          return;
+        }
+        await _controllers[i].forward();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(widget.maxStars, (i) {
+        final filled = i < widget.count;
+        return ScaleTransition(
+          scale: _scales[i],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Icon(
+              filled ? Icons.star_rounded : Icons.star_outline_rounded,
+              color: filled ? AppColors.secondary : AppColors.border,
+              size: widget.size,
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}

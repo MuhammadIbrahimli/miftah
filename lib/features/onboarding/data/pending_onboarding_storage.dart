@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../core/network/providers.dart';
+import '../../../shared/utils/child_age.dart';
 
 const _pendingOnboardingKey = 'pending_onboarding_quiz';
 
@@ -12,7 +13,7 @@ class PendingOnboardingData {
   /// Создаёт отложенные данные квиза.
   const PendingOnboardingData({
     required this.name,
-    required this.ageGroup,
+    required this.age,
     required this.avatarId,
     this.preferredModule,
   });
@@ -20,8 +21,8 @@ class PendingOnboardingData {
   /// Имя ребёнка.
   final String name;
 
-  /// Возрастная группа.
-  final String ageGroup;
+  /// Точный возраст (3–13).
+  final int age;
 
   /// Id аватара из каталога.
   final String avatarId;
@@ -31,16 +32,21 @@ class PendingOnboardingData {
 
   Map<String, dynamic> toJson() => {
     'name': name,
-    'age_group': ageGroup,
+    'age': age,
     'avatar_id': avatarId,
     if (preferredModule != null) 'preferred_module': preferredModule,
   };
 
-  /// Десериализация из JSON.
+  /// Десериализация из JSON (поддерживает старый ключ `age_group`).
   factory PendingOnboardingData.fromJson(Map<String, dynamic> json) {
+    final rawAge = json['age'];
+    final age = rawAge is int
+        ? rawAge
+        : ageFromAgeGroup(json['age_group'] as String? ?? '6-9');
+
     return PendingOnboardingData(
       name: json['name'] as String,
-      ageGroup: json['age_group'] as String,
+      age: age,
       avatarId: json['avatar_id'] as String? ?? 'boy_1',
       preferredModule: json['preferred_module'] as String?,
     );

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/lesson_chrome.dart';
+import '../../../../theme/kids_ui.dart';
 import '../../../profiles/domain/avatar_url.dart';
 import '../../../profiles/domain/models/profile_avatar.dart';
 import '../../../profiles/presentation/providers/avatars_catalog.dart';
@@ -69,10 +69,25 @@ class ChildInfoScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
           Center(
-            child: ClipOval(
-              child: SizedBox(
-                width: 96,
-                height: 96,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: 104,
+              height: 104,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 3),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(
+                      alpha: avatarId != null ? 0.28 : 0.1,
+                    ),
+                    blurRadius: avatarId != null ? 18 : 8,
+                    spreadRadius: avatarId != null ? 2 : 0,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ClipOval(
                 child: previewUrl != null
                     ? Image.network(
                         previewUrl,
@@ -92,20 +107,27 @@ class ChildInfoScreen extends ConsumerWidget {
               filled: true,
               fillColor: AppColors.inputFill,
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 14,
+                horizontal: 18,
+                vertical: 18,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(18),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(18),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 2.5,
+                ),
+              ),
             ),
-            style: GoogleFonts.nunito(
-              fontSize: 16,
+            style: GoogleFonts.fredoka(
+              fontSize: 17,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
@@ -113,7 +135,7 @@ class ChildInfoScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.l),
           Text(
             'Это мальчик или девочка?',
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.fredoka(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: AppColors.textSecondary,
@@ -123,18 +145,28 @@ class ChildInfoScreen extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: _GenderChip(
+                child: KidsButton(
                   label: 'Мальчик',
-                  selected: childGender == ChildGender.boy,
-                  onTap: () => onGenderChanged(ChildGender.boy),
+                  expand: true,
+                  height: 48,
+                  fontSize: 15,
+                  variant: childGender == ChildGender.boy
+                      ? KidsButtonVariant.filled
+                      : KidsButtonVariant.soft,
+                  onPressed: () => onGenderChanged(ChildGender.boy),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _GenderChip(
+                child: KidsButton(
                   label: 'Девочка',
-                  selected: childGender == ChildGender.girl,
-                  onTap: () => onGenderChanged(ChildGender.girl),
+                  expand: true,
+                  height: 48,
+                  fontSize: 15,
+                  variant: childGender == ChildGender.girl
+                      ? KidsButtonVariant.filled
+                      : KidsButtonVariant.soft,
+                  onPressed: () => onGenderChanged(ChildGender.girl),
                 ),
               ),
             ],
@@ -143,7 +175,7 @@ class ChildInfoScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.l),
             Text(
               'Выберите аватар',
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.fredoka(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary,
@@ -163,7 +195,7 @@ class ChildInfoScreen extends ConsumerWidget {
               ),
               error: (_, _) => Text(
                 'Не удалось загрузить аватары',
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.fredoka(
                   fontSize: 13,
                   color: AppColors.error,
                 ),
@@ -178,7 +210,7 @@ class ChildInfoScreen extends ConsumerWidget {
                 if (filtered.isEmpty) {
                   return Text(
                     'Аватары пока недоступны',
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.fredoka(
                       fontSize: 13,
                       color: AppColors.textSecondary,
                     ),
@@ -233,51 +265,6 @@ class _LetterPreview extends StatelessWidget {
   }
 }
 
-class _GenderChip extends StatelessWidget {
-  const _GenderChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.primaryLight : AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border,
-              width: selected ? 1.5 : 1,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _AvatarGrid extends StatelessWidget {
   const _AvatarGrid({
     required this.avatars,
@@ -300,7 +287,7 @@ class _AvatarGrid extends StatelessWidget {
           GestureDetector(
             onTap: () => onSelected(avatar.id),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
+              duration: const Duration(milliseconds: 180),
               width: 72,
               height: 72,
               decoration: BoxDecoration(
@@ -309,8 +296,18 @@ class _AvatarGrid extends StatelessWidget {
                   color: selectedId == avatar.id
                       ? AppColors.primary
                       : AppColors.border,
-                  width: selectedId == avatar.id ? 2.5 : 1,
+                  width: selectedId == avatar.id ? 3 : 1.5,
                 ),
+                boxShadow: selectedId == avatar.id
+                    ? [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.35),
+                          blurRadius: 14,
+                          spreadRadius: 1,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
               ),
               padding: const EdgeInsets.all(2),
               child: ClipOval(

@@ -80,9 +80,9 @@ class OnboardingQuizNotifier extends _$OnboardingQuizNotifier {
     }
   }
 
-  /// Сохраняет возрастную группу и автоматически переходит дальше.
-  void selectAgeGroup(String ageGroup) {
-    state = state.copyWith(ageGroup: ageGroup);
+  /// Сохраняет возраст и автоматически переходит дальше.
+  void selectAge(int age) {
+    state = state.copyWith(age: age);
     nextPage();
   }
 
@@ -251,7 +251,7 @@ class OnboardingQuizNotifier extends _$OnboardingQuizNotifier {
 
       final child = await ref.read(childrenRepositoryProvider).createChild(
         name: state.childName.trim(),
-        ageGroup: state.ageGroup!,
+        age: state.age!,
         avatarId: state.avatarId,
       );
       await ref

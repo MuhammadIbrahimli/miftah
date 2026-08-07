@@ -5,14 +5,14 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/islamic_decor.dart';
-import '../../../shared/widgets/miftah_logo.dart';
+import '../../../theme/kids_ui.dart';
 import '../../auth/presentation/providers/auth_state.dart';
 import '../data/onboarding_preferences.dart';
 
-const _splashDuration = Duration(milliseconds: 1800);
+const _splashDuration = Duration(milliseconds: 2000);
 const _storageTimeout = Duration(seconds: 3);
 
-/// Стартовый экран приложения Soft Storybook.
+/// Стартовый экран: маскот + soft fade, затем роутинг.
 class SplashScreen extends ConsumerStatefulWidget {
   /// Создаёт splash-экран.
   const SplashScreen({super.key});
@@ -22,22 +22,38 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _animationController;
-  late final Animation<double> _fadeAnimation;
+    with TickerProviderStateMixin {
+  late final AnimationController _fadeController;
+  late final AnimationController _bounceController;
+  late final Animation<double> _fade;
+  late final Animation<double> _scale;
+  late final Animation<double> _mascotSlide;
 
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
+    _fadeController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 900),
     );
-    _fadeAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOut,
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
     );
-    _animationController.forward();
+
+    _fade = CurvedAnimation(parent: _fadeController, curve: Curves.easeOut);
+    _scale = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.82, end: 1.06), weight: 55),
+      TweenSequenceItem(tween: Tween(begin: 1.06, end: 1.0), weight: 45),
+    ]).animate(
+      CurvedAnimation(parent: _bounceController, curve: Curves.easeOut),
+    );
+    _mascotSlide = Tween<double>(begin: 18, end: 0).animate(
+      CurvedAnimation(parent: _bounceController, curve: Curves.easeOutCubic),
+    );
+
+    _fadeController.forward();
+    _bounceController.forward();
     _openNextScreen();
   }
 
@@ -50,7 +66,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final hasSeenOnboarding = await hasSeenFuture;
     final isLoggedIn = await isLoggedInFuture;
 
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     if (isLoggedIn) {
       context.go('/profiles');
     } else if (hasSeenOnboarding) {
@@ -60,9 +78,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     }
   }
 
-  /// Не даёт splash зависнуть, если хранилище не отвечает: при ошибке или
-  /// долгом чтении считаем, что пользователь новый. Роутер поправит переход,
-  /// когда состояние аутентификации всё же загрузится.
   Future<bool> _resolve(Future<bool> value) {
     return value
         .timeout(_storageTimeout, onTimeout: () => false)
@@ -71,7 +86,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
-    _animationController.dispose();
+    _fadeController.dispose();
+    _bounceController.dispose();
     super.dispose();
   }
 
@@ -85,31 +101,50 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           const BottomArchDecor(opacity: 0.08),
           Center(
             child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const MiftahLogo(size: 120),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Miftah',
-                    style: GoogleFonts.literata(
-                      color: AppColors.primary,
-                      fontSize: 44,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
+              opacity: _fade,
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_scale, _mascotSlide]),
+                builder: (context, child) {
+                  return Transform.translate(
+                    offset: Offset(0, _mascotSlide.value),
+                    child: Transform.scale(scale: _scale.value, child: child),
+                  );
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/images/mascot/mascot_happy.png',
+                      width: 148,
+                      height: 148,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.auto_stories_rounded,
+                        size: 96,
+                        color: AppColors.primary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Исламское обучение для детей',
-                    style: GoogleFonts.nunito(
-                      color: AppColors.textSecondary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(height: 18),
+                    Text(
+                      'Miftah',
+                      style: GoogleFonts.literata(
+                        color: AppColors.primary,
+                        fontSize: 44,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(
+                      'Исламское обучение для детей',
+                      style: kidsUiTextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -85,7 +85,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Сколько лет вашему ребёнку?'), findsOneWidget);
-    await tester.tap(find.text('6–9 лет'));
+    expect(find.text('7 лет'), findsOneWidget);
+    await tester.tap(find.text('Далее'));
     await tester.pumpAndSettle();
 
     expect(
@@ -176,7 +177,7 @@ class _FakeChildrenRepository extends ChildrenRepository {
   @override
   Future<Child> createChild({
     required String name,
-    required String ageGroup,
+    required int age,
     String? avatarId,
     int? avatarColor,
   }) async {
@@ -186,7 +187,7 @@ class _FakeChildrenRepository extends ChildrenRepository {
       id: 'child-test-1',
       parentId: 1,
       name: name,
-      ageGroup: ageGroup,
+      age: age,
       avatarId: lastCreatedAvatarId!,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),

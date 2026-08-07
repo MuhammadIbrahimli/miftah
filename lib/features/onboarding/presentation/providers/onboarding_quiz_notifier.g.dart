@@ -7,7 +7,7 @@ part of 'onboarding_quiz_notifier.dart';
 // **************************************************************************
 
 String _$onboardingQuizNotifierHash() =>
-    r'dba6e0211558c301deeecf4b18c0f985b3daf398';
+    r'5af47e9c8a5a67b07235244d299c3c4052f450f3';
 
 /// Управляет шагами onboarding-квиза и созданием профиля ребёнка.
 ///

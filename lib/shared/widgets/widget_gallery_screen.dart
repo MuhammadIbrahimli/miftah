@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_theme.dart';
+import '../../theme/kids_ui.dart';
 import 'app_button.dart';
 import 'child_avatar_card.dart';
 import 'empty_state.dart';
@@ -35,6 +37,30 @@ class WidgetGalleryScreen extends StatelessWidget {
             label: 'С иконкой',
             onPressed: () {},
             icon: Icons.play_arrow_rounded,
+          ),
+
+          const SizedBox(height: AppSpacing.l),
+          _section(theme, 'KidsButton — 3D'),
+          KidsButton(label: 'Играть!', onPressed: () {}),
+          const SizedBox(height: AppSpacing.s),
+          KidsButton(
+            label: 'Дальше',
+            onPressed: () {},
+            color: AppColors.success,
+            icon: Icons.arrow_forward_rounded,
+          ),
+          const SizedBox(height: AppSpacing.s),
+          const KidsButton(label: 'Disabled'),
+          const SizedBox(height: AppSpacing.s),
+          KidsButton(label: 'Загрузка', onPressed: () {}, isLoading: true),
+
+          const SizedBox(height: AppSpacing.l),
+          _section(theme, 'KidsCard'),
+          KidsCard(
+            child: Text(
+              'Пухлая игровая карточка',
+              style: theme.textTheme.titleMedium,
+            ),
           ),
 
           const SizedBox(height: AppSpacing.l),

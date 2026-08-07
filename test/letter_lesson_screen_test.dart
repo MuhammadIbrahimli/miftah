@@ -82,8 +82,9 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Алиф'), findsNWidgets(2)); // заголовок и карточка
-    expect(find.text('Урок 1 из 2'), findsOneWidget);
+    expect(find.text('Буква Алиф'), findsOneWidget);
+    expect(find.text('Алиф'), findsOneWidget);
+    expect(find.text('1 из 2'), findsOneWidget);
     expect(find.text('Отдельная'), findsOneWidget);
     expect(find.text('В начале'), findsOneWidget);
     expect(find.text('В середине'), findsOneWidget);
@@ -109,8 +110,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
 
-      expect(find.text('Урок 2 из 2'), findsOneWidget);
-      expect(find.text('Ба'), findsNWidgets(2));
+      expect(find.text('2 из 2'), findsOneWidget);
+      expect(find.text('Ба'), findsOneWidget);
+      expect(find.text('Буква Ба'), findsOneWidget);
       expect(find.text('Завершить урок'), findsOneWidget);
     },
   );
@@ -144,7 +146,6 @@ void main() {
     expect(find.text('Урок пройден!'), findsOneWidget);
     expect(find.text('Ты заработал 3 звезды'), findsOneWidget);
     expect(find.text('Вернуться к урокам'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
   });
 
   testWidgets('LetterLessonScreen показывает пустое состояние без букв', (

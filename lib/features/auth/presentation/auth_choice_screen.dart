@@ -2,16 +2,44 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/islamic_decor.dart';
-import '../../../shared/widgets/miftah_logo.dart';
+import '../../../theme/kids_ui.dart';
 
-/// Эмоциональная точка входа перед формами регистрации и авторизации.
-class AuthChoiceScreen extends StatelessWidget {
+/// Точка входа: bounce-маскот + две 3D-кнопки.
+class AuthChoiceScreen extends StatefulWidget {
   /// Создаёт экран выбора способа входа.
   const AuthChoiceScreen({super.key});
+
+  @override
+  State<AuthChoiceScreen> createState() => _AuthChoiceScreenState();
+}
+
+class _AuthChoiceScreenState extends State<AuthChoiceScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _bounce;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _bounce = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _scale = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.86, end: 1.08), weight: 55),
+      TweenSequenceItem(tween: Tween(begin: 1.08, end: 1.0), weight: 45),
+    ]).animate(CurvedAnimation(parent: _bounce, curve: Curves.easeOut));
+    _bounce.forward();
+  }
+
+  @override
+  void dispose() {
+    _bounce.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +59,21 @@ class AuthChoiceScreen extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const MiftahLogo(size: 112),
-                      const SizedBox(height: 18),
+                      ScaleTransition(
+                        scale: _scale,
+                        child: Image.asset(
+                          'assets/images/mascot/mascot_happy.png',
+                          width: 132,
+                          height: 132,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.auto_stories_rounded,
+                            size: 88,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Text(
                         'Miftah',
                         style: GoogleFonts.literata(
@@ -41,7 +82,7 @@ class AuthChoiceScreen extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 24),
                       Text(
                         'Откройте мир знаний вместе',
                         textAlign: TextAlign.center,
@@ -54,9 +95,10 @@ class AuthChoiceScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Создайте семейное пространство для добрых открытий и первых уверенных шагов в обучении.',
+                        'Создайте семейное пространство для добрых открытий '
+                        'и первых уверенных шагов в обучении.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.nunito(
+                        style: kidsUiTextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
                           color: AppColors.textSecondary,
@@ -64,58 +106,18 @@ class AuthChoiceScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 36),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppRadius.button),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.22),
-                              blurRadius: 16,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: FilledButton(
-                          onPressed: () => context.go('/register'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: AppColors.surface,
-                            elevation: 0,
-                            minimumSize: const Size.fromHeight(54),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.button,
-                              ),
-                            ),
-                            textStyle: GoogleFonts.nunito(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          child: const Text('Создать аккаунт'),
-                        ),
+                      KidsButton(
+                        label: 'Создать аккаунт',
+                        onPressed: () => context.go('/register'),
+                        height: 54,
+                        fontSize: 16,
                       ),
                       const SizedBox(height: 12),
-                      OutlinedButton(
+                      KidsButton.outline(
+                        label: 'Войти',
                         onPressed: () => context.go('/login'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          minimumSize: const Size.fromHeight(54),
-                          side: const BorderSide(
-                            color: AppColors.border,
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.button,
-                            ),
-                          ),
-                          textStyle: GoogleFonts.nunito(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        child: const Text('Войти'),
+                        height: 54,
+                        fontSize: 16,
                       ),
                     ],
                   ),

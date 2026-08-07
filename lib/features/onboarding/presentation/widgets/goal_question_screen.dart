@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/module_icons.dart';
+import '../../../../theme/kids_ui.dart';
 import 'onboarding_hero_image.dart';
 import 'onboarding_quiz_scaffold.dart';
 
@@ -16,8 +16,8 @@ typedef GoalOption = ({
   Color color,
 });
 
-/// Экран выбора первого модуля для изучения.
-class GoalQuestionScreen extends StatelessWidget {
+/// Экран выбора первого модуля: выбор с bounce + check, затем переход.
+class GoalQuestionScreen extends StatefulWidget {
   /// Создаёт экран выбора цели.
   const GoalQuestionScreen({required this.onSelect, super.key});
 
@@ -56,6 +56,29 @@ class GoalQuestionScreen extends StatelessWidget {
   ];
 
   @override
+  State<GoalQuestionScreen> createState() => _GoalQuestionScreenState();
+}
+
+class _GoalQuestionScreenState extends State<GoalQuestionScreen> {
+  int? _selectedIndex;
+  bool _locking = false;
+
+  Future<void> _pick(int index) async {
+    if (_locking) {
+      return;
+    }
+    setState(() {
+      _selectedIndex = index;
+      _locking = true;
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 420));
+    if (!mounted) {
+      return;
+    }
+    widget.onSelect(GoalQuestionScreen.options[index].moduleId);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return OnboardingQuizScaffold(
       body: Column(
@@ -79,13 +102,14 @@ class GoalQuestionScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 28),
-          for (final option in options) ...[
+          for (var i = 0; i < GoalQuestionScreen.options.length; i++) ...[
             _GoalCard(
-              label: option.label,
-              icon: option.icon,
-              iconAsset: option.iconAsset,
-              color: option.color,
-              onTap: () => onSelect(option.moduleId),
+              label: GoalQuestionScreen.options[i].label,
+              icon: GoalQuestionScreen.options[i].icon,
+              iconAsset: GoalQuestionScreen.options[i].iconAsset,
+              color: GoalQuestionScreen.options[i].color,
+              selected: _selectedIndex == i,
+              onTap: () => _pick(i),
             ),
             const SizedBox(height: 12),
           ],
@@ -100,6 +124,7 @@ class _GoalCard extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.color,
+    required this.selected,
     required this.onTap,
     this.iconAsset,
   });
@@ -108,66 +133,75 @@ class _GoalCard extends StatelessWidget {
   final IconData icon;
   final String? iconAsset;
   final Color color;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-      child: InkWell(
+    return AnimatedScale(
+      scale: selected ? 1.04 : 1,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutBack,
+      child: KidsCard(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-            border: Border.all(color: AppColors.border),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.06),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+        color: selected ? color.withValues(alpha: 0.10) : AppColors.surface,
+        border: Border.all(
+          color: selected ? color : AppColors.border,
+          width: selected ? 2.5 : 1.5,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: color.withValues(alpha: 0.25)),
               ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: color.withValues(alpha: 0.25)),
-                  ),
-                  alignment: Alignment.center,
-                  child: iconAsset != null
-                      ? Image.asset(
-                          iconAsset!,
-                          width: 26,
-                          height: 26,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) =>
-                              Icon(icon, color: color, size: 24),
-                        )
-                      : Icon(icon, color: color, size: 24),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: GoogleFonts.literata(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-              ],
+              alignment: Alignment.center,
+              child: iconAsset != null
+                  ? Image.asset(
+                      iconAsset!,
+                      width: 26,
+                      height: 26,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) =>
+                          Icon(icon, color: color, size: 24),
+                    )
+                  : Icon(icon, color: color, size: 24),
             ),
-          ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.literata(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+            AnimatedOpacity(
+              opacity: selected ? 1 : 0,
+              duration: const Duration(milliseconds: 180),
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/feedback/ui_feedback.dart';
-import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_theme.dart';
+import '../../theme/kids_ui.dart';
 
 /// Вариант кнопки.
 enum AppButtonVariant { primary, secondary }
 
-/// Переиспользуемая кнопка приложения с вариантами [primary] и [secondary].
-class AppButton extends ConsumerWidget {
+/// Переиспользуемая кнопка приложения на базе [KidsButton].
+class AppButton extends StatelessWidget {
   /// Создаёт кнопку с заданным [label] и вариантом [variant].
   const AppButton({
     required this.label,
@@ -35,64 +33,28 @@ class AppButton extends ConsumerWidget {
   /// Опциональная иконка слева от текста.
   final IconData? icon;
 
-  bool get _enabled => onPressed != null && !isLoading;
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final child = isLoading
-        ? const SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          )
-        : icon != null
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 20),
-              const SizedBox(width: 8),
-              Text(label),
-            ],
-          )
-        : Text(label);
-
-    void handlePress() {
-      ref.read(uiFeedbackProvider).buttonTap();
-      onPressed!();
+  Widget build(BuildContext context) {
+    if (variant == AppButtonVariant.secondary) {
+      return KidsButton(
+        label: label,
+        onPressed: onPressed,
+        isLoading: isLoading,
+        icon: icon,
+        variant: KidsButtonVariant.soft,
+        height: 52,
+        fontSize: 16,
+      );
     }
 
-    return switch (variant) {
-      AppButtonVariant.primary => ElevatedButton(
-        onPressed: _enabled ? handlePress : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.surface,
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
-          disabledForegroundColor: AppColors.surface.withValues(alpha: 0.6),
-          minimumSize: const Size.fromHeight(52),
-          shape: const RoundedRectangleBorder(
-            borderRadius: AppRadius.buttonBorderRadius,
-          ),
-        ),
-        child: child,
-      ),
-      AppButtonVariant.secondary => OutlinedButton(
-        onPressed: _enabled ? handlePress : null,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.secondary,
-          minimumSize: const Size.fromHeight(52),
-          shape: const RoundedRectangleBorder(
-            borderRadius: AppRadius.buttonBorderRadius,
-          ),
-          side: BorderSide(
-            color: _enabled
-                ? AppColors.secondary
-                : AppColors.secondary.withValues(alpha: 0.4),
-            width: 2,
-          ),
-        ),
-        child: child,
-      ),
-    };
+    return KidsButton(
+      label: label,
+      onPressed: onPressed,
+      isLoading: isLoading,
+      icon: icon,
+      color: AppColors.primary,
+      height: 52,
+      fontSize: 16,
+    );
   }
 }

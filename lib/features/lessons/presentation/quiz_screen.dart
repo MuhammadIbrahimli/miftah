@@ -8,12 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/feedback/ui_feedback.dart';
-import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
-import '../../../shared/widgets/progress_stars.dart';
+import '../../../theme/kids_ui.dart';
 import '../../achievements/presentation/new_badge_dialog.dart';
 import '../../achievements/presentation/providers/badges.dart';
 import '../../profiles/presentation/providers/children_list.dart';
@@ -36,10 +34,13 @@ class QuizScreen extends ConsumerStatefulWidget {
 }
 
 class _QuizScreenState extends ConsumerState<QuizScreen> {
+  static const int _maxLives = 3;
+
   late final List<QuizQuestion> _questions;
   late List<String> _options;
   int _index = 0;
   int _correctCount = 0;
+  int _lives = _maxLives;
   String? _selectedAnswer;
   bool _answered = false;
   bool _showNext = false;
@@ -87,6 +88,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       _answered = true;
       if (isCorrect) {
         _correctCount++;
+      } else if (_lives > 0) {
+        // Мягкий «игровой» счётчик: не блокируем квиз при 0 жизней.
+        _lives--;
       }
     });
 
@@ -126,37 +130,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     });
   }
 
-  Color _optionBorderColor(String option) {
-    if (!_answered) {
-      return AppColors.border;
-    }
-    if (option == _current.correctAnswer) {
-      return AppColors.success;
-    }
-    if (option == _selectedAnswer) {
-      return AppColors.error;
-    }
-    return AppColors.border;
-  }
-
-  Color _optionFillColor(String option) {
-    if (!_answered) {
-      return AppColors.surface;
-    }
-    if (option == _current.correctAnswer) {
-      return AppColors.success.withValues(alpha: 0.12);
-    }
-    if (option == _selectedAnswer) {
-      return AppColors.error.withValues(alpha: 0.12);
-    }
-    return AppColors.surface;
-  }
-
   @override
   Widget build(BuildContext context) {
     final total = _questions.length;
     final isLast = _index >= total - 1;
-    final progress = ((_index + 1) / total).clamp(0.0, 1.0);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -165,35 +142,18 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
           LessonTopBar(
             title: 'Проверим знания',
             subtitle: 'Вопрос ${_index + 1} из $total',
-            trailing: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${_index + 1}/$total',
-                  style: GoogleFonts.nunito(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: 72,
-                  height: 8,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 8,
-                      backgroundColor: AppColors.primaryLight,
-                      valueColor: const AlwaysStoppedAnimation(
-                        AppColors.primary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            trailing: _QuizAttemptsBadge(lives: _lives),
+          ),
+          // Как в Duolingo: одна общая полоса на всю ширину.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
+            child: KidsStepProgress(
+              current: _index + 1,
+              total: total,
+              width: null,
+              height: 14,
+              segmented: false,
+              showLabel: false,
             ),
           ),
           Expanded(
@@ -203,19 +163,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
+                  KidsCard(
                     padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.hero),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          blurRadius: 22,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
                     child: Column(
                       children: [
                         Container(
@@ -226,10 +175,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                           decoration: BoxDecoration(
                             color: AppColors.starBadge,
                             borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white, width: 1.5),
                           ),
                           child: Text(
                             'Вопрос ${_index + 1}',
-                            style: GoogleFonts.nunito(
+                            style: kidsUiTextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                               color: AppColors.primary,
@@ -261,8 +211,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     for (final option in _options) ...[
                       _QuizOptionCard(
                         label: option,
-                        borderColor: _optionBorderColor(option),
-                        fillColor: _optionFillColor(option),
+                        state: _optionState(option),
                         onTap: _answered ? null : () => _selectAnswer(option),
                       ),
                       const SizedBox(height: 10),
@@ -280,53 +229,203 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       ),
     );
   }
+
+  _QuizOptionState _optionState(String option) {
+    if (!_answered) {
+      return _QuizOptionState.idle;
+    }
+    if (option == _current.correctAnswer) {
+      return _QuizOptionState.correct;
+    }
+    if (option == _selectedAnswer) {
+      return _QuizOptionState.wrong;
+    }
+    return _QuizOptionState.muted;
+  }
 }
 
-class _QuizOptionCard extends StatelessWidget {
+/// Бейдж попыток: заметный счётчик справа в шапке квиза.
+class _QuizAttemptsBadge extends StatelessWidget {
+  const _QuizAttemptsBadge({required this.lives});
+
+  final int lives;
+
+  @override
+  Widget build(BuildContext context) {
+    final depleted = lives <= 0;
+    final face = depleted
+        ? const Color(0xFFF0EBE3)
+        : const Color(0xFFFFE8D6);
+    final accent = depleted
+        ? AppColors.textSecondary
+        : const Color(0xFFE67E22);
+
+    return Tooltip(
+      message: 'Осталось попыток',
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 280),
+        padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+        decoration: BoxDecoration(
+          color: face,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x332F4F3E),
+              blurRadius: 0,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.bolt_rounded, size: 18, color: accent),
+            const SizedBox(width: 4),
+            Text(
+              '$lives',
+              style: kidsUiTextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _QuizOptionState { idle, correct, wrong, muted }
+
+class _QuizOptionCard extends StatefulWidget {
   const _QuizOptionCard({
     required this.label,
-    required this.borderColor,
-    required this.fillColor,
+    required this.state,
     required this.onTap,
   });
 
   final String label;
-  final Color borderColor;
-  final Color fillColor;
+  final _QuizOptionState state;
   final VoidCallback? onTap;
 
   @override
+  State<_QuizOptionCard> createState() => _QuizOptionCardState();
+}
+
+class _QuizOptionCardState extends State<_QuizOptionCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _shake;
+  late final Animation<double> _bounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    );
+    _shake = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0, end: -12), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: -12, end: 12), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 12, end: -9), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -9, end: 7), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 7, end: 0), weight: 1),
+    ]).animate(_controller);
+    _bounce = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1, end: 1.12), weight: 40),
+      TweenSequenceItem(tween: Tween(begin: 1.12, end: 0.98), weight: 25),
+      TweenSequenceItem(tween: Tween(begin: 0.98, end: 1), weight: 35),
+    ]).animate(_controller);
+  }
+
+  @override
+  void didUpdateWidget(covariant _QuizOptionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state == widget.state) {
+      return;
+    }
+    if (widget.state == _QuizOptionState.correct ||
+        widget.state == _QuizOptionState.wrong) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Color get _borderColor => switch (widget.state) {
+    _QuizOptionState.idle => AppColors.border,
+    _QuizOptionState.correct => AppColors.success,
+    _QuizOptionState.wrong => AppColors.error,
+    _QuizOptionState.muted => AppColors.border.withValues(alpha: 0.5),
+  };
+
+  Color get _fillColor => switch (widget.state) {
+    _QuizOptionState.idle => AppColors.surface,
+    _QuizOptionState.correct => AppColors.success.withValues(alpha: 0.14),
+    _QuizOptionState.wrong => AppColors.error.withValues(alpha: 0.12),
+    _QuizOptionState.muted => AppColors.surface.withValues(alpha: 0.7),
+  };
+
+  @override
   Widget build(BuildContext context) {
-    return Material(
-      color: fillColor,
-      borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: fillColor,
-            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-            border: Border.all(color: borderColor, width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final dx = widget.state == _QuizOptionState.wrong ? _shake.value : 0.0;
+        final scale = widget.state == _QuizOptionState.correct
+            ? _bounce.value
+            : 1.0;
+        return Transform.translate(
+          offset: Offset(dx, 0),
+          child: Transform.scale(scale: scale, child: child),
+        );
+      },
+      child: Opacity(
+        opacity: widget.state == _QuizOptionState.muted ? 0.55 : 1,
+        child: KidsCard(
+          onTap: widget.onTap,
+          color: _fillColor,
+          border: Border.all(
+            color: _borderColor,
+            width: widget.state == _QuizOptionState.correct ||
+                    widget.state == _QuizOptionState.wrong
+                ? 2.5
+                : 1.5,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-            child: Text(
-              label,
-              style: GoogleFonts.nunito(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.label,
+                  style: kidsUiTextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
+              if (widget.state == _QuizOptionState.correct)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.success,
+                  size: 22,
+                ),
+              if (widget.state == _QuizOptionState.wrong)
+                const Icon(
+                  Icons.cancel_rounded,
+                  color: AppColors.error,
+                  size: 22,
+                ),
+            ],
           ),
         ),
       ),
@@ -427,8 +526,12 @@ class _LessonCompletedDialog extends StatefulWidget {
   State<_LessonCompletedDialog> createState() => _LessonCompletedDialogState();
 }
 
-class _LessonCompletedDialogState extends State<_LessonCompletedDialog> {
+class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
+    with SingleTickerProviderStateMixin {
   ConfettiController? _confetti;
+  late final AnimationController _mascotPop;
+  late final Animation<double> _mascotScale;
+  bool _showStars = false;
 
   @override
   void initState() {
@@ -436,15 +539,34 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog> {
     if (widget.stars >= 3) {
       _confetti = ConfettiController(duration: const Duration(seconds: 2));
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    _mascotPop = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 560),
+    );
+    _mascotScale = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.6, end: 1.12), weight: 60),
+      TweenSequenceItem(tween: Tween(begin: 1.12, end: 1), weight: 40),
+    ]).animate(CurvedAnimation(parent: _mascotPop, curve: Curves.easeOut));
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       _confetti?.play();
       uiFeedbackOf(context)?.celebrate();
+      await _mascotPop.forward();
+      if (!mounted) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      if (!mounted) {
+        return;
+      }
+      setState(() => _showStars = true);
     });
   }
 
   @override
   void dispose() {
     _confetti?.dispose();
+    _mascotPop.dispose();
     super.dispose();
   }
 
@@ -456,62 +578,88 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog> {
     };
   }
 
+  String get _mascotAsset => widget.stars >= 2
+      ? 'assets/images/mascot/mascot_celebrate.png'
+      : 'assets/images/mascot/mascot_happy.png';
+
   @override
   Widget build(BuildContext context) {
     return Stack(
       alignment: Alignment.center,
       children: [
-        AlertDialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-          ),
-          title: Text(
-            'Урок пройден!',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.literata(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+        Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+          child: KidsCard(
+            padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ScaleTransition(
+                  scale: _mascotScale,
+                  child: Image.asset(
+                    _mascotAsset,
+                    width: 140,
+                    height: 140,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.celebration_rounded,
+                      size: 72,
+                      color: AppColors.secondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Урок пройден!',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.literata(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _starsLabel,
+                  textAlign: TextAlign.center,
+                  style: kidsUiTextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.m),
+                SizedBox(
+                  height: 52,
+                  child: _showStars
+                      ? AnimatedProgressStars(
+                          count: widget.stars,
+                          size: 48,
+                          staggerMs: 280,
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                const SizedBox(height: AppSpacing.s),
+                Text(
+                  'Машаллах! Продолжай в том же духе',
+                  textAlign: TextAlign.center,
+                  style: kidsUiTextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                KidsButton(
+                  label: 'Вернуться к урокам',
+                  onPressed: widget.onDone,
+                  height: 52,
+                  fontSize: 16,
+                ),
+              ],
             ),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _starsLabel,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.nunito(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.m),
-              ProgressStars(count: widget.stars, size: 40),
-              const SizedBox(height: AppSpacing.s),
-              Text(
-                'Машаллах! Продолжай в том же духе',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.nunito(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          actionsAlignment: MainAxisAlignment.center,
-          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          actions: [
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                label: 'Вернуться к урокам',
-                onPressed: widget.onDone,
-              ),
-            ),
-          ],
         ),
         if (_confetti != null)
           Align(

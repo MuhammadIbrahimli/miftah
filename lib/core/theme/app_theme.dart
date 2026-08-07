@@ -38,8 +38,8 @@ abstract final class AppColors {
 /// Возвращает основную [ThemeData] приложения Miftah.
 ///
 /// Использует Material 3 с цветовой схемой на основе [AppColors.primary].
-/// Шрифт UI — Nunito (Google Fonts), арабские шрифты подключаются
-/// отдельно через [arabicTextStyle] и [arabicLargeTextStyle].
+/// Шрифт UI — Fredoka (Google Fonts); storybook-заголовки — Literata.
+/// Арабские шрифты подключаются через [arabicTextStyle] и [arabicLargeTextStyle].
 ThemeData buildAppTheme() {
   final colorScheme =
       ColorScheme.fromSeed(
@@ -60,7 +60,7 @@ ThemeData buildAppTheme() {
         surfaceContainerHighest: AppColors.background,
       );
 
-  final baseTextTheme = GoogleFonts.nunitoTextTheme().copyWith(
+  final baseTextTheme = GoogleFonts.fredokaTextTheme().copyWith(
     // Storybook-заголовки — Literata (serif)
     displayLarge: GoogleFonts.literata(
       fontSize: 40,
@@ -97,43 +97,43 @@ ThemeData buildAppTheme() {
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
     ),
-    titleMedium: GoogleFonts.nunito(
+    titleMedium: GoogleFonts.fredoka(
       fontSize: 18,
       fontWeight: FontWeight.w600,
       color: AppColors.textPrimary,
     ),
-    titleSmall: GoogleFonts.nunito(
+    titleSmall: GoogleFonts.fredoka(
       fontSize: 16,
       fontWeight: FontWeight.w600,
       color: AppColors.textSecondary,
     ),
-    // Body — Nunito, минимум 16sp
-    bodyLarge: GoogleFonts.nunito(
+    // Body — Fredoka, минимум 16sp
+    bodyLarge: GoogleFonts.fredoka(
       fontSize: 18,
       fontWeight: FontWeight.w500,
       color: AppColors.textPrimary,
     ),
-    bodyMedium: GoogleFonts.nunito(
+    bodyMedium: GoogleFonts.fredoka(
       fontSize: 16,
       fontWeight: FontWeight.w400,
       color: AppColors.textPrimary,
     ),
-    bodySmall: GoogleFonts.nunito(
+    bodySmall: GoogleFonts.fredoka(
       fontSize: 14,
       fontWeight: FontWeight.w400,
       color: AppColors.textSecondary,
     ),
-    labelLarge: GoogleFonts.nunito(
+    labelLarge: GoogleFonts.fredoka(
       fontSize: 16,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary,
     ),
-    labelMedium: GoogleFonts.nunito(
+    labelMedium: GoogleFonts.fredoka(
       fontSize: 14,
       fontWeight: FontWeight.w600,
       color: AppColors.textSecondary,
     ),
-    labelSmall: GoogleFonts.nunito(
+    labelSmall: GoogleFonts.fredoka(
       fontSize: 12,
       fontWeight: FontWeight.w500,
       color: AppColors.textSecondary,
@@ -176,7 +176,7 @@ ThemeData buildAppTheme() {
         shape: const RoundedRectangleBorder(
           borderRadius: AppRadius.buttonBorderRadius,
         ),
-        textStyle: GoogleFonts.nunito(
+        textStyle: GoogleFonts.fredoka(
           fontSize: 16,
           fontWeight: FontWeight.w700,
         ),
@@ -192,7 +192,7 @@ ThemeData buildAppTheme() {
           borderRadius: AppRadius.buttonBorderRadius,
         ),
         side: const BorderSide(color: AppColors.primary, width: 2),
-        textStyle: GoogleFonts.nunito(
+        textStyle: GoogleFonts.fredoka(
           fontSize: 16,
           fontWeight: FontWeight.w700,
         ),
@@ -202,7 +202,7 @@ ThemeData buildAppTheme() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primary,
-        textStyle: GoogleFonts.nunito(
+        textStyle: GoogleFonts.fredoka(
           fontSize: 16,
           fontWeight: FontWeight.w600,
         ),
@@ -232,7 +232,7 @@ ThemeData buildAppTheme() {
         borderRadius: BorderRadius.circular(AppRadius.card),
         borderSide: const BorderSide(color: AppColors.error),
       ),
-      hintStyle: GoogleFonts.nunito(
+      hintStyle: GoogleFonts.fredoka(
         fontSize: 16,
         color: AppColors.textSecondary,
       ),
@@ -240,7 +240,7 @@ ThemeData buildAppTheme() {
 
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.primaryLight,
-      labelStyle: GoogleFonts.nunito(
+      labelStyle: GoogleFonts.fredoka(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: AppColors.primary,
@@ -259,7 +259,7 @@ ThemeData buildAppTheme() {
 
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.textPrimary,
-      contentTextStyle: GoogleFonts.nunito(
+      contentTextStyle: GoogleFonts.fredoka(
         fontSize: 14,
         color: AppColors.surface,
       ),

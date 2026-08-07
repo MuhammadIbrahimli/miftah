@@ -250,6 +250,77 @@ void main() {
     expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
     expect(find.byType(Slider), findsOneWidget);
     expect(find.text('Послушать страницу'), findsNothing);
+    expect(find.byTooltip('Скрыть озвучку'), findsOneWidget);
+  });
+
+  testWidgets('StoryLessonScreen скрывает и снова показывает озвучку', (
+    tester,
+  ) async {
+    final withAudio = Lesson(
+      id: 'nuh-ark',
+      moduleId: 'prophets',
+      title: 'Нух и ковчег',
+      order: 1,
+      status: 'approved',
+      content: LessonContent(
+        storyChapters: [
+          StoryChapter(
+            id: 'nuh-1',
+            lessonId: 'nuh-ark',
+            title: 'Глава 1',
+            order: 1,
+            audioFile: 'https://example.com/stub.mp3',
+            blocks: const [
+              StoryBlock(
+                id: 'nuh-1-txt',
+                chapterId: 'nuh-1',
+                order: 1,
+                blockType: StoryBlockType.text,
+                textContent: 'Нух мир ему строил ковчег.',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          lessonDetailProvider(
+            'nuh-ark',
+          ).overrideWith(() => _FakeLessonDetail(withAudio)),
+          chapterProgressStoreProvider.overrideWithValue(
+            _FakeChapterProgressStore({}),
+          ),
+          readChaptersProvider((
+            childId: 'child-1',
+            lessonId: 'nuh-ark',
+          )).overrideWith((ref) async => <String>{}),
+        ],
+        child: app(
+          const StoryLessonScreen(childId: 'child-1', lessonId: 'nuh-ark'),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Slider), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Скрыть озвучку'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Slider), findsNothing);
+    expect(find.text('Показать озвучку'), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
+
+    await tester.tap(find.text('Показать озвучку'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+    expect(find.text('Показать озвучку'), findsNothing);
   });
 }
 

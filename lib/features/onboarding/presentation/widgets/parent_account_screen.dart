@@ -131,7 +131,7 @@ class _ParentAccountScreenState extends ConsumerState<ParentAccountScreen> {
             'доступен на всех устройствах. Лимит профилей проверим после '
             'входа или регистрации.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.fredoka(
               fontSize: 15,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,

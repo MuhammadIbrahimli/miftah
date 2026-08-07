@@ -50,7 +50,7 @@ void main() {
       id: 'child-42',
       parentId: 1,
       name: 'Ахмад',
-      ageGroup: '6-9',
+      age: 7,
       avatarId: 'boy_1',
       currentStreak: 3,
       createdAt: DateTime.utc(2026, 1, 1),

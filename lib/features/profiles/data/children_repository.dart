@@ -25,7 +25,7 @@ class ChildrenRepository {
   /// Создаёт профиль ребёнка.
   Future<Child> createChild({
     required String name,
-    required String ageGroup,
+    required int age,
     String? avatarId,
     int? avatarColor,
   }) async {
@@ -35,7 +35,7 @@ class ChildrenRepository {
       '/children',
       data: {
         'name': name,
-        'age_group': ageGroup,
+        'age': age,
         'avatar_id': resolvedAvatarId,
       },
     );
@@ -55,14 +55,14 @@ class ChildrenRepository {
   Future<Child> updateChild({
     required String id,
     required String name,
-    required String ageGroup,
+    required int age,
     String? avatarId,
   }) async {
     final response = await apiClient.put<Map<String, dynamic>>(
       '/children/$id',
       data: {
         'name': name,
-        'age_group': ageGroup,
+        'age': age,
         if (avatarId != null) 'avatar_id': avatarId,
       },
     );

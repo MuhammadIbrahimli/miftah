@@ -123,7 +123,7 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
         const SizedBox(height: 4),
         Text(
           'Потяни карточку вниз к ответу',
-          style: GoogleFonts.nunito(
+          style: GoogleFonts.fredoka(
             fontSize: 12,
             fontWeight: FontWeight.w500,
             color: AppColors.textSecondary,
@@ -203,7 +203,7 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
                 Expanded(
                   child: Text(
                     target,
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.fredoka(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
@@ -217,7 +217,7 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
                     child: isMatched
                         ? Text(
                             matchedItem,
-                            style: GoogleFonts.nunito(
+                            style: GoogleFonts.fredoka(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: AppColors.success,
@@ -226,7 +226,7 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
                           )
                         : Text(
                             'сюда ↓',
-                            style: GoogleFonts.nunito(
+                            style: GoogleFonts.fredoka(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary.withValues(
@@ -334,7 +334,7 @@ class _ItemChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Text(
           label,
-          style: GoogleFonts.nunito(
+          style: GoogleFonts.fredoka(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             color: AppColors.primary,

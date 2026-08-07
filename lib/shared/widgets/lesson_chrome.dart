@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../core/theme/app_radius.dart';
+import '../../core/feedback/ui_feedback.dart';
 import '../../core/theme/app_theme.dart';
+import '../../theme/kids_ui.dart';
 
 /// Общий заголовок урока Soft Storybook.
 class LessonTopBar extends StatelessWidget {
@@ -41,33 +43,11 @@ class LessonTopBar extends StatelessWidget {
         child: Row(
           children: [
             if (showBack) ...[
-              Material(
-                color: AppColors.surface,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: onBack ?? () => context.pop(),
-                  customBorder: const CircleBorder(),
-                  child: Ink(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.surface,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.chevron_left_rounded,
-                      color: AppColors.primary,
-                      size: 28,
-                    ),
-                  ),
-                ),
+              KidsIconButton(
+                icon: Icons.chevron_left_rounded,
+                onPressed: onBack ?? () => context.pop(),
+                size: 44,
+                iconSize: 28,
               ),
               const SizedBox(width: 12),
             ],
@@ -85,10 +65,10 @@ class LessonTopBar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (subtitle != null)
+                  if (subtitle case final subtitle?)
                     Text(
-                      subtitle!,
-                      style: GoogleFonts.nunito(
+                      subtitle,
+                      style: kidsUiTextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: AppColors.textSecondary,
@@ -97,7 +77,7 @@ class LessonTopBar extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) trailing!,
+            ?trailing,
           ],
         ),
       ),
@@ -105,8 +85,8 @@ class LessonTopBar extends StatelessWidget {
   }
 }
 
-/// Круглая кнопка воспроизведения аудио Soft Storybook.
-class LessonAudioFab extends StatelessWidget {
+/// Пухлый круглый audio-FAB с тенью-подошвой (как KidsButton).
+class LessonAudioFab extends ConsumerStatefulWidget {
   /// Создаёт кнопку аудио.
   const LessonAudioFab({
     required this.onPressed,
@@ -125,38 +105,101 @@ class LessonAudioFab extends StatelessWidget {
   /// Иконка внутри кнопки.
   final IconData icon;
 
-  /// Диаметр кнопки.
+  /// Диаметр лица кнопки.
   final double size;
 
   @override
+  ConsumerState<LessonAudioFab> createState() => _LessonAudioFabState();
+}
+
+class _LessonAudioFabState extends ConsumerState<LessonAudioFab> {
+  static const double _depth = 6;
+
+  bool _pressed = false;
+
+  bool get _enabled => widget.onPressed != null;
+
+  Color get _face =>
+      widget.isPlaying ? AppColors.secondary : AppColors.primary;
+
+  Color get _iconColor =>
+      widget.isPlaying ? AppColors.primary : AppColors.surface;
+
+  Color get _sole => Color.lerp(_face, Colors.black, 0.32)!;
+
+  void _setPressed(bool value) {
+    if (!_enabled || _pressed == value) {
+      return;
+    }
+    setState(() => _pressed = value);
+  }
+
+  void _handleTap() {
+    if (!_enabled) {
+      return;
+    }
+    ref.read(uiFeedbackProvider).buttonTap();
+    widget.onPressed?.call();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final bg = isPlaying ? AppColors.secondary : AppColors.primary;
-    final enabled = onPressed != null;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: bg.withValues(alpha: enabled ? 0.22 : 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: enabled ? bg : AppColors.letterLocked,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(
-              isPlaying ? Icons.pause_rounded : icon,
-              color: AppColors.surface,
-              size: size * 0.4,
-            ),
+    final faceTop = _pressed && _enabled ? _depth : 0.0;
+    final icon = widget.isPlaying ? Icons.pause_rounded : widget.icon;
+
+    return Opacity(
+      opacity: _enabled ? 1 : 0.45,
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size + _depth,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) {
+            _setPressed(false);
+            _handleTap();
+          },
+          onTapCancel: () => _setPressed(false),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: _depth,
+                child: Container(
+                  height: widget.size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _sole,
+                  ),
+                ),
+              ),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 70),
+                curve: Curves.easeOut,
+                left: 0,
+                right: 0,
+                top: faceTop,
+                child: Container(
+                  height: widget.size,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _face,
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _face.withValues(alpha: 0.28),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Icon(icon, color: _iconColor, size: widget.size * 0.4),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -164,7 +207,7 @@ class LessonAudioFab extends StatelessWidget {
   }
 }
 
-/// Полноширинная кнопка действия внизу урока Soft Storybook.
+/// Полноширинная 3D-кнопка действия внизу урока ([KidsButton]).
 class LessonBottomAction extends StatelessWidget {
   /// Создаёт нижнюю кнопку.
   const LessonBottomAction({
@@ -189,53 +232,17 @@ class LessonBottomAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = accentColor ?? AppColors.primary;
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.22),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Material(
-            color: color,
-            borderRadius: BorderRadius.circular(AppRadius.button),
-            child: InkWell(
-              onTap: isLoading ? null : onPressed,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-              child: SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: Center(
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppColors.surface,
-                          ),
-                        )
-                      : Text(
-                          label,
-                          style: GoogleFonts.nunito(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.surface,
-                          ),
-                        ),
-                ),
-              ),
-            ),
-          ),
+        child: KidsButton(
+          label: label,
+          onPressed: onPressed,
+          isLoading: isLoading,
+          color: accentColor,
+          height: 56,
+          fontSize: 17,
         ),
       ),
     );

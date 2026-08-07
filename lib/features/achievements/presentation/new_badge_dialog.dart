@@ -5,13 +5,13 @@ import 'package:flutter/material.dart' hide Badge;
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/feedback/ui_feedback.dart';
-import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../theme/kids_ui.dart';
 import '../domain/models/badge.dart';
 import 'badge_icons.dart';
 
-/// Показывает модалку «Новое достижение!» с конфетти для каждого бейджа.
+/// Показывает модалку «Новое достижение!» с конфетти и success-звуком.
 Future<void> showNewlyAwardedBadges({
   required BuildContext context,
   required List<Badge> badges,
@@ -43,22 +43,37 @@ class _NewBadgeDialog extends StatefulWidget {
   State<_NewBadgeDialog> createState() => _NewBadgeDialogState();
 }
 
-class _NewBadgeDialogState extends State<_NewBadgeDialog> {
+class _NewBadgeDialogState extends State<_NewBadgeDialog>
+    with SingleTickerProviderStateMixin {
   late final ConfettiController _confetti;
+  late final AnimationController _pop;
+  late final Animation<double> _scale;
 
   @override
   void initState() {
     super.initState();
     _confetti = ConfettiController(duration: const Duration(seconds: 2));
+    _pop = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    );
+    _scale = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.55, end: 1.12), weight: 60),
+      TweenSequenceItem(tween: Tween(begin: 1.12, end: 1), weight: 40),
+    ]).animate(CurvedAnimation(parent: _pop, curve: Curves.easeOut));
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _confetti.play();
+      // celebrate() = medium haptic + assets/sounds/ui_success.wav
       uiFeedbackOf(context)?.celebrate();
+      _pop.forward();
     });
   }
 
   @override
   void dispose() {
     _confetti.dispose();
+    _pop.dispose();
     super.dispose();
   }
 
@@ -68,43 +83,53 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog> {
       alignment: Alignment.center,
       children: [
         Dialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+          child: KidsCard(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   'Новое достижение!',
                   style: GoogleFonts.literata(
-                    fontSize: 22,
+                    fontSize: 24,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.m),
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.starBadge,
-                  ),
-                  child: Icon(
-                    badgeIconData(widget.badge.iconName),
-                    size: 40,
-                    color: AppColors.secondary,
+                ScaleTransition(
+                  scale: _scale,
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.starBadge,
+                      border: Border.all(color: Colors.white, width: 3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.secondary.withValues(alpha: 0.35),
+                          blurRadius: 18,
+                          spreadRadius: 1,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      badgeIconData(widget.badge.iconName),
+                      size: 48,
+                      color: AppColors.secondary,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.m),
                 Text(
                   widget.badge.title,
-                  style: GoogleFonts.nunito(
-                    fontSize: 18,
+                  style: GoogleFonts.fredoka(
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
                   ),
@@ -113,47 +138,20 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog> {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   widget.badge.description,
-                  style: GoogleFonts.nunito(
-                    fontSize: 13,
+                  style: GoogleFonts.fredoka(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                     height: 1.4,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.l),
-                SizedBox(
-                  width: double.infinity,
+                KidsButton(
+                  label: 'Круто!',
+                  onPressed: widget.onDone,
                   height: 52,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.22),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                      child: InkWell(
-                        onTap: widget.onDone,
-                        borderRadius: BorderRadius.circular(AppRadius.button),
-                        child: Center(
-                          child: Text(
-                            'Круто!',
-                            style: GoogleFonts.nunito(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.surface,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  fontSize: 16,
                 ),
               ],
             ),
@@ -166,7 +164,7 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog> {
             blastDirection: -pi / 2,
             blastDirectionality: BlastDirectionality.explosive,
             emissionFrequency: 0.05,
-            numberOfParticles: 18,
+            numberOfParticles: 22,
             maxBlastForce: 25,
             minBlastForce: 8,
             gravity: 0.2,

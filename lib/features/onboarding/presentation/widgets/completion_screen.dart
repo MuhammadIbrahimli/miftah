@@ -2,11 +2,13 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/feedback/ui_feedback.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/lesson_chrome.dart';
+import '../../../../theme/kids_ui.dart';
 import 'onboarding_quiz_scaffold.dart';
 
-/// Экран завершения onboarding-квиза с конфетти.
+/// Экран завершения onboarding: confetti + маскот + большая CTA.
 class CompletionScreen extends StatefulWidget {
   /// Создаёт экран завершения.
   const CompletionScreen({
@@ -32,7 +34,10 @@ class _CompletionScreenState extends State<CompletionScreen> {
   void initState() {
     super.initState();
     _confetti = ConfettiController(duration: const Duration(seconds: 2));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _confetti.play());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _confetti.play();
+      uiFeedbackOf(context)?.celebrate();
+    });
   }
 
   @override
@@ -53,28 +58,34 @@ class _CompletionScreenState extends State<CompletionScreen> {
         OnboardingQuizScaffold(
           body: Column(
             children: [
-              const SizedBox(height: 40),
-              Container(
-                width: 112,
-                height: 112,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.starBadge,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.secondary.withValues(alpha: 0.25),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.celebration_rounded,
-                  size: 52,
-                  color: AppColors.secondary,
+              const SizedBox(height: 24),
+              Image.asset(
+                'assets/images/mascot/mascot_celebrate.png',
+                width: 148,
+                height: 148,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.starBadge,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.secondary.withValues(alpha: 0.25),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.celebration_rounded,
+                    size: 52,
+                    color: AppColors.secondary,
+                  ),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 20),
               Text(
                 'План для $name готов!',
                 textAlign: TextAlign.center,
@@ -89,7 +100,7 @@ class _CompletionScreenState extends State<CompletionScreen> {
               Text(
                 'Можно начинать первый урок — мы подготовили всё заранее.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.nunito(
+                style: kidsUiTextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary,

@@ -20,7 +20,7 @@ enum ChildGender {
 class OnboardingQuizState {
   /// Создаёт состояние квиза.
   const OnboardingQuizState({
-    this.ageGroup,
+    this.age,
     this.preferredModule,
     this.childName = '',
     this.childGender,
@@ -37,8 +37,8 @@ class OnboardingQuizState {
     this.authError,
   });
 
-  /// Возрастная группа ребёнка (`3-5`, `6-9`, `10-13`).
-  final String? ageGroup;
+  /// Точный возраст ребёнка (3–13).
+  final int? age;
 
   /// Предпочитаемый модуль (`alphabet`, `surahs`, `dua`) или `null` для «всё».
   final String? preferredModule;
@@ -93,7 +93,7 @@ class OnboardingQuizState {
 
   /// Можно ли перейти к шагу аккаунта родителя.
   bool get canProceedToAccount =>
-      ageGroup != null &&
+      age != null &&
       childName.trim().isNotEmpty &&
       childGender != null &&
       avatarId != null &&
@@ -110,7 +110,7 @@ class OnboardingQuizState {
 
   /// Копия с изменёнными полями.
   OnboardingQuizState copyWith({
-    String? ageGroup,
+    int? age,
     String? preferredModule,
     bool clearPreferredModule = false,
     String? childName,
@@ -131,7 +131,7 @@ class OnboardingQuizState {
     bool clearAuthError = false,
   }) {
     return OnboardingQuizState(
-      ageGroup: ageGroup ?? this.ageGroup,
+      age: age ?? this.age,
       preferredModule: clearPreferredModule
           ? null
           : preferredModule ?? this.preferredModule,

@@ -6,18 +6,42 @@ import 'package:miftah/features/lessons/domain/models/lesson_content.dart';
 import 'package:miftah/features/lessons/domain/models/module.dart';
 import 'package:miftah/features/lessons/presentation/module_lessons_screen.dart';
 import 'package:miftah/features/lessons/presentation/providers/lessons.dart';
+import 'package:miftah/features/profiles/domain/models/child.dart';
+import 'package:miftah/features/profiles/presentation/providers/children_list.dart';
 import 'package:miftah/features/progress/domain/models/progress.dart' as models;
 import 'package:miftah/features/progress/domain/models/progress_lesson.dart';
 import 'package:miftah/features/progress/presentation/providers/progress.dart';
 import 'package:miftah/shared/widgets/lesson_card.dart';
 
 void main() {
+  final sampleChildren = [
+    Child(
+      id: 'child-42',
+      parentId: 1,
+      name: 'Ахмад',
+      age: 7,
+      avatarId: 'boy_1',
+      totalPoints: 12,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    ),
+    Child(
+      id: 'child-1',
+      parentId: 1,
+      name: 'Сара',
+      age: 7,
+      avatarId: 'girl_1',
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    ),
+  ];
+
   final sampleModules = [
     Module(
       id: 'alphabet',
       title: 'Арабский алфавит',
       order: 1,
-      ageGroup: '6-9',
+      age: 7,
       lessons: [
         Lesson(
           id: 'alif',
@@ -41,7 +65,7 @@ void main() {
       id: 'surahs',
       title: 'Короткие суры',
       order: 2,
-      ageGroup: '6-9',
+      age: 7,
       lessons: [
         Lesson(
           id: 'ikhlas',
@@ -50,6 +74,22 @@ void main() {
           order: 1,
           status: 'approved',
           content: const LessonContent(ayahs: []),
+        ),
+      ],
+    ),
+    Module(
+      id: 'unknown',
+      title: 'Другой модуль',
+      order: 9,
+      age: 7,
+      lessons: [
+        Lesson(
+          id: 'x1',
+          moduleId: 'unknown',
+          title: 'Урок X',
+          order: 1,
+          status: 'approved',
+          content: const LessonContent(),
         ),
       ],
     ),
@@ -73,91 +113,120 @@ void main() {
     ),
   ];
 
-  testWidgets('ModuleLessonsScreen показывает только уроки модуля', (
+  List<Override> overridesFor({
+    required String childId,
+    required List<Module> modules,
+    List<models.Progress> progress = const [],
+  }) {
+    return [
+      childrenListProvider.overrideWith(
+        () => _FakeChildrenList(sampleChildren),
+      ),
+      lessonsProvider(childId).overrideWith(() => _FakeLessons(modules)),
+      progressProvider(childId).overrideWith(() => _FakeProgress(progress)),
+    ];
+  }
+
+  testWidgets('ModuleLessonsScreen алфавит показывает тропинку уроков', (
     tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          lessonsProvider(
-            'child-42',
-          ).overrideWith(() => _FakeLessons(sampleModules)),
-          progressProvider(
-            'child-42',
-          ).overrideWith(() => _FakeProgress(const [])),
-        ],
+        overrides: overridesFor(childId: 'child-42', modules: sampleModules),
         child: const MaterialApp(
-          home: ModuleLessonsScreen(childId: 'child-42', moduleId: 'alphabet'),
+          home: TickerMode(
+            enabled: false,
+            child: ModuleLessonsScreen(
+              childId: 'child-42',
+              moduleId: 'alphabet',
+            ),
+          ),
         ),
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(find.text('Арабский алфавит'), findsOneWidget);
-    expect(find.text('1. Буква Алиф'), findsOneWidget);
-    expect(find.text('2. Буква Ба'), findsOneWidget);
+    expect(find.text('Буква Алиф'), findsOneWidget);
     expect(find.text('Сура Аль-Ихлас'), findsNothing);
-    expect(find.byType(LessonCard), findsNWidgets(2));
-    expect(find.text('Продолжить'), findsOneWidget);
+    expect(find.byType(LessonCard), findsNothing);
+    expect(find.text('0 из 2 уроков'), findsOneWidget);
   });
 
-  testWidgets('ModuleLessonsScreen показывает звёзды у пройденного урока', (
+  testWidgets('ModuleLessonsScreen алфавит показывает прогресс уроков', (
     tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          lessonsProvider(
-            'child-42',
-          ).overrideWith(() => _FakeLessons(sampleModules)),
-          progressProvider(
-            'child-42',
-          ).overrideWith(() => _FakeProgress(sampleProgress)),
-        ],
+        overrides: overridesFor(
+          childId: 'child-42',
+          modules: sampleModules,
+          progress: sampleProgress,
+        ),
         child: const MaterialApp(
-          home: ModuleLessonsScreen(childId: 'child-42', moduleId: 'alphabet'),
+          home: TickerMode(
+            enabled: false,
+            child: ModuleLessonsScreen(
+              childId: 'child-42',
+              moduleId: 'alphabet',
+            ),
+          ),
         ),
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
-    expect(find.text('1. Буква Алиф'), findsOneWidget);
-    expect(find.text('Продолжить'), findsOneWidget);
+    expect(find.text('1 из 2 уроков'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsWidgets);
   });
 
-  testWidgets('ModuleLessonsScreen показывает пустое состояние', (
+  testWidgets('ModuleLessonsScreen показывает пустое состояние алфавита', (
     tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          lessonsProvider('child-1').overrideWith(
-            () => _FakeLessons([
-              const Module(
-                id: 'alphabet',
-                title: 'Арабский алфавит',
-                order: 1,
-                ageGroup: '6-9',
-                lessons: [],
-              ),
-            ]),
-          ),
-          progressProvider(
-            'child-1',
-          ).overrideWith(() => _FakeProgress(const [])),
-        ],
+        overrides: overridesFor(
+          childId: 'child-1',
+          modules: [
+            const Module(
+              id: 'alphabet',
+              title: 'Арабский алфавит',
+              order: 1,
+              age: 7,
+              lessons: [],
+            ),
+          ],
+        ),
         child: const MaterialApp(
           home: ModuleLessonsScreen(childId: 'child-1', moduleId: 'alphabet'),
         ),
       ),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(find.text('В этом модуле пока нет уроков'), findsOneWidget);
+  });
+
+  testWidgets('ModuleLessonsScreen generic модуль использует LessonCard', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overridesFor(childId: 'child-42', modules: sampleModules),
+        child: const MaterialApp(
+          home: ModuleLessonsScreen(childId: 'child-42', moduleId: 'unknown'),
+        ),
+      ),
+    );
+
+    await tester.pump();
+
+    expect(find.text('Другой модуль'), findsOneWidget);
+    expect(find.text('1. Урок X'), findsOneWidget);
+    expect(find.byType(LessonCard), findsOneWidget);
   });
 }
 
@@ -177,4 +246,13 @@ class _FakeProgress extends Progress {
 
   @override
   Future<List<models.Progress>> build(String childId) async => items;
+}
+
+class _FakeChildrenList extends ChildrenList {
+  _FakeChildrenList(this.children);
+
+  final List<Child> children;
+
+  @override
+  Future<List<Child>> build() async => children;
 }

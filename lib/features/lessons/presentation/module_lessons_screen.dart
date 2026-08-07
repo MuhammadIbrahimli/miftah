@@ -11,6 +11,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/lesson_card.dart';
 import '../../../shared/widgets/skeletons/lesson_card_skeleton.dart';
+import '../../../theme/kids_ui.dart';
+import '../../profiles/domain/avatar_url.dart';
 import '../../profiles/presentation/providers/children_list.dart';
 import '../../progress/domain/models/progress.dart';
 import '../../progress/presentation/providers/progress.dart'
@@ -43,17 +45,19 @@ class ModuleLessonsScreen extends ConsumerWidget {
     final progressAsync = ref.watch(progressProvider(childId));
     final childrenAsync = ref.watch(childrenListProvider);
 
-    final totalPoints = childrenAsync.maybeWhen(
+    final child = childrenAsync.maybeWhen(
       data: (children) {
-        for (final child in children) {
-          if (child.id == childId) {
-            return child.totalPoints;
+        for (final item in children) {
+          if (item.id == childId) {
+            return item;
           }
         }
-        return 0;
+        return null;
       },
-      orElse: () => 0,
+      orElse: () => null,
     );
+    final totalPoints = child?.totalPoints ?? 0;
+    final avatarUrl = resolveAvatarUrl(child?.avatarId);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -74,7 +78,7 @@ class ModuleLessonsScreen extends ConsumerWidget {
             return Center(
               child: Text(
                 'Модуль не найден',
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.fredoka(
                   fontSize: 16,
                   color: AppColors.textSecondary,
                 ),
@@ -93,6 +97,7 @@ class ModuleLessonsScreen extends ConsumerWidget {
               module: module,
               progressByLessonId: progressByLessonId,
               totalPoints: totalPoints,
+              avatarUrl: avatarUrl,
             );
           }
 
@@ -102,6 +107,7 @@ class ModuleLessonsScreen extends ConsumerWidget {
               module: module,
               progressByLessonId: progressByLessonId,
               totalPoints: totalPoints,
+              avatarUrl: avatarUrl,
             );
           }
 
@@ -111,6 +117,7 @@ class ModuleLessonsScreen extends ConsumerWidget {
               module: module,
               progressByLessonId: progressByLessonId,
               totalPoints: totalPoints,
+              avatarUrl: avatarUrl,
             );
           }
 
@@ -120,6 +127,7 @@ class ModuleLessonsScreen extends ConsumerWidget {
               module: module,
               progressByLessonId: progressByLessonId,
               totalPoints: totalPoints,
+              avatarUrl: avatarUrl,
             );
           }
 
@@ -180,22 +188,14 @@ class _ModuleLessonsBody extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Material(
+                KidsIconButton(
+                  icon: Icons.chevron_left_rounded,
+                  onPressed: () => context.pop(),
+                  size: 40,
+                  iconSize: 28,
                   color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    onTap: () => context.pop(),
-                    borderRadius: BorderRadius.circular(12),
-                    child: const SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: Icon(
-                        Icons.chevron_left_rounded,
-                        color: AppColors.primary,
-                        size: 28,
-                      ),
-                    ),
-                  ),
+                  iconColor: AppColors.primary,
+                  borderColor: AppColors.primaryLight,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -212,7 +212,7 @@ class _ModuleLessonsBody extends StatelessWidget {
                       ),
                       Text(
                         '$completedCount из $total завершено',
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.fredoka(
                           fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
@@ -230,7 +230,7 @@ class _ModuleLessonsBody extends StatelessWidget {
               ? Center(
                   child: Text(
                     'В этом модуле пока нет уроков',
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.fredoka(
                       fontSize: 16,
                       color: AppColors.textSecondary,
                     ),
@@ -289,7 +289,7 @@ class _ProgressRing extends StatelessWidget {
         child: Center(
           child: Text(
             '$percent%',
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.fredoka(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               color: AppColors.primary,

@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
+import '../../../theme/kids_ui.dart';
 import '../domain/models/dua.dart';
 import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
@@ -66,10 +67,17 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
   List<int> _playlistDuaIndexes = const [];
 
   int? _highlightedIndex;
+  int _maxReachedIndex = 0;
   String? _playingDuaId;
   bool _isPlayingAll = false;
   bool _isPlaying = false;
   bool _isSaving = false;
+
+  void _markReached(int index) {
+    if (index > _maxReachedIndex) {
+      _maxReachedIndex = index;
+    }
+  }
 
   @override
   void initState() {
@@ -106,6 +114,7 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
         setState(() {
           _highlightedIndex = duaIndex;
           _playingDuaId = null;
+          _markReached(duaIndex);
         });
         _scrollToDua(duaIndex);
       }
@@ -171,6 +180,7 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
         _highlightedIndex = index;
         _isPlayingAll = false;
         _playlistDuaIndexes = const [];
+        _markReached(index);
       });
       _scrollToDua(index);
       await _audioPlayer.setAudioSource(_sourceForDua(dua));
@@ -212,6 +222,7 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
         _playingDuaId = null;
         _highlightedIndex = withAudio.first.index;
         _playlistDuaIndexes = withAudio.map((entry) => entry.index).toList();
+        _markReached(withAudio.first.index);
       });
       _scrollToDua(withAudio.first.index);
       await _audioPlayer.setAudioSource(
@@ -305,20 +316,40 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
               LessonTopBar(
                 title: lesson.title.isNotEmpty ? lesson.title : 'Дуа',
                 subtitle: _duaCountLabel(duas.length),
-                trailing: hasPlaylist
-                    ? LessonAudioFab(
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (duas.isNotEmpty)
+                      KidsStepProgress(
+                        current: _maxReachedIndex + 1,
+                        total: duas.length,
+                        width: 72,
+                        height: 11,
+                        segmented: false,
+                        showLabel: false,
+                        activeColor: _DuaLessonColors.accent,
+                        trackColor: _DuaLessonColors.accentSoft,
+                      ),
+                    if (hasPlaylist) ...[
+                      const SizedBox(width: 8),
+                      LessonAudioFab(
                         size: 44,
                         isPlaying: _isPlayingAll,
                         icon: Icons.play_arrow_rounded,
                         onPressed: () => _togglePlayAll(duas),
-                      )
-                    : Text(
+                      ),
+                    ] else ...[
+                      const SizedBox(width: 8),
+                      Text(
                         'دعاء',
                         style: arabicTextStyle(
                           fontSize: 18,
                           color: _DuaLessonColors.accent,
                         ),
                       ),
+                    ],
+                  ],
+                ),
               ),
               Expanded(
                 child: _DuaLessonBody(
@@ -372,7 +403,7 @@ class _DuaLessonBody extends StatelessWidget {
       return Center(
         child: Text(
           'В этом уроке пока нет дуа',
-          style: GoogleFonts.nunito(
+          style: GoogleFonts.fredoka(
             fontSize: 16,
             color: AppColors.textSecondary,
           ),
@@ -430,19 +461,8 @@ class _DuaIntroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return KidsCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
-        boxShadow: [
-          BoxShadow(
-            color: _DuaLessonColors.accent.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Column(
         children: [
           Icon(
@@ -463,7 +483,7 @@ class _DuaIntroCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Слушай, повторяй и запоминай добрые слова',
-            style: GoogleFonts.nunito(
+            style: kidsUiTextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
@@ -539,7 +559,7 @@ class _DuaTile extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   '${index + 1}',
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.fredoka(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: isHighlighted
@@ -588,7 +608,7 @@ class _DuaTile extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               dua.transliteration,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.fredoka(
                 fontSize: 13,
                 fontStyle: FontStyle.italic,
                 color: AppColors.textSecondary,
@@ -600,7 +620,7 @@ class _DuaTile extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               dua.translationRu,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.fredoka(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textPrimary,

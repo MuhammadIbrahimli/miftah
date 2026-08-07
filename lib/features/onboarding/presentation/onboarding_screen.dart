@@ -65,7 +65,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     return switch (index) {
       0 => WelcomeScreen(onStart: notifier.nextPage),
-      1 => AgeQuestionScreen(onSelect: notifier.selectAgeGroup),
+      1 => AgeQuestionScreen(onSelect: notifier.selectAge),
       2 => GoalQuestionScreen(onSelect: notifier.selectPreferredModule),
       3 => ChildInfoScreen(
         name: quiz.childName,

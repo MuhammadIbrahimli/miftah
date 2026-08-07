@@ -87,6 +87,8 @@ flutter:
     - assets/images/
     - assets/images/modules/
     - assets/brand/
+    - assets/images/mascot/
+    - assets/images/backgrounds/
 
 flutter_launcher_icons:
   android: true

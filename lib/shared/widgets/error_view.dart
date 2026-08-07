@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
+import '../../theme/kids_ui.dart';
 
 /// Единообразное представление ошибки Soft Storybook с кнопкой повтора.
 class ErrorView extends StatelessWidget {
@@ -50,7 +50,7 @@ class ErrorView extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               message,
-              style: GoogleFonts.nunito(
+              style: kidsUiTextStyle(
                 fontSize: 14,
                 height: 1.4,
                 fontWeight: FontWeight.w500,
@@ -62,36 +62,11 @@ class ErrorView extends StatelessWidget {
               const SizedBox(height: AppSpacing.l),
               SizedBox(
                 width: 200,
-                height: 50,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.2),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Material(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                    child: InkWell(
-                      onTap: onRetry,
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                      child: Center(
-                        child: Text(
-                          'Повторить',
-                          style: GoogleFonts.nunito(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.surface,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                child: KidsButton(
+                  label: 'Повторить',
+                  onPressed: onRetry,
+                  height: 50,
+                  fontSize: 15,
                 ),
               ),
             ],
