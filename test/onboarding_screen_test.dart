@@ -112,9 +112,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    expect(find.text('План для Ахмад готов!'), findsOneWidget);
+    expect(find.text('Книга для Ахмад готова!'), findsOneWidget);
 
-    await tester.tap(find.text('Начать обучение'));
+    await tester.tap(find.text('Открыть первую главу'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

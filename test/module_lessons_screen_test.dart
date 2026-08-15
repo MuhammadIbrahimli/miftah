@@ -41,7 +41,7 @@ void main() {
       id: 'alphabet',
       title: 'Арабский алфавит',
       order: 1,
-      age: 7,
+      ageGroup: '6-9',
       lessons: [
         Lesson(
           id: 'alif',
@@ -65,7 +65,7 @@ void main() {
       id: 'surahs',
       title: 'Короткие суры',
       order: 2,
-      age: 7,
+      ageGroup: '6-9',
       lessons: [
         Lesson(
           id: 'ikhlas',
@@ -81,7 +81,7 @@ void main() {
       id: 'unknown',
       title: 'Другой модуль',
       order: 9,
-      age: 7,
+      ageGroup: '6-9',
       lessons: [
         Lesson(
           id: 'x1',
@@ -194,7 +194,7 @@ void main() {
               id: 'alphabet',
               title: 'Арабский алфавит',
               order: 1,
-              age: 7,
+              ageGroup: '6-9',
               lessons: [],
             ),
           ],

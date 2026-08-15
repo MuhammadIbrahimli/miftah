@@ -154,7 +154,7 @@ void main() {
     expect(fakeProgress.lastChildId, 'child-1');
     expect(fakeProgress.lastLessonId, 'nuh-ark');
     expect(fakeProgress.lastStars, 3);
-    expect(find.text('Урок пройден!'), findsOneWidget);
+    expect(find.text('Страница открыта!'), findsOneWidget);
   });
 
   testWidgets('StoryLessonScreen показывает пустое состояние без глав', (

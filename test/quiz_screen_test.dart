@@ -88,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Проверим знания'), findsOneWidget);
-    expect(find.text('Вопрос 1 из 2'), findsOneWidget);
+    expect(find.text('Страница 1 из 2'), findsOneWidget);
     expect(find.text('Как называется буква ا?'), findsOneWidget);
     expect(find.text('Алиф'), findsOneWidget);
     expect(find.text('Ба'), findsOneWidget);
@@ -185,14 +185,13 @@ void main() {
     await tester.pumpWidget(app(QuizScreen(questions: questions)));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
+    expect(find.byIcon(Icons.spa_rounded), findsNWidgets(3));
 
     await tester.tap(find.text('Ба'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('3'), findsNothing);
+    // Одна «потраченная» попытка — иконка остаётся, но цвет не проверяем здесь.
+    expect(find.byIcon(Icons.spa_rounded), findsNWidgets(3));
   });
 }

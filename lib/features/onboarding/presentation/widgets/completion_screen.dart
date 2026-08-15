@@ -1,6 +1,5 @@
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/feedback/ui_feedback.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -20,7 +19,7 @@ class CompletionScreen extends StatefulWidget {
   /// Имя ребёнка для заголовка.
   final String childName;
 
-  /// Обработчик кнопки «Начать обучение».
+  /// Обработчик кнопки «Открыть первую главу».
   final VoidCallback onStartLearning;
 
   @override
@@ -78,8 +77,8 @@ class _CompletionScreenState extends State<CompletionScreen> {
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.celebration_rounded,
+                  child: Icon(
+                    Icons.auto_stories_rounded,
                     size: 52,
                     color: AppColors.secondary,
                   ),
@@ -87,9 +86,10 @@ class _CompletionScreenState extends State<CompletionScreen> {
               ),
               const SizedBox(height: 20),
               Text(
-                'План для $name готов!',
+                'Книга для $name готова!',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.literata(
+                style: TextStyle(
+                  fontFamily: 'Literata',
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary,
@@ -98,7 +98,7 @@ class _CompletionScreenState extends State<CompletionScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Можно начинать первый урок — мы подготовили всё заранее.',
+                'Можно открыть первую главу — мы подготовили всё заранее.',
                 textAlign: TextAlign.center,
                 style: kidsUiTextStyle(
                   fontSize: 16,
@@ -110,7 +110,7 @@ class _CompletionScreenState extends State<CompletionScreen> {
             ],
           ),
           bottom: LessonBottomAction(
-            label: 'Начать обучение',
+            label: 'Открыть первую главу',
             onPressed: widget.onStartLearning,
             accentColor: AppColors.success,
           ),
@@ -123,7 +123,7 @@ class _CompletionScreenState extends State<CompletionScreen> {
           maxBlastForce: 18,
           minBlastForce: 8,
           gravity: 0.2,
-          colors: const [
+          colors: [
             AppColors.primary,
             AppColors.secondary,
             AppColors.success,

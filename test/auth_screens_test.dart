@@ -14,7 +14,7 @@ void main() {
     expect(find.text('Войти'), findsWidgets);
     expect(find.text('Email родителя'), findsOneWidget);
     expect(find.text('Пароль'), findsOneWidget);
-    expect(find.text('Назад'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
     expect(find.text('Исламское обучение для детей'), findsOneWidget);
   });
 
@@ -51,6 +51,7 @@ void main() {
       find.widgetWithText(TextFormField, 'Пароль'),
       'password1',
     );
+    await tester.ensureVisible(find.text('Далее'));
     await tester.tap(find.text('Далее'));
     await tester.pumpAndSettle();
 

@@ -4,8 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../core/network/providers.dart';
 
 /// Ключ предпочитаемого модуля для профиля ребёнка.
-String preferredModuleStorageKey(String childId) =>
-    'preferred_module_$childId';
+String preferredModuleStorageKey(String childId) => 'preferred_module_$childId';
 
 /// Ключ флага закрытия баннера возрастной группы.
 String ageBannerDismissedStorageKey(String childId) =>

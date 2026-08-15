@@ -6,7 +6,7 @@ part of 'children_list.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$childrenListHash() => r'66b463d80664d9734e86ef0cc9fea11b9366a926';
+String _$childrenListHash() => r'a03011ec07a63d1c35bf3ee04a05c1bd67ea517c';
 
 /// Список профилей детей текущего родителя.
 ///

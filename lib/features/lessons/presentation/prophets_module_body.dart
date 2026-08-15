@@ -50,6 +50,7 @@ class ProphetsModuleBody extends StatelessWidget {
 
     return LessonPathMap(
       title: 'Истории пророков',
+      moduleId: module.id,
       nodes: nodes,
       totalPoints: totalPoints,
       avatarUrl: avatarUrl,

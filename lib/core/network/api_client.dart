@@ -13,7 +13,8 @@ import 'debug_logging_interceptor.dart';
 class ApiClient {
   /// Создаёт клиент с secure storage и опциональным кастомным [Dio].
   ApiClient({required FlutterSecureStorage secureStorage, Dio? dio})
-    : _dio =
+    : _authInterceptor = AuthInterceptor(secureStorage),
+      _dio =
           dio ??
           Dio(
             BaseOptions(
@@ -26,16 +27,26 @@ class ApiClient {
               },
             ),
           ) {
-    _dio.interceptors.add(AuthInterceptor(secureStorage));
+    _dio.interceptors.add(_authInterceptor);
     if (kDebugMode) {
       _dio.interceptors.add(DebugLoggingInterceptor());
     }
   }
 
   final Dio _dio;
+  final AuthInterceptor _authInterceptor;
 
   /// Экземпляр [Dio] для выполнения запросов.
   Dio get dio => _dio;
+
+  /// Возвращает Bearer-токен через общий in-memory кэш interceptor.
+  Future<String?> readAuthToken() => _authInterceptor.readToken();
+
+  /// Обновляет in-memory токен после успешной аутентификации.
+  void cacheAuthToken(String token) => _authInterceptor.cacheToken(token);
+
+  /// Очищает in-memory токен после выхода.
+  void clearAuthToken() => _authInterceptor.cacheToken(null);
 
   /// Выполняет GET-запрос по [path].
   Future<Response<T>> get<T>(

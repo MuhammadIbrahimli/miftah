@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_theme.dart';
 
@@ -54,7 +53,8 @@ class EmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: GoogleFonts.literata(
+              style: TextStyle(
+                fontFamily: 'Literata',
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary,
@@ -65,7 +65,8 @@ class EmptyState extends StatelessWidget {
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.fredoka(
+                style: TextStyle(
+                  fontFamily: 'Fredoka',
                   fontSize: 14,
                   height: 1.4,
                   fontWeight: FontWeight.w500,

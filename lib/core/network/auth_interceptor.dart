@@ -11,6 +11,31 @@ class AuthInterceptor extends Interceptor {
   AuthInterceptor(this._secureStorage);
 
   final FlutterSecureStorage _secureStorage;
+  String? _cachedToken;
+  bool _tokenLoaded = false;
+  Future<String?>? _tokenLoad;
+
+  /// Возвращает токен, читая защищённое хранилище не более одного раза.
+  Future<String?> readToken() {
+    if (_tokenLoaded) {
+      return Future<String?>.value(_cachedToken);
+    }
+
+    return _tokenLoad ??= _secureStorage
+        .read(key: kAuthTokenStorageKey)
+        .then((token) {
+          _cachedToken = token;
+          _tokenLoaded = true;
+          return token;
+        })
+        .whenComplete(() => _tokenLoad = null);
+  }
+
+  /// Синхронизирует in-memory токен после login/register/logout.
+  void cacheToken(String? token) {
+    _cachedToken = token;
+    _tokenLoaded = true;
+  }
 
   @override
   Future<void> onRequest(
@@ -18,7 +43,7 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     if (!_isPublicAuthPath(options.path)) {
-      final token = await _secureStorage.read(key: kAuthTokenStorageKey);
+      final token = await readToken();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }

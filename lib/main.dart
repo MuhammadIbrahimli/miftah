@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/onboarding/presentation/pending_onboarding_resume.dart';
-import 'features/progress/data/progress_sync.dart';
+import 'features/parent/data/usage_sync_service.dart';
+import 'features/parent/presentation/providers/parent_services.dart';
+import 'features/profiles/presentation/providers/active_child_session.dart';
 
 void main() {
   runApp(const ProviderScope(child: MiftahApp()));
@@ -17,15 +19,15 @@ class MiftahApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Слушатель сети → flush офлайн-очереди прогресса.
-    ref.watch(progressSyncServiceProvider);
-
+    ref.watch(usageSyncServiceProvider);
+    ref.watch(reminderSyncProvider);
     final router = ref.watch(appRouterProvider);
+    final palette = ref.watch(activeAppPaletteProvider);
 
     return PendingOnboardingResume(
       child: MaterialApp.router(
         title: 'Miftah',
-        theme: buildAppTheme(),
+        theme: buildAppTheme(palette: palette),
         routerConfig: router,
       ),
     );

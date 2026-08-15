@@ -1,69 +1,68 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miftah/features/lessons/domain/daily_goal.dart';
 import 'package:miftah/features/lessons/presentation/modules_greeting.dart';
 
 void main() {
   group('modulesGreeting', () {
-    test('утро с именем', () {
+    test('с именем — салям и имя', () {
       expect(
-        modulesGreeting(childName: 'Ахмад', now: DateTime(2026, 7, 31, 8, 30)),
-        'Доброе утро, Ахмад!',
+        modulesGreeting(childName: 'Ахмад'),
+        'Ассаляму алейкум, Ахмад!',
       );
     });
 
-    test('день с именем', () {
+    test('без имени — только салям', () {
+      expect(modulesGreeting(), 'Ассаляму алейкум!');
+      expect(modulesGreeting(childName: '  '), 'Ассаляму алейкум!');
+    });
+
+    test('prefix и suffix для Text.rich', () {
+      expect(modulesGreetingPrefix(), 'Ассаляму алейкум');
+      expect(modulesGreetingNameSuffix(childName: 'Ахмад'), ', Ахмад!');
+      expect(modulesGreetingNameSuffix(), '!');
+    });
+  });
+
+  group('modulesTodayGoal', () {
+    test('без модуля — общая цель', () {
       expect(
-        modulesGreeting(childName: 'Юсуф', now: DateTime(2026, 7, 31, 14)),
-        'Добрый день, Юсуф!',
+        modulesTodayGoal(),
+        'Сегодня откроем новую главу — выбери раздел!',
       );
     });
 
-    test('вечер с именем', () {
+    test('с модулем — имя главы', () {
       expect(
-        modulesGreeting(childName: 'Марьям', now: DateTime(2026, 7, 31, 20)),
-        'Добрый вечер, Марьям!',
+        modulesTodayGoal(preferredModuleId: 'alphabet'),
+        'Сегодня откроем главу «Арабский алфавит»',
       );
     });
 
-    test('ночь считается вечером', () {
+    test('выполненная цель', () {
+      const goal = DailyGoalState(
+        targetLessons: 1,
+        completedLessons: 1,
+        preferredModuleId: 'alphabet',
+        isComplete: true,
+      );
       expect(
-        modulesGreeting(childName: 'Ахмад', now: DateTime(2026, 7, 31, 2)),
-        'Добрый вечер, Ахмад!', 
+        modulesTodayGoal(preferredModuleId: 'alphabet', goal: goal),
+        'Цель на сегодня выполнена!',
+      );
+      expect(
+        modulesTodayGoalProgress(goal),
+        'Молодец, так держать!',
       );
     });
 
-    test('границы диапазонов', () {
-      expect(
-        modulesGreeting(childName: 'А', now: DateTime(2026, 7, 31, 5)),
-        'Доброе утро, А!',
+    test('прогресс 0 из 1', () {
+      const goal = DailyGoalState(
+        targetLessons: 1,
+        completedLessons: 0,
+        preferredModuleId: 'surahs',
+        isComplete: false,
       );
-      expect(
-        modulesGreeting(childName: 'А', now: DateTime(2026, 7, 31, 11, 59)),
-        'Доброе утро, А!',
-      );
-      expect(
-        modulesGreeting(childName: 'А', now: DateTime(2026, 7, 31, 12)),
-        'Добрый день, А!',
-      );
-      expect(
-        modulesGreeting(childName: 'А', now: DateTime(2026, 7, 31, 17, 59)),
-        'Добрый день, А!',
-      );
-      expect(
-        modulesGreeting(childName: 'А', now: DateTime(2026, 7, 31, 18)),
-        'Добрый вечер, А!',
-      );
-      expect(
-        modulesGreeting(childName: 'А', now: DateTime(2026, 7, 31, 4, 59)),
-        'Добрый вечер, А!',
-      );
-    });
-
-    test('без имени — только приветствие', () {
-      expect(modulesGreeting(now: DateTime(2026, 7, 31, 9)), 'Доброе утро!');
-      expect(
-        modulesGreeting(childName: '  ', now: DateTime(2026, 7, 31, 15)),
-        'Добрый день!',
-      );
+      expect(modulesTodayGoalProgress(goal), '0 из 1 урок сегодня');
     });
   });
 }

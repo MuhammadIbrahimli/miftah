@@ -63,7 +63,8 @@ class MiftahLogo extends StatelessWidget {
       width: size,
       height: size / aspectRatio,
       fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
+      cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+      filterQuality: FilterQuality.low,
       semanticLabel: 'Miftah',
     );
 

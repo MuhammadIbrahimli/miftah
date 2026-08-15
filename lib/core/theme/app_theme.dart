@@ -1,267 +1,443 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import '../../features/profiles/domain/style/child_palettes.dart';
 import 'app_radius.dart';
 import 'app_spacing.dart';
 
 /// Цветовые токены Soft Storybook UI.
+///
+/// Значения берутся из активной [ChildPalette] ([bind]).
+/// До вызова [bind] / без выбранного ребёнка — палитра [ChildPalette.olive].
 abstract final class AppColors {
-  /// Глубокий лесной зелёный — primary actions и заголовки.
-  static const Color primary = Color(0xFF2F4F3E);
+  static ChildPalette _palette = ChildPalette.olive;
 
-  /// Мягкий шалфей — изученные плитки и трек прогресса.
-  static const Color primaryLight = Color(0xFFDBE7DC);
+  /// Привязывает токены к [palette] (вызывать из [buildAppTheme]).
+  static void bind(ChildPalette palette) {
+    _palette = palette;
+  }
+
+  /// Текущая привязанная палитра.
+  static ChildPalette get palette => _palette;
+
+  /// Глубокий primary — actions и заголовки.
+  static Color get primary => _palette.primary;
+
+  /// Мягкий контейнер primary.
+  static Color get primaryLight => _palette.primaryLight;
 
   /// Тёплый солнечный акцент — награды и звёзды.
-  static const Color secondary = Color(0xFFD4A017);
+  static Color get secondary => _palette.secondary;
 
-  /// Кремовая «хлопковая бумага» — фон экранов.
-  static const Color background = Color(0xFFFAF7F2);
+  /// Фон экранов.
+  static Color get background => _palette.background;
 
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color textPrimary = Color(0xFF2F4F3E);
-  static const Color textSecondary = Color(0xFF8A8F84);
+  /// Поверхности карточек.
+  static Color get surface => _palette.surface;
+
+  /// Основной текст.
+  static Color get textPrimary => _palette.textPrimary;
+
+  /// Вторичный текст.
+  static Color get textSecondary => _palette.textSecondary;
 
   /// Фон полей ввода и мягких панелей.
-  static const Color inputFill = Color(0xFFF3EFE7);
-  static const Color success = Color(0xFF5A9E78);
-  static const Color error = Color(0xFFC47A5A);
-  static const Color border = Color(0xFFE8E2D6);
+  static Color get inputFill => _palette.inputFill;
+
+  /// Обводки.
+  static Color get border => _palette.border;
 
   /// Фон бейджа со звёздами / очками.
-  static const Color starBadge = Color(0xFFF4E8C1);
+  static Color get starBadge => _palette.starBadge;
 
-  /// Приглушённый цвет заблокированных букв.
+  /// Акцент стрика.
+  static Color get streak => _palette.streak;
+
+  /// Светлый фон soft-chip статистики.
+  static Color get softChip => _palette.softChip;
+
+  /// Успех — общий для всех палитр на MVP.
+  static const Color success = Color(0xFF5A9E78);
+
+  /// Ошибка — общая для всех палитр на MVP.
+  static const Color error = Color(0xFFC47A5A);
+
+  /// Приглушённый цвет заблокированных букв — общий на MVP.
   static const Color letterLocked = Color(0xFFC5C9C0);
 }
 
+/// ThemeExtension с токенами Miftah (удобно читать через [BuildContext]).
+@immutable
+class MiftahColors extends ThemeExtension<MiftahColors> {
+  /// Создаёт набор токенов темы.
+  const MiftahColors({
+    required this.paletteId,
+    required this.primary,
+    required this.primaryLight,
+    required this.secondary,
+    required this.background,
+    required this.surface,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.inputFill,
+    required this.border,
+    required this.starBadge,
+    required this.streak,
+    required this.softChip,
+    this.success = AppColors.success,
+    this.error = AppColors.error,
+    this.letterLocked = AppColors.letterLocked,
+  });
+
+  /// Собирает extension из [ChildPalette].
+  factory MiftahColors.fromPalette(ChildPalette palette) {
+    return MiftahColors(
+      paletteId: palette.id.apiId,
+      primary: palette.primary,
+      primaryLight: palette.primaryLight,
+      secondary: palette.secondary,
+      background: palette.background,
+      surface: palette.surface,
+      textPrimary: palette.textPrimary,
+      textSecondary: palette.textSecondary,
+      inputFill: palette.inputFill,
+      border: palette.border,
+      starBadge: palette.starBadge,
+      streak: palette.streak,
+      softChip: palette.softChip,
+    );
+  }
+
+  /// Дефолтная олива.
+  static final olive = MiftahColors.fromPalette(ChildPalette.olive);
+
+  /// Id палитры (`olive`, `sky`, …).
+  final String paletteId;
+
+  final Color primary;
+  final Color primaryLight;
+  final Color secondary;
+  final Color background;
+  final Color surface;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color inputFill;
+  final Color border;
+  final Color starBadge;
+  final Color streak;
+  final Color softChip;
+  final Color success;
+  final Color error;
+  final Color letterLocked;
+
+  @override
+  MiftahColors copyWith({
+    String? paletteId,
+    Color? primary,
+    Color? primaryLight,
+    Color? secondary,
+    Color? background,
+    Color? surface,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? inputFill,
+    Color? border,
+    Color? starBadge,
+    Color? streak,
+    Color? softChip,
+    Color? success,
+    Color? error,
+    Color? letterLocked,
+  }) {
+    return MiftahColors(
+      paletteId: paletteId ?? this.paletteId,
+      primary: primary ?? this.primary,
+      primaryLight: primaryLight ?? this.primaryLight,
+      secondary: secondary ?? this.secondary,
+      background: background ?? this.background,
+      surface: surface ?? this.surface,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      inputFill: inputFill ?? this.inputFill,
+      border: border ?? this.border,
+      starBadge: starBadge ?? this.starBadge,
+      streak: streak ?? this.streak,
+      softChip: softChip ?? this.softChip,
+      success: success ?? this.success,
+      error: error ?? this.error,
+      letterLocked: letterLocked ?? this.letterLocked,
+    );
+  }
+
+  @override
+  MiftahColors lerp(ThemeExtension<MiftahColors>? other, double t) {
+    if (other is! MiftahColors) {
+      return this;
+    }
+    if (t < 0.5) {
+      return this;
+    }
+    return other;
+  }
+}
+
+/// Доступ к [MiftahColors] из контекста.
+extension MiftahColorsX on BuildContext {
+  /// Токены текущей темы; fallback — олива.
+  MiftahColors get miftahColors =>
+      Theme.of(this).extension<MiftahColors>() ?? MiftahColors.olive;
+}
+
+final Map<String, ThemeData> _appThemeCache = <String, ThemeData>{};
+
 /// Возвращает основную [ThemeData] приложения Miftah.
 ///
-/// Использует Material 3 с цветовой схемой на основе [AppColors.primary].
+/// Использует Material 3 с цветовой схемой на основе [palette].
 /// Шрифт UI — Fredoka (Google Fonts); storybook-заголовки — Literata.
 /// Арабские шрифты подключаются через [arabicTextStyle] и [arabicLargeTextStyle].
-ThemeData buildAppTheme() {
+ThemeData buildAppTheme({ChildPalette palette = ChildPalette.olive}) {
+  AppColors.bind(palette);
+  final cacheKey = palette.id.apiId;
+  final cached = _appThemeCache[cacheKey];
+  if (cached != null) {
+    return cached;
+  }
+  final tokens = MiftahColors.fromPalette(palette);
+
   final colorScheme =
       ColorScheme.fromSeed(
-        seedColor: AppColors.primary,
+        seedColor: palette.primary,
         brightness: Brightness.light,
       ).copyWith(
-        primary: AppColors.primary,
-        onPrimary: AppColors.surface,
-        primaryContainer: AppColors.primaryLight,
-        onPrimaryContainer: AppColors.textPrimary,
-        secondary: AppColors.secondary,
-        onSecondary: AppColors.surface,
-        surface: AppColors.surface,
-        onSurface: AppColors.textPrimary,
+        primary: palette.primary,
+        onPrimary: palette.surface,
+        primaryContainer: palette.primaryLight,
+        onPrimaryContainer: palette.textPrimary,
+        secondary: palette.secondary,
+        onSecondary: palette.surface,
+        surface: palette.surface,
+        onSurface: palette.textPrimary,
         error: AppColors.error,
-        onError: AppColors.surface,
-        outline: AppColors.border,
-        surfaceContainerHighest: AppColors.background,
+        onError: palette.surface,
+        outline: palette.border,
+        surfaceContainerHighest: palette.background,
       );
 
-  final baseTextTheme = GoogleFonts.fredokaTextTheme().copyWith(
-    // Storybook-заголовки — Literata (serif)
-    displayLarge: GoogleFonts.literata(
-      fontSize: 40,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary,
-    ),
-    displayMedium: GoogleFonts.literata(
-      fontSize: 34,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary,
-    ),
-    displaySmall: GoogleFonts.literata(
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary,
-    ),
-    headlineLarge: GoogleFonts.literata(
-      fontSize: 26,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary,
-    ),
-    headlineMedium: GoogleFonts.literata(
-      fontSize: 24,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary,
-    ),
-    headlineSmall: GoogleFonts.literata(
-      fontSize: 22,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textPrimary,
-    ),
-    titleLarge: GoogleFonts.literata(
-      fontSize: 20,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary,
-    ),
-    titleMedium: GoogleFonts.fredoka(
-      fontSize: 18,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textPrimary,
-    ),
-    titleSmall: GoogleFonts.fredoka(
-      fontSize: 16,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textSecondary,
-    ),
-    // Body — Fredoka, минимум 16sp
-    bodyLarge: GoogleFonts.fredoka(
-      fontSize: 18,
-      fontWeight: FontWeight.w500,
-      color: AppColors.textPrimary,
-    ),
-    bodyMedium: GoogleFonts.fredoka(
-      fontSize: 16,
-      fontWeight: FontWeight.w400,
-      color: AppColors.textPrimary,
-    ),
-    bodySmall: GoogleFonts.fredoka(
-      fontSize: 14,
-      fontWeight: FontWeight.w400,
-      color: AppColors.textSecondary,
-    ),
-    labelLarge: GoogleFonts.fredoka(
-      fontSize: 16,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary,
-    ),
-    labelMedium: GoogleFonts.fredoka(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textSecondary,
-    ),
-    labelSmall: GoogleFonts.fredoka(
-      fontSize: 12,
-      fontWeight: FontWeight.w500,
-      color: AppColors.textSecondary,
-    ),
-  );
+  final baseTextTheme = ThemeData.light().textTheme
+      .apply(fontFamily: 'Fredoka')
+      .copyWith(
+        displayLarge: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 40,
+          fontWeight: FontWeight.w700,
+          color: palette.textPrimary,
+        ),
+        displayMedium: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 34,
+          fontWeight: FontWeight.w700,
+          color: palette.textPrimary,
+        ),
+        displaySmall: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 28,
+          fontWeight: FontWeight.w700,
+          color: palette.textPrimary,
+        ),
+        headlineLarge: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 26,
+          fontWeight: FontWeight.w700,
+          color: palette.textPrimary,
+        ),
+        headlineMedium: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+          color: palette.textPrimary,
+        ),
+        headlineSmall: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
+          color: palette.textPrimary,
+        ),
+        titleLarge: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: palette.textPrimary,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: 'Fredoka',
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: palette.textPrimary,
+        ),
+        titleSmall: TextStyle(
+          fontFamily: 'Fredoka',
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: palette.textSecondary,
+        ),
+        bodyLarge: TextStyle(
+          fontFamily: 'Fredoka',
+          fontSize: 18,
+          fontWeight: FontWeight.w500,
+          color: palette.textPrimary,
+        ),
+        bodyMedium: TextStyle(
+          fontFamily: 'Fredoka',
+          fontSize: 16,
+          fontWeight: FontWeight.w400,
+          color: palette.textPrimary,
+        ),
+        bodySmall: TextStyle(
+          fontFamily: 'Fredoka',
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          color: palette.textSecondary,
+        ),
+        labelLarge: TextStyle(
+          fontFamily: 'Fredoka',
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: palette.textPrimary,
+        ),
+        labelMedium: TextStyle(
+          fontFamily: 'Fredoka',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: palette.textSecondary,
+        ),
+        labelSmall: TextStyle(
+          fontFamily: 'Fredoka',
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: palette.textSecondary,
+        ),
+      );
 
-  return ThemeData(
+  final theme = ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
-    scaffoldBackgroundColor: AppColors.background,
+    scaffoldBackgroundColor: palette.background,
     textTheme: baseTextTheme,
-
+    extensions: [tokens],
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.surface,
-      foregroundColor: AppColors.textPrimary,
+      backgroundColor: palette.surface,
+      foregroundColor: palette.textPrimary,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: GoogleFonts.literata(
+      titleTextStyle: TextStyle(
+        fontFamily: 'Literata',
         fontSize: 20,
         fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
+        color: palette.textPrimary,
       ),
     ),
-
     cardTheme: CardThemeData(
-      color: AppColors.surface,
+      color: palette.surface,
       elevation: 0,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: AppRadius.cardBorderRadius,
-        side: BorderSide(color: AppColors.border),
+        side: BorderSide(color: palette.border),
       ),
       margin: const EdgeInsets.all(AppSpacing.xs),
     ),
-
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.surface,
+        backgroundColor: palette.primary,
+        foregroundColor: palette.surface,
         minimumSize: const Size.fromHeight(52),
         shape: const RoundedRectangleBorder(
           borderRadius: AppRadius.buttonBorderRadius,
         ),
-        textStyle: GoogleFonts.fredoka(
+        textStyle: TextStyle(
+          fontFamily: 'Fredoka',
           fontSize: 16,
           fontWeight: FontWeight.w700,
         ),
         elevation: 0,
       ),
     ),
-
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: palette.primary,
         minimumSize: const Size.fromHeight(52),
         shape: const RoundedRectangleBorder(
           borderRadius: AppRadius.buttonBorderRadius,
         ),
-        side: const BorderSide(color: AppColors.primary, width: 2),
-        textStyle: GoogleFonts.fredoka(
+        side: BorderSide(color: palette.primary, width: 2),
+        textStyle: TextStyle(
+          fontFamily: 'Fredoka',
           fontSize: 16,
           fontWeight: FontWeight.w700,
         ),
       ),
     ),
-
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        textStyle: GoogleFonts.fredoka(
+        foregroundColor: palette.primary,
+        textStyle: TextStyle(
+          fontFamily: 'Fredoka',
           fontSize: 16,
           fontWeight: FontWeight.w600,
         ),
       ),
     ),
-
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surface,
+      fillColor: palette.surface,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
         vertical: AppSpacing.s + AppSpacing.xs,
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: palette.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: palette.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+        borderSide: BorderSide(color: palette.primary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
         borderSide: const BorderSide(color: AppColors.error),
       ),
-      hintStyle: GoogleFonts.fredoka(
+      hintStyle: TextStyle(
+        fontFamily: 'Fredoka',
         fontSize: 16,
-        color: AppColors.textSecondary,
+        color: palette.textSecondary,
       ),
     ),
-
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.primaryLight,
-      labelStyle: GoogleFonts.fredoka(
+      backgroundColor: palette.primaryLight,
+      labelStyle: TextStyle(
+        fontFamily: 'Fredoka',
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        color: AppColors.primary,
+        color: palette.primary,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       side: BorderSide.none,
     ),
-
-    dividerTheme: const DividerThemeData(
-      color: AppColors.border,
+    dividerTheme: DividerThemeData(
+      color: palette.border,
       thickness: 1,
       space: AppSpacing.m,
     ),
-
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.textPrimary,
-      contentTextStyle: GoogleFonts.fredoka(
+      backgroundColor: palette.textPrimary,
+      contentTextStyle: TextStyle(
+        fontFamily: 'Fredoka',
         fontSize: 14,
-        color: AppColors.surface,
+        color: palette.surface,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
@@ -269,6 +445,8 @@ ThemeData buildAppTheme() {
       behavior: SnackBarBehavior.floating,
     ),
   );
+  _appThemeCache[cacheKey] = theme;
+  return theme;
 }
 
 /// [TextStyle] для арабских текстов аятов и дуа (шрифт Amiri).
@@ -277,12 +455,13 @@ ThemeData buildAppTheme() {
 TextStyle arabicTextStyle({
   double fontSize = 24,
   FontWeight fontWeight = FontWeight.w400,
-  Color color = AppColors.textPrimary,
+  Color? color,
 }) {
-  return GoogleFonts.amiri(
+  return TextStyle(
+    fontFamily: 'Amiri',
     fontSize: fontSize,
     fontWeight: fontWeight,
-    color: color,
+    color: color ?? AppColors.textPrimary,
   );
 }
 
@@ -292,11 +471,12 @@ TextStyle arabicTextStyle({
 TextStyle arabicLargeTextStyle({
   double fontSize = 80,
   FontWeight fontWeight = FontWeight.w700,
-  Color color = AppColors.textPrimary,
+  Color? color,
 }) {
-  return GoogleFonts.lateef(
+  return TextStyle(
+    fontFamily: 'Lateef',
     fontSize: fontSize,
     fontWeight: fontWeight,
-    color: color,
+    color: color ?? AppColors.textPrimary,
   );
 }

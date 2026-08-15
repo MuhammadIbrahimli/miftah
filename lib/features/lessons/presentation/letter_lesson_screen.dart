@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../../../core/feedback/audio_volume_binding.dart';
 import '../../../core/config/env.dart';
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_radius.dart';
@@ -44,11 +44,13 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
   int _currentIndex = 0;
   bool _isSaving = false;
   bool _isPlaying = false;
+  String? _loadedAudioUrl;
   StreamSubscription<PlayerState>? _playerStateSub;
 
   @override
   void initState() {
     super.initState();
+    bindAudioPlayerVolume(ref, _audioPlayer);
     _playerStateSub = _audioPlayer.playerStateStream.listen((state) {
       final playing =
           state.playing &&
@@ -82,8 +84,14 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
       return;
     }
     try {
+      final url = _audioUrl(audioFile);
       await _audioPlayer.stop();
-      await _audioPlayer.setUrl(_audioUrl(audioFile));
+      if (_loadedAudioUrl != url) {
+        await _audioPlayer.setUrl(url);
+        _loadedAudioUrl = url;
+      } else {
+        await _audioPlayer.seek(Duration.zero);
+      }
       await _audioPlayer.play();
     } on Exception {
       if (!mounted) {
@@ -227,7 +235,8 @@ class _LetterLessonBody extends StatelessWidget {
       return Center(
         child: Text(
           'В этом уроке пока нет букв',
-          style: GoogleFonts.fredoka(
+          style: TextStyle(
+            fontFamily: 'Fredoka',
             fontSize: 16,
             color: AppColors.textSecondary,
           ),
@@ -338,7 +347,8 @@ class _LetterPage extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   letter.nameRu,
-                  style: GoogleFonts.literata(
+                  style: TextStyle(
+                    fontFamily: 'Literata',
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -347,7 +357,8 @@ class _LetterPage extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Послушай и запомни написание',
-                  style: GoogleFonts.fredoka(
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
@@ -367,7 +378,8 @@ class _LetterPage extends StatelessWidget {
           const SizedBox(height: 22),
           Text(
             'Формы написания',
-            style: GoogleFonts.literata(
+            style: TextStyle(
+              fontFamily: 'Literata',
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
@@ -376,7 +388,8 @@ class _LetterPage extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Как буква выглядит в слове',
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,

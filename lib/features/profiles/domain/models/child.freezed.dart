@@ -26,6 +26,9 @@ mixin _$Child {
   String get name => throw _privateConstructorUsedError;
   int get age => throw _privateConstructorUsedError;
   String get avatarId => throw _privateConstructorUsedError;
+  String get paletteId => throw _privateConstructorUsedError;
+  String get themeId => throw _privateConstructorUsedError;
+  String get avatarFrameId => throw _privateConstructorUsedError;
   bool get hasPin => throw _privateConstructorUsedError;
   int get currentStreak => throw _privateConstructorUsedError;
   int get longestStreak => throw _privateConstructorUsedError;
@@ -54,6 +57,9 @@ abstract class $ChildCopyWith<$Res> {
     String name,
     int age,
     String avatarId,
+    String paletteId,
+    String themeId,
+    String avatarFrameId,
     bool hasPin,
     int currentStreak,
     int longestStreak,
@@ -84,6 +90,9 @@ class _$ChildCopyWithImpl<$Res, $Val extends Child>
     Object? name = null,
     Object? age = null,
     Object? avatarId = null,
+    Object? paletteId = null,
+    Object? themeId = null,
+    Object? avatarFrameId = null,
     Object? hasPin = null,
     Object? currentStreak = null,
     Object? longestStreak = null,
@@ -113,6 +122,18 @@ class _$ChildCopyWithImpl<$Res, $Val extends Child>
             avatarId: null == avatarId
                 ? _value.avatarId
                 : avatarId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            paletteId: null == paletteId
+                ? _value.paletteId
+                : paletteId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            themeId: null == themeId
+                ? _value.themeId
+                : themeId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            avatarFrameId: null == avatarFrameId
+                ? _value.avatarFrameId
+                : avatarFrameId // ignore: cast_nullable_to_non_nullable
                       as String,
             hasPin: null == hasPin
                 ? _value.hasPin
@@ -162,6 +183,9 @@ abstract class _$$ChildImplCopyWith<$Res> implements $ChildCopyWith<$Res> {
     String name,
     int age,
     String avatarId,
+    String paletteId,
+    String themeId,
+    String avatarFrameId,
     bool hasPin,
     int currentStreak,
     int longestStreak,
@@ -191,6 +215,9 @@ class __$$ChildImplCopyWithImpl<$Res>
     Object? name = null,
     Object? age = null,
     Object? avatarId = null,
+    Object? paletteId = null,
+    Object? themeId = null,
+    Object? avatarFrameId = null,
     Object? hasPin = null,
     Object? currentStreak = null,
     Object? longestStreak = null,
@@ -220,6 +247,18 @@ class __$$ChildImplCopyWithImpl<$Res>
         avatarId: null == avatarId
             ? _value.avatarId
             : avatarId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        paletteId: null == paletteId
+            ? _value.paletteId
+            : paletteId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        themeId: null == themeId
+            ? _value.themeId
+            : themeId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        avatarFrameId: null == avatarFrameId
+            ? _value.avatarFrameId
+            : avatarFrameId // ignore: cast_nullable_to_non_nullable
                   as String,
         hasPin: null == hasPin
             ? _value.hasPin
@@ -264,6 +303,9 @@ class _$ChildImpl implements _Child {
     required this.name,
     required this.age,
     required this.avatarId,
+    this.paletteId = 'olive',
+    this.themeId = 'book',
+    this.avatarFrameId = 'plain',
     this.hasPin = false,
     this.currentStreak = 0,
     this.longestStreak = 0,
@@ -288,6 +330,15 @@ class _$ChildImpl implements _Child {
   final String avatarId;
   @override
   @JsonKey()
+  final String paletteId;
+  @override
+  @JsonKey()
+  final String themeId;
+  @override
+  @JsonKey()
+  final String avatarFrameId;
+  @override
+  @JsonKey()
   final bool hasPin;
   @override
   @JsonKey()
@@ -307,7 +358,7 @@ class _$ChildImpl implements _Child {
 
   @override
   String toString() {
-    return 'Child(id: $id, parentId: $parentId, name: $name, age: $age, avatarId: $avatarId, hasPin: $hasPin, currentStreak: $currentStreak, longestStreak: $longestStreak, lastActivityDate: $lastActivityDate, totalPoints: $totalPoints, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'Child(id: $id, parentId: $parentId, name: $name, age: $age, avatarId: $avatarId, paletteId: $paletteId, themeId: $themeId, avatarFrameId: $avatarFrameId, hasPin: $hasPin, currentStreak: $currentStreak, longestStreak: $longestStreak, lastActivityDate: $lastActivityDate, totalPoints: $totalPoints, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 
   @override
@@ -322,6 +373,11 @@ class _$ChildImpl implements _Child {
             (identical(other.age, age) || other.age == age) &&
             (identical(other.avatarId, avatarId) ||
                 other.avatarId == avatarId) &&
+            (identical(other.paletteId, paletteId) ||
+                other.paletteId == paletteId) &&
+            (identical(other.themeId, themeId) || other.themeId == themeId) &&
+            (identical(other.avatarFrameId, avatarFrameId) ||
+                other.avatarFrameId == avatarFrameId) &&
             (identical(other.hasPin, hasPin) || other.hasPin == hasPin) &&
             (identical(other.currentStreak, currentStreak) ||
                 other.currentStreak == currentStreak) &&
@@ -346,6 +402,9 @@ class _$ChildImpl implements _Child {
     name,
     age,
     avatarId,
+    paletteId,
+    themeId,
+    avatarFrameId,
     hasPin,
     currentStreak,
     longestStreak,
@@ -376,6 +435,9 @@ abstract class _Child implements Child {
     required final String name,
     required final int age,
     required final String avatarId,
+    final String paletteId,
+    final String themeId,
+    final String avatarFrameId,
     final bool hasPin,
     final int currentStreak,
     final int longestStreak,
@@ -397,6 +459,12 @@ abstract class _Child implements Child {
   int get age;
   @override
   String get avatarId;
+  @override
+  String get paletteId;
+  @override
+  String get themeId;
+  @override
+  String get avatarFrameId;
   @override
   bool get hasPin;
   @override

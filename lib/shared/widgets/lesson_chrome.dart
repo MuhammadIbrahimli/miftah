@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/feedback/ui_feedback.dart';
 import '../../core/theme/app_theme.dart';
@@ -57,7 +56,8 @@ class LessonTopBar extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.literata(
+                    style: TextStyle(
+                      fontFamily: 'Literata',
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
@@ -119,8 +119,7 @@ class _LessonAudioFabState extends ConsumerState<LessonAudioFab> {
 
   bool get _enabled => widget.onPressed != null;
 
-  Color get _face =>
-      widget.isPlaying ? AppColors.secondary : AppColors.primary;
+  Color get _face => widget.isPlaying ? AppColors.secondary : AppColors.primary;
 
   Color get _iconColor =>
       widget.isPlaying ? AppColors.primary : AppColors.surface;

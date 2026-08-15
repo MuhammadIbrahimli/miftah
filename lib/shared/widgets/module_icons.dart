@@ -32,8 +32,18 @@ abstract final class ModuleIcons {
       'alphabet' => AppColors.primary,
       'surahs' => const Color(0xFF8B6000),
       'prophets' || 'stories' => const Color(0xFF1A4080),
-      'dua' || 'duas' => const Color(0xFF5A2080),
+      'dua' || 'duas' => const Color(0xFF2C6A5A),
       _ => AppColors.primary,
+    };
+  }
+
+  /// Фон плитки иконки, если PNG содержит «бумажный» квадрат.
+  ///
+  /// Возвращает `null` — использовать фон карточки модуля.
+  static Color? iconTileBackgroundFor(String moduleId) {
+    return switch (moduleId) {
+      'dua' || 'duas' => AppColors.background,
+      _ => null,
     };
   }
 }

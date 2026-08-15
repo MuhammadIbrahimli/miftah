@@ -51,6 +51,7 @@ class AlphabetModuleBody extends StatelessWidget {
 
     return LessonPathMap(
       title: 'Арабский алфавит',
+      moduleId: module.id,
       nodes: nodes,
       totalPoints: totalPoints,
       avatarUrl: avatarUrl,

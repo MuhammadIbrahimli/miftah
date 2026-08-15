@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/error_message_mapper.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -72,7 +71,8 @@ class _ParentPinScreenState extends ConsumerState<ParentPinScreen> {
           Text(
             'PIN-код родителя',
             textAlign: TextAlign.center,
-            style: GoogleFonts.literata(
+            style: TextStyle(
+              fontFamily: 'Literata',
               fontSize: 26,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
@@ -84,7 +84,8 @@ class _ParentPinScreenState extends ConsumerState<ParentPinScreen> {
             'Придумайте 4-значный PIN для родительского кабинета. '
             'Дети не смогут открыть настройки без него.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 15,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,

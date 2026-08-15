@@ -168,10 +168,9 @@ class OnboardingQuizNotifier extends _$OnboardingQuizNotifier {
     );
 
     try {
-      await ref.read(authStateProvider.notifier).login(
-        email: email.trim(),
-        password: password,
-      );
+      await ref
+          .read(authStateProvider.notifier)
+          .login(email: email.trim(), password: password);
       state = state.copyWith(isAuthenticating: false);
       await continueAfterAuthentication();
       return true;
@@ -193,11 +192,13 @@ class OnboardingQuizNotifier extends _$OnboardingQuizNotifier {
     state = state.copyWith(isAuthenticating: true, clearAuthError: true);
 
     try {
-      await ref.read(authStateProvider.notifier).register(
-        name: state.parentName.trim(),
-        email: state.parentEmail.trim(),
-        password: state.parentPassword,
-      );
+      await ref
+          .read(authStateProvider.notifier)
+          .register(
+            name: state.parentName.trim(),
+            email: state.parentEmail.trim(),
+            password: state.parentPassword,
+          );
       await ref.read(parentPinRepositoryProvider).savePin(pin);
       state = state.copyWith(isAuthenticating: false);
       await continueAfterAuthentication();
@@ -249,19 +250,18 @@ class OnboardingQuizNotifier extends _$OnboardingQuizNotifier {
         return PendingOnboardingResumeAction.profileLimitReached;
       }
 
-      final child = await ref.read(childrenRepositoryProvider).createChild(
-        name: state.childName.trim(),
-        age: state.age!,
-        avatarId: state.avatarId,
-      );
+      final child = await ref
+          .read(childrenRepositoryProvider)
+          .createChild(
+            name: state.childName.trim(),
+            age: state.age!,
+            avatarId: state.avatarId,
+          );
       await ref
           .read(childLearningPreferencesProvider)
           .savePreferredModule(child.id, state.preferredModule);
       ref.invalidate(childrenListProvider);
-      state = state.copyWith(
-        isCreating: false,
-        createdChildId: child.id,
-      );
+      state = state.copyWith(isCreating: false, createdChildId: child.id);
       return PendingOnboardingResumeAction.completed;
     } catch (error) {
       if (ErrorMessageMapper.isChildProfileLimitError(error)) {

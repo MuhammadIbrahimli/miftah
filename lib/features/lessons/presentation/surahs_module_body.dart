@@ -64,6 +64,7 @@ class SurahsModuleBody extends StatelessWidget {
 
     return LessonPathMap(
       title: 'Короткие суры',
+      moduleId: module.id,
       nodes: nodes,
       totalPoints: totalPoints,
       avatarUrl: avatarUrl,

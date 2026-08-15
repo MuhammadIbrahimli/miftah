@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/presentation/auth_form_styles.dart';
@@ -53,11 +52,13 @@ class _ParentAccountScreenState extends ConsumerState<ParentAccountScreen> {
       return;
     }
 
-    ref.read(onboardingQuizNotifierProvider.notifier).setParentCredentials(
-      name: _nameController.text,
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+    ref
+        .read(onboardingQuizNotifierProvider.notifier)
+        .setParentCredentials(
+          name: _nameController.text,
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
     ref.read(onboardingQuizNotifierProvider.notifier).nextPage();
   }
 
@@ -76,9 +77,9 @@ class _ParentAccountScreenState extends ConsumerState<ParentAccountScreen> {
     if (!success && mounted) {
       final error = ref.read(onboardingQuizNotifierProvider).authError;
       if (error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error)));
       }
     }
   }
@@ -98,9 +99,9 @@ class _ParentAccountScreenState extends ConsumerState<ParentAccountScreen> {
       onboardingQuizNotifierProvider.select((state) => state.createError),
       (previous, next) {
         if (next != null && mounted && quiz.pageIndex == 4) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(next)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(next)));
         }
       },
     );
@@ -118,7 +119,8 @@ class _ParentAccountScreenState extends ConsumerState<ParentAccountScreen> {
           Text(
             'Сохраните план для $childName',
             textAlign: TextAlign.center,
-            style: GoogleFonts.literata(
+            style: TextStyle(
+              fontFamily: 'Literata',
               fontSize: 26,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
@@ -131,7 +133,8 @@ class _ParentAccountScreenState extends ConsumerState<ParentAccountScreen> {
             'доступен на всех устройствах. Лимит профилей проверим после '
             'входа или регистрации.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 15,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,

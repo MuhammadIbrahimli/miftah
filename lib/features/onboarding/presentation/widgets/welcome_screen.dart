@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/lesson_chrome.dart';
@@ -33,8 +32,10 @@ class WelcomeScreen extends StatelessWidget {
           final imageW = screenH * _imageAspect;
           final maxOffset = (imageW - screenW).clamp(0.0, double.infinity);
           // Лицо слева (~18%), центр экрана остаётся светлым пейзажем под текстом.
-          final offset = (_boyFocusX * imageW - _boyScreenX * screenW)
-              .clamp(0.0, maxOffset);
+          final offset = (_boyFocusX * imageW - _boyScreenX * screenW).clamp(
+            0.0,
+            maxOffset,
+          );
 
           return Stack(
             fit: StackFit.expand,
@@ -50,7 +51,11 @@ class WelcomeScreen extends StatelessWidget {
                       child: Image.asset(
                         'assets/images/onboarding_welcome.png',
                         fit: BoxFit.fill,
-                        errorBuilder: (_, _, _) => const ColoredBox(
+                        cacheWidth:
+                            (MediaQuery.sizeOf(context).width *
+                                    MediaQuery.devicePixelRatioOf(context))
+                                .ceil(),
+                        errorBuilder: (_, _, _) => ColoredBox(
                           color: AppColors.primaryLight,
                           child: Center(
                             child: Icon(
@@ -93,7 +98,8 @@ class WelcomeScreen extends StatelessWidget {
                             'Обучение Исламу, которое действительно '
                             'нравится детям',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.literata(
+                            style: TextStyle(
+                              fontFamily: 'Literata',
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
                               color: AppColors.primary,
@@ -105,7 +111,8 @@ class WelcomeScreen extends StatelessWidget {
                             'Короткие уроки, добрые истории и спокойный '
                             'темп — чтобы ребёнок открывал знания с радостью.',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.fredoka(
+                            style: TextStyle(
+                              fontFamily: 'Fredoka',
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
                               color: AppColors.textSecondary,

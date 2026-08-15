@@ -6,11 +6,7 @@ import '../../../../shared/widgets/islamic_decor.dart';
 /// Общая обёртка шагов onboarding-квиза с декоративным фоном.
 class OnboardingQuizScaffold extends StatelessWidget {
   /// Создаёт обёртку шага квиза.
-  const OnboardingQuizScaffold({
-    required this.body,
-    this.bottom,
-    super.key,
-  });
+  const OnboardingQuizScaffold({required this.body, this.bottom, super.key});
 
   /// Основное содержимое шага.
   final Widget body;
@@ -36,7 +32,7 @@ class OnboardingQuizScaffold extends StatelessWidget {
                     child: body,
                   ),
                 ),
-                if (bottom != null) bottom!,
+                ?bottom,
               ],
             ),
           ),

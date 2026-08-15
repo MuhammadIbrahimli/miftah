@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/network/error_message_mapper.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -39,7 +38,7 @@ class ProfileLimitScreen extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.info_outline_rounded,
                   color: AppColors.secondary,
                   size: 20,
@@ -49,7 +48,8 @@ class ProfileLimitScreen extends ConsumerWidget {
                   child: Text(
                     'У вас уже $kMaxChildProfiles профиля. Новый создать '
                     'нельзя — выберите, для кого применить этот план.',
-                    style: GoogleFonts.fredoka(
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primary,
@@ -64,7 +64,8 @@ class ProfileLimitScreen extends ConsumerWidget {
           Text(
             'Кому открыть план?',
             textAlign: TextAlign.center,
-            style: GoogleFonts.literata(
+            style: TextStyle(
+              fontFamily: 'Literata',
               fontSize: 24,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
@@ -78,7 +79,8 @@ class ProfileLimitScreen extends ConsumerWidget {
                 : 'Настройки для «${quiz.childName.trim()}» применим к '
                       'выбранному профилю.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
@@ -91,14 +93,17 @@ class ProfileLimitScreen extends ConsumerWidget {
             error: (error, _) => Text(
               ErrorMessageMapper.map(error),
               textAlign: TextAlign.center,
-              style: GoogleFonts.fredoka(color: AppColors.error),
+              style: TextStyle(fontFamily: 'Fredoka', color: AppColors.error),
             ),
             data: (children) {
               if (children.isEmpty) {
                 return Text(
                   'Профили не найдены',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.fredoka(color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
+                    color: AppColors.textSecondary,
+                  ),
                 );
               }
 

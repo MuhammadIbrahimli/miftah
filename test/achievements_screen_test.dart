@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miftah/features/achievements/domain/models/badge.dart';
 import 'package:miftah/features/achievements/presentation/achievements_screen.dart';
+import 'package:miftah/features/achievements/presentation/badge_icons.dart';
 import 'package:miftah/features/achievements/presentation/providers/badges.dart';
 import 'package:miftah/features/lessons/domain/models/module_summary.dart';
 import 'package:miftah/features/lessons/presentation/providers/modules.dart';
@@ -13,6 +14,21 @@ import 'package:miftah/features/progress/domain/models/progress_lesson.dart';
 import 'package:miftah/features/progress/presentation/providers/progress.dart';
 
 void main() {
+  test('новые печати используют собственные иконки', () {
+    expect(badgeIconData('menu_book'), Icons.menu_book_rounded);
+    expect(badgeIconData('library_books'), Icons.library_books_rounded);
+    expect(badgeIconData('date_range'), Icons.date_range_rounded);
+    expect(badgeIconData('workspace_premium'), Icons.workspace_premium_rounded);
+    expect(badgeIconData('fact_check'), Icons.fact_check_rounded);
+    expect(badgeIconData('stars'), Icons.stars_rounded);
+    expect(badgeIconData('auto_stories'), Icons.auto_stories_rounded);
+    expect(badgeIconData('history_edu'), Icons.history_edu_rounded);
+    expect(
+      badgeIconData('volunteer_activism'),
+      Icons.volunteer_activism_rounded,
+    );
+  });
+
   final sampleModules = [
     const ModuleSummary(
       id: 'alphabet',
@@ -153,34 +169,43 @@ void main() {
     await tester.pump(); // async providers
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Достижения'), findsOneWidget);
-    expect(find.text('1 из 6 получено'), findsOneWidget);
-    expect(find.text('Уровень 3'), findsOneWidget);
-    expect(find.text('Всего очков: 250'), findsOneWidget);
-    expect(find.text('50/100'), findsOneWidget);
-    expect(find.text('До уровня 4'), findsOneWidget);
+    expect(find.text('Полка печатей'), findsOneWidget);
+    expect(find.text('Открыто 1 из 6'), findsOneWidget);
+    expect(find.text('Глава 3'), findsOneWidget);
+    expect(find.text('В книге: 250'), findsOneWidget);
+    expect(find.textContaining('50/100'), findsOneWidget);
+    expect(find.textContaining('до следующей главы'), findsOneWidget);
     expect(find.text('5'), findsWidgets);
     expect(find.text('5 дней подряд'), findsOneWidget);
     expect(find.text('Цепочка дней'), findsOneWidget);
-    expect(find.byIcon(Icons.local_fire_department_rounded), findsWidgets);
-    expect(find.text('Общий прогресс'), findsOneWidget);
+    expect(find.byIcon(Icons.auto_stories_rounded), findsWidgets);
     expect(find.text('25%'), findsOneWidget);
-    expect(find.text('2 уроков завершено'), findsOneWidget);
-    expect(find.text('5 звёзд заработано'), findsOneWidget);
+    expect(find.textContaining('2 уроков'), findsOneWidget);
+    expect(find.textContaining('5 отметок'), findsOneWidget);
+    expect(find.text('Ты открыл 1 печать'), findsOneWidget);
 
     await tester.dragUntilVisible(
-      find.text('Бейджи'),
-      find.byType(ListView),
+      find.text('Печати книги'),
+      find.byType(CustomScrollView),
       const Offset(0, -120),
     );
     await tester.pump();
 
-    expect(find.text('Бейджи'), findsOneWidget);
+    expect(find.text('Печати книги'), findsOneWidget);
     expect(find.text('Первый шаг'), findsOneWidget);
     expect(find.text('01.01.2026'), findsOneWidget);
     expect(find.text('Знаток алфавита'), findsOneWidget);
-    expect(find.text('Ещё не получено'), findsNWidgets(5));
-    expect(find.byIcon(Icons.lock_rounded), findsNWidgets(5));
+    expect(find.text('Ещё не получено'), findsWidgets);
+    expect(find.byIcon(Icons.lock_rounded), findsWidgets);
+
+    // SliverGrid создаёт дальние карточки лениво — проверяем последнюю после
+    // прокрутки вместо требования держать всю сетку в памяти.
+    await tester.scrollUntilVisible(
+      find.text('Пять уроков позади'),
+      280,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Пять уроков позади'), findsOneWidget);
   });
 
   testWidgets('AchievementsScreen показывает пустое состояние бейджей', (
@@ -209,17 +234,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     await tester.dragUntilVisible(
-      find.text('Первая награда уже близко — пройдите урок!'),
+      find.text('Первая печать уже близко — открой страницу урока!'),
       find.byType(ListView),
       const Offset(0, -120),
     );
     await tester.pump();
 
     expect(
-      find.text('Первая награда уже близко — пройдите урок!'),
+      find.text('Первая печать уже близко — открой страницу урока!'),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.emoji_events_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.workspace_premium_rounded), findsWidgets);
   });
 }
 

@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart' hide Badge;
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/feedback/ui_feedback.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -11,7 +10,7 @@ import '../../../theme/kids_ui.dart';
 import '../domain/models/badge.dart';
 import 'badge_icons.dart';
 
-/// Показывает модалку «Новое достижение!» с конфетти и success-звуком.
+/// Показывает модалку «Новая печать!» с confetti и success-звуком.
 Future<void> showNewlyAwardedBadges({
   required BuildContext context,
   required List<Badge> badges,
@@ -58,8 +57,8 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog>
       duration: const Duration(milliseconds: 520),
     );
     _scale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.55, end: 1.12), weight: 60),
-      TweenSequenceItem(tween: Tween(begin: 1.12, end: 1), weight: 40),
+      TweenSequenceItem(tween: Tween(begin: 0.55, end: 1.08), weight: 60),
+      TweenSequenceItem(tween: Tween(begin: 1.08, end: 1), weight: 40),
     ]).animate(CurvedAnimation(parent: _pop, curve: Curves.easeOut));
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -91,8 +90,9 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Новое достижение!',
-                  style: GoogleFonts.literata(
+                  'Новая печать!',
+                  style: TextStyle(
+                    fontFamily: 'Literata',
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -128,7 +128,8 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog>
                 const SizedBox(height: AppSpacing.m),
                 Text(
                   widget.badge.title,
-                  style: GoogleFonts.fredoka(
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
@@ -138,7 +139,8 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog>
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   widget.badge.description,
-                  style: GoogleFonts.fredoka(
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
@@ -148,7 +150,7 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog>
                 ),
                 const SizedBox(height: AppSpacing.l),
                 KidsButton(
-                  label: 'Круто!',
+                  label: 'Машаллах!',
                   onPressed: widget.onDone,
                   height: 52,
                   fontSize: 16,
@@ -168,7 +170,7 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog>
             maxBlastForce: 25,
             minBlastForce: 8,
             gravity: 0.2,
-            colors: const [
+            colors: [
               AppColors.secondary,
               AppColors.success,
               AppColors.primary,

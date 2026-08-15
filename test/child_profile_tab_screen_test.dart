@@ -40,8 +40,9 @@ void main() {
     expect(find.text('Профиль'), findsOneWidget);
     expect(find.text('Ахмад'), findsOneWidget);
     expect(find.text('7 лет'), findsOneWidget);
+    expect(find.text('Мой стиль'), findsOneWidget);
     expect(find.text('Сменить профиль'), findsOneWidget);
-    expect(find.text('Родительский кабинет'), findsOneWidget);
+    expect(find.text('Для мамы и папы'), findsOneWidget);
   });
 }
 

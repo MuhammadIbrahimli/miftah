@@ -11,7 +11,7 @@ InputDecoration authFieldDecoration({
 }) {
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(18),
-    borderSide: const BorderSide(color: AppColors.border, width: 1.5),
+    borderSide: BorderSide(color: AppColors.border, width: 1.5),
   );
 
   return InputDecoration(
@@ -25,7 +25,7 @@ InputDecoration authFieldDecoration({
     enabledBorder: border,
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(18),
-      borderSide: const BorderSide(color: AppColors.primary, width: 2.5),
+      borderSide: BorderSide(color: AppColors.primary, width: 2.5),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(18),

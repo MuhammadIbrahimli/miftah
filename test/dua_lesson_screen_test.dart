@@ -64,7 +64,7 @@ void main() {
     ];
   }
 
-  testWidgets('DuaLessonScreen показывает дуа и кнопку Завершить урок', (
+  testWidgets('DuaLessonScreen показывает дуа и кнопку Страница прочитана', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -78,17 +78,25 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Дуа'), findsOneWidget);
-    expect(find.text('Молитвы для запоминания'), findsOneWidget);
+    expect(find.text('Дуа перед едой'), findsOneWidget);
+    expect(find.text('2 дуа'), findsOneWidget);
     expect(find.text('Перед едой'), findsOneWidget);
-    expect(find.text('После еды'), findsOneWidget);
     expect(find.text('بِسْمِ اللَّهِ'), findsOneWidget);
     expect(find.text('Bismillah'), findsOneWidget);
     expect(find.text('С именем Аллаха'), findsOneWidget);
-    expect(find.text('Завершить урок'), findsOneWidget);
-    expect(find.text('Прослушать все дуа'), findsOneWidget);
-    // Кнопка play-all + по одной на каждую дуа.
-    expect(find.byIcon(Icons.volume_up_rounded), findsNWidgets(3));
+    expect(find.text('Страница прочитана'), findsOneWidget);
+
+    await tester.dragUntilVisible(
+      find.text('После еды'),
+      find.byType(Scrollable),
+      const Offset(0, -120),
+    );
+    await tester.pump();
+    expect(find.text('После еды'), findsOneWidget);
+
+    // Play-all в шапке + volume на каждой дуа.
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up_rounded), findsNWidgets(2));
   });
 
   testWidgets('DuaLessonScreen сохраняет прогресс и показывает результат', (
@@ -106,18 +114,18 @@ void main() {
     );
 
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Завершить урок'));
+    await tester.tap(find.text('Страница прочитана'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(fakeProgress.calls, 1);
     expect(fakeProgress.lastChildId, 'child-1');
     expect(fakeProgress.lastLessonId, 'before-eat');
     expect(fakeProgress.lastStars, 3);
-    expect(find.text('Урок пройден!'), findsOneWidget);
-    expect(find.text('Ты заработал 3 звезды'), findsOneWidget);
-    expect(find.text('Вернуться к урокам'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
+    expect(find.text('Страница открыта!'), findsOneWidget);
+    expect(find.text('На странице засияли 3 звезды'), findsOneWidget);
+    expect(find.text('К главам'), findsOneWidget);
   });
 
   testWidgets('DuaLessonScreen показывает пустое состояние без дуа', (

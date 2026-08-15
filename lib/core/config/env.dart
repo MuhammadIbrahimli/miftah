@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Конфигурация окружения приложения (dev / prod).
 abstract final class Env {
   /// Базовый URL API для разработки (локальный Laravel по LAN).
@@ -8,13 +10,22 @@ abstract final class Env {
   /// Базовый URL API для production.
   static const String apiBaseUrlProd = 'https://api.miftah.app/api/v1';
 
+  /// Опциональный URL из `--dart-define=MIFTAH_API_BASE_URL=...`.
+  static const String apiBaseUrlOverride = String.fromEnvironment(
+    'MIFTAH_API_BASE_URL',
+  );
+
   /// Активный базовый URL.
   ///
-  /// Временно всегда [apiBaseUrlDev], чтобы release APK ходил на локальный
-  /// Laravel по LAN. Перед релизом в стор вернуть:
-  /// `import 'package:flutter/foundation.dart';`
-  /// и `kDebugMode ? apiBaseUrlDev : apiBaseUrlProd`.
-  static String get apiBaseUrl => apiBaseUrlDev;
+  /// Debug/profile по умолчанию используют LAN, release — production.
+  /// Любой режим можно явно переопределить через `MIFTAH_API_BASE_URL`.
+  static String get apiBaseUrl {
+    final override = apiBaseUrlOverride.trim();
+    if (override.isNotEmpty) {
+      return override;
+    }
+    return kReleaseMode ? apiBaseUrlProd : apiBaseUrlDev;
+  }
 
   /// Базовый URL медиафайлов, выводится из [apiBaseUrl].
   ///

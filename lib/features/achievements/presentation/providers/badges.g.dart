@@ -6,7 +6,7 @@ part of 'badges.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$badgesHash() => r'8b347261c2bcb28ac209afbbbeaba39ab326e7c0';
+String _$badgesHash() => r'3439dd0f331d8a09652d8b282cadbf288fc249ea';
 
 /// Copied from Dart SDK
 class _SystemHash {

@@ -42,14 +42,14 @@ class OnboardingHeroImage extends StatelessWidget {
           child: Image.asset(
             assetPath,
             fit: BoxFit.cover,
+            cacheWidth:
+                (MediaQuery.sizeOf(context).width *
+                        MediaQuery.devicePixelRatioOf(context))
+                    .ceil(),
             errorBuilder: (_, _, _) => ColoredBox(
               color: AppColors.primaryLight,
               child: Center(
-                child: Icon(
-                  fallbackIcon,
-                  size: 56,
-                  color: AppColors.primary,
-                ),
+                child: Icon(fallbackIcon, size: 56, color: AppColors.primary),
               ),
             ),
           ),

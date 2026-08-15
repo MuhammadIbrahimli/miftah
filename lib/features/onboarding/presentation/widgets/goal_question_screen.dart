@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/module_icons.dart';
@@ -94,7 +93,8 @@ class _GoalQuestionScreenState extends State<GoalQuestionScreen> {
           Text(
             'Что хотите изучить в первую очередь?',
             textAlign: TextAlign.center,
-            style: GoogleFonts.literata(
+            style: TextStyle(
+              fontFamily: 'Literata',
               fontSize: 26,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
@@ -176,7 +176,8 @@ class _GoalCard extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.literata(
+                style: TextStyle(
+                  fontFamily: 'Literata',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary,

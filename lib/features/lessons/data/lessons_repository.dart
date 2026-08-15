@@ -29,6 +29,8 @@ class LessonsRepository {
   /// Локальная БД кэша (null — только сеть, удобно для тестов).
   final AppDatabase? database;
 
+  Future<List<Module>>? _inFlightLessons;
+
   /// Возвращает модули с уроками (кэш → сеть).
   ///
   /// Если кэш есть — сразу эмитит его, затем свежие данные с сервера.
@@ -39,8 +41,7 @@ class LessonsRepository {
     }
 
     try {
-      final fresh = await _fetchLessonsFromApi();
-      await database?.cacheModules(fresh);
+      final fresh = await _loadFreshLessons();
       yield fresh;
     } catch (_) {
       if (cached == null) rethrow;
@@ -61,9 +62,7 @@ class LessonsRepository {
       return cached;
     }
 
-    final fresh = await _fetchLessonsFromApi();
-    await database?.cacheModules(fresh);
-    return fresh;
+    return _loadFreshLessons();
   }
 
   /// Возвращает модули с агрегированным прогрессом для [childId].
@@ -130,8 +129,7 @@ class LessonsRepository {
     void Function(List<Module> fresh)? onRevalidated,
   ) async {
     try {
-      final fresh = await _fetchLessonsFromApi();
-      await database?.cacheModules(fresh);
+      final fresh = await _loadFreshLessons();
       onRevalidated?.call(fresh);
     } on DioException {
       // Оставляем кэш при сетевой ошибке.
@@ -159,6 +157,29 @@ class LessonsRepository {
     final response = await apiClient.get<Map<String, dynamic>>('/lessons');
     final parsed = ModulesResponse.fromJson(_asJsonMap(response.data));
     return parsed.data;
+  }
+
+  /// Объединяет параллельные обновления каталога в один HTTP-запрос и одну
+  /// запись Drift. Это важно, когда modules и lessons providers стартуют рядом.
+  Future<List<Module>> _loadFreshLessons() {
+    final current = _inFlightLessons;
+    if (current != null) {
+      return current;
+    }
+
+    late final Future<List<Module>> request;
+    request =
+        (() async {
+          final fresh = await _fetchLessonsFromApi();
+          await database?.cacheModules(fresh);
+          return fresh;
+        })().whenComplete(() {
+          if (identical(_inFlightLessons, request)) {
+            _inFlightLessons = null;
+          }
+        });
+    _inFlightLessons = request;
+    return request;
   }
 
   Future<Lesson> _fetchLessonFromApi(String lessonId) async {

@@ -6,13 +6,25 @@ import '../network/providers.dart';
 /// Ключ настройки UI-звуков в secure storage.
 const kSoundEnabledStorageKey = 'ui_sound_enabled';
 
-/// Хранилище настройки «Звук вкл/выкл».
+/// Ключ громкости UI- и урок-звуков в secure storage.
+const kSoundVolumeStorageKey = 'ui_sound_volume';
+
+/// Громкость по умолчанию (0.0–1.0).
+const kDefaultSoundVolume = 1.0;
+
+/// Хранилище настройки «Звук вкл/выкл» и громкости.
 abstract interface class SoundPreferences {
   /// Возвращает `true`, если UI-звуки включены (по умолчанию — да).
   Future<bool> isEnabled();
 
   /// Сохраняет состояние UI-звуков.
   Future<void> setEnabled(bool enabled);
+
+  /// Возвращает громкость 0.0–1.0 (по умолчанию [kDefaultSoundVolume]).
+  Future<double> volume();
+
+  /// Сохраняет громкость 0.0–1.0.
+  Future<void> setVolume(double volume);
 }
 
 /// Реализация [SoundPreferences] поверх [FlutterSecureStorage].
@@ -36,6 +48,28 @@ class SecureSoundPreferences implements SoundPreferences {
     return _storage.write(
       key: kSoundEnabledStorageKey,
       value: enabled ? 'true' : 'false',
+    );
+  }
+
+  @override
+  Future<double> volume() async {
+    final value = await _storage.read(key: kSoundVolumeStorageKey);
+    if (value == null) {
+      return kDefaultSoundVolume;
+    }
+    final parsed = double.tryParse(value);
+    if (parsed == null) {
+      return kDefaultSoundVolume;
+    }
+    return parsed.clamp(0.0, 1.0);
+  }
+
+  @override
+  Future<void> setVolume(double volume) {
+    final clamped = volume.clamp(0.0, 1.0);
+    return _storage.write(
+      key: kSoundVolumeStorageKey,
+      value: clamped.toStringAsFixed(2),
     );
   }
 }
@@ -74,5 +108,40 @@ class SoundEnabledNotifier extends Notifier<bool> {
 }
 
 /// Провайдер настройки UI-звуков.
-final soundEnabledProvider =
-    NotifierProvider<SoundEnabledNotifier, bool>(SoundEnabledNotifier.new);
+final soundEnabledProvider = NotifierProvider<SoundEnabledNotifier, bool>(
+  SoundEnabledNotifier.new,
+);
+
+/// Текущая громкость UI- и урок-звуков (0.0–1.0).
+class SoundVolumeNotifier extends Notifier<double> {
+  @override
+  double build() {
+    Future<void>.microtask(_load);
+    return kDefaultSoundVolume;
+  }
+
+  Future<void> _load() async {
+    try {
+      final volume = await ref.read(soundPreferencesProvider).volume();
+      state = volume;
+    } on Object {
+      // В тестах / без платформенного канала оставляем значение по умолчанию.
+    }
+  }
+
+  /// Устанавливает громкость и сохраняет выбор.
+  Future<void> setVolume(double volume) async {
+    final clamped = volume.clamp(0.0, 1.0);
+    state = clamped;
+    try {
+      await ref.read(soundPreferencesProvider).setVolume(clamped);
+    } on Object {
+      // Игнорируем сбои записи в тестах.
+    }
+  }
+}
+
+/// Провайдер громкости звуков.
+final soundVolumeProvider = NotifierProvider<SoundVolumeNotifier, double>(
+  SoundVolumeNotifier.new,
+);

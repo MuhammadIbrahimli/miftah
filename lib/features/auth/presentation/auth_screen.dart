@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
@@ -80,7 +79,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 12),
                   Text(
                     'Miftah',
-                    style: GoogleFonts.literata(
+                    style: TextStyle(
+                      fontFamily: 'Literata',
                       fontSize: 34,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
@@ -91,7 +91,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     _isPinStep
                         ? 'PIN-код родителя'
                         : 'Исламское обучение для детей',
-                    style: GoogleFonts.fredoka(
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary,
@@ -142,7 +143,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   Text(
                     'Безопасное обучение для детей · بِسْمِ اللَّهِ',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.fredoka(
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
                       fontSize: 12,
                       color: AppColors.textSecondary,
                     ),

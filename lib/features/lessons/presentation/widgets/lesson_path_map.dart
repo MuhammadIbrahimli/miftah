@@ -2,12 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/feedback/ui_feedback.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/module_icons.dart';
+import '../../../../shared/widgets/optimized_network_image.dart';
 import '../../../../theme/kids_ui.dart';
 import '../../domain/models/lesson.dart';
+import '../../domain/models/map_island.dart';
 import 'lesson_path_geometry.dart';
 import 'module_path_painter.dart';
 import 'module_path_palette.dart';
@@ -100,6 +103,7 @@ class LessonPathMap extends StatelessWidget {
     required this.totalPoints,
     required this.theme,
     required this.onStartLesson,
+    this.moduleId,
     this.avatarUrl,
     this.fallbackBackground = ModulePathPalette.fallback,
     this.islandSize = 76,
@@ -113,6 +117,9 @@ class LessonPathMap extends StatelessWidget {
 
   /// Заголовок модуля в шапке.
   final String title;
+
+  /// Id модуля для [Hero] перелёта с карты островов.
+  final String? moduleId;
 
   /// Узлы тропинки.
   final List<LessonPathNode> nodes;
@@ -154,7 +161,8 @@ class LessonPathMap extends StatelessWidget {
               ? Center(
                   child: Text(
                     'В этом модуле пока нет уроков',
-                    style: GoogleFonts.fredoka(
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
                       fontSize: 16,
                       color: AppColors.primary,
                     ),
@@ -210,6 +218,7 @@ class LessonPathMap extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: _PathHeader(
                   title: title,
+                  moduleId: moduleId,
                   totalPoints: totalPoints,
                   completedCount: completedCount,
                   totalLessons: nodes.length,
@@ -249,7 +258,8 @@ class LessonPathMap extends StatelessWidget {
                 Text(
                   node.lesson.title,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.literata(
+                  style: TextStyle(
+                    fontFamily: 'Literata',
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -261,7 +271,8 @@ class LessonPathMap extends StatelessWidget {
                       ? 'Повторить урок'
                       : 'Готов начать урок?',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.fredoka(
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
@@ -441,9 +452,7 @@ class _PathMapScrollState extends State<_PathMapScroll> {
                 width: widget.islandSize + 36,
                 child: RepaintBoundary(
                   child: KeyedSubtree(
-                    key: ValueKey(
-                      'lesson-island-${widget.nodes[i].lesson.id}',
-                    ),
+                    key: ValueKey('lesson-island-${widget.nodes[i].lesson.id}'),
                     child: _LessonIsland(
                       key: i == widget.currentIndex ? _currentKey : null,
                       glyph: widget.nodes[i].glyph,
@@ -475,9 +484,11 @@ class _PathHeader extends StatelessWidget {
     required this.completedCount,
     required this.totalLessons,
     required this.onBack,
+    this.moduleId,
   });
 
   final String title;
+  final String? moduleId;
   final int totalPoints;
   final int completedCount;
   final int totalLessons;
@@ -485,71 +496,110 @@ class _PathHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KidsCard(
-      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
-      child: Row(
-        children: [
-          KidsIconButton(
-            icon: Icons.chevron_left_rounded,
-            onPressed: onBack,
-            size: 40,
-            iconSize: 28,
-            color: AppColors.primaryLight,
-            iconColor: AppColors.primary,
-            borderColor: AppColors.primaryLight,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.literata(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+    // Визуально совпадает с [LessonTopBar]: back 44, Literata 18, star chip.
+    final accent = moduleId != null
+        ? ModuleIcons.accentColorFor(moduleId!)
+        : AppColors.primary;
+    final iconAsset = moduleId != null ? ModuleIcons.assetFor(moduleId!) : null;
+    final fallbackIcon = moduleId != null
+        ? ModuleIcons.fallbackIconFor(moduleId!)
+        : Icons.school_rounded;
+
+    return Row(
+      children: [
+        KidsIconButton(
+          icon: Icons.chevron_left_rounded,
+          onPressed: onBack,
+          size: 44,
+          iconSize: 28,
+        ),
+        const SizedBox(width: 8),
+        if (moduleId != null) ...[
+          Hero(
+            tag: MapIsland.heroTagFor(moduleId!),
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.35),
+                    width: 1.5,
                   ),
                 ),
-                Text(
-                  '$completedCount из $totalLessons уроков',
-                  style: GoogleFonts.fredoka(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                child: iconAsset != null
+                    ? Image.asset(
+                        iconAsset,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            Icon(fallbackIcon, size: 22, color: accent),
+                      )
+                    : Icon(fallbackIcon, size: 22, color: accent),
+              ),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(
-              color: AppColors.starBadge,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.star_rounded,
-                  size: 16,
-                  color: AppColors.secondary.withValues(alpha: 0.95),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '$totalPoints',
-                  style: GoogleFonts.fredoka(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const SizedBox(width: 8),
         ],
-      ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                '$completedCount из $totalLessons уроков',
+                style: kidsUiTextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: AppColors.starBadge,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.star_rounded,
+                size: 16,
+                color: AppColors.secondary.withValues(alpha: 0.95),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '$totalPoints',
+                style: kidsUiTextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -629,15 +679,9 @@ class _LessonIslandState extends State<_LessonIsland> {
               clipBehavior: Clip.none,
               alignment: Alignment.topCenter,
               children: [
-                Positioned(
-                  top: isCurrent ? 40 : 0,
-                  child: body,
-                ),
+                Positioned(top: isCurrent ? 40 : 0, child: body),
                 if (isCurrent) ...[
-                  const Positioned(
-                    top: 0,
-                    child: _HerePointer(),
-                  ),
+                  const Positioned(top: 0, child: _HerePointer()),
                   Positioned(
                     top: 26,
                     child: _CurrentAvatarBadge(avatarUrl: widget.avatarUrl),
@@ -652,7 +696,8 @@ class _LessonIslandState extends State<_LessonIsland> {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: AppColors.primary,
@@ -686,7 +731,8 @@ class _LessonIslandState extends State<_LessonIsland> {
         textAlign: TextAlign.center,
         style: widget.glyph.length <= 2
             ? arabicLargeTextStyle(fontSize: 30, color: Colors.white)
-            : GoogleFonts.fredoka(
+            : TextStyle(
+                fontFamily: 'Fredoka',
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
@@ -763,8 +809,11 @@ class _LessonIslandState extends State<_LessonIsland> {
                     border: Border.all(color: Colors.white, width: 3.5),
                     boxShadow: [
                       BoxShadow(
-                        color: Color.lerp(_faceColor, Colors.black, 0.25)!
-                            .withValues(alpha: 0.45),
+                        color: Color.lerp(
+                          _faceColor,
+                          Colors.black,
+                          0.25,
+                        )!.withValues(alpha: 0.45),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -807,9 +856,10 @@ class _HerePointerState extends State<_HerePointer>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     )..repeat(reverse: true);
-    _dy = Tween<double>(begin: 0, end: 4).animate(
-      CurvedAnimation(parent: _bob, curve: Curves.easeInOut),
-    );
+    _dy = Tween<double>(
+      begin: 0,
+      end: 4,
+    ).animate(CurvedAnimation(parent: _bob, curve: Curves.easeInOut));
   }
 
   @override
@@ -823,10 +873,7 @@ class _HerePointerState extends State<_HerePointer>
     return AnimatedBuilder(
       animation: _dy,
       builder: (context, child) {
-        return Transform.translate(
-          offset: Offset(0, _dy.value),
-          child: child,
-        );
+        return Transform.translate(offset: Offset(0, _dy.value), child: child);
       },
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -847,7 +894,8 @@ class _HerePointerState extends State<_HerePointer>
             ),
             child: Text(
               'ты здесь',
-              style: GoogleFonts.fredoka(
+              style: TextStyle(
+                fontFamily: 'Fredoka',
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
@@ -859,10 +907,7 @@ class _HerePointerState extends State<_HerePointer>
             size: 26,
             color: AppColors.secondary,
             shadows: [
-              Shadow(
-                color: Colors.white.withValues(alpha: 0.9),
-                blurRadius: 2,
-              ),
+              Shadow(color: Colors.white.withValues(alpha: 0.9), blurRadius: 2),
             ],
           ),
         ],
@@ -961,17 +1006,21 @@ class _CurrentAvatarBadge extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: avatarUrl != null
-          ? Image.network(
-              avatarUrl!,
+          ? OptimizedNetworkImage(
+              url: avatarUrl!,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Image.asset(
+              cacheLogicalWidth: 38,
+              errorBuilder: (_, _) => Image.asset(
                 'assets/images/mascot/mascot_happy.png',
                 fit: BoxFit.cover,
+                cacheWidth: (38 * MediaQuery.devicePixelRatioOf(context))
+                    .ceil(),
               ),
             )
           : Image.asset(
               'assets/images/mascot/mascot_happy.png',
               fit: BoxFit.cover,
+              cacheWidth: (38 * MediaQuery.devicePixelRatioOf(context)).ceil(),
             ),
     );
   }
@@ -998,9 +1047,10 @@ class _PulsingIslandState extends State<_PulsingIsland>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..repeat(reverse: true);
-    _scale = Tween<double>(begin: 1, end: 1.07).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _scale = Tween<double>(
+      begin: 1,
+      end: 1.07,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override

@@ -9,7 +9,7 @@ class GeometricOrnament extends StatefulWidget {
   /// Создаёт программно отрисованный орнамент.
   const GeometricOrnament({
     this.size = 48,
-    this.strokeColor = AppColors.primary,
+    this.strokeColor,
     this.backgroundOpacity = 0.2,
     this.animated = false,
     super.key,
@@ -19,8 +19,8 @@ class GeometricOrnament extends StatefulWidget {
   /// Размер квадратной области орнамента в логических пикселях.
   final double size;
 
-  /// Базовый цвет тонких линий.
-  final Color strokeColor;
+  /// Базовый цвет тонких линий; по умолчанию [AppColors.primary].
+  final Color? strokeColor;
 
   /// Прозрачность линий орнамента.
   final double backgroundOpacity;
@@ -75,7 +75,7 @@ class _GeometricOrnamentState extends State<GeometricOrnament>
       child: CustomPaint(
         size: Size.square(widget.size),
         painter: GeometricOrnamentPainter(
-          strokeColor: widget.strokeColor,
+          strokeColor: widget.strokeColor ?? AppColors.primary,
           backgroundOpacity: widget.backgroundOpacity,
         ),
       ),
@@ -95,7 +95,7 @@ class _GeometricOrnamentState extends State<GeometricOrnament>
 class GeometricOrnamentPainter extends CustomPainter {
   /// Создаёт painter геометрического орнамента.
   const GeometricOrnamentPainter({
-    this.strokeColor = AppColors.primary,
+    this.strokeColor = const Color(0xFF2F4F3E),
     this.backgroundOpacity = 0.2,
   }) : assert(backgroundOpacity >= 0 && backgroundOpacity <= 1);
 

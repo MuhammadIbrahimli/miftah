@@ -7,7 +7,7 @@ part of 'children_repository.dart';
 // **************************************************************************
 
 String _$childrenRepositoryHash() =>
-    r'c7cc5042537f5e481a9fb8c87a20c7b8ef12414d';
+    r'd5ba681a6cfdf0d8657c9fd016e6c3be5e0f2e62';
 
 /// Провайдер [ChildrenRepository].
 ///

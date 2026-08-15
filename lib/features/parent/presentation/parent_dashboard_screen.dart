@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '../../../core/feedback/sound_preferences.dart';
 import '../../../core/network/error_message_mapper.dart';
-import '../../../core/theme/app_radius.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../theme/kids_ui.dart';
+import '../../../shared/widgets/sound_settings_controls.dart';
 import '../../../theme/parent_ui.dart';
 import '../../auth/presentation/providers/auth_state.dart';
+import '../../parent/data/parent_pin_repository.dart';
+import '../../profiles/domain/avatar_url.dart';
+import '../../profiles/domain/style/avatar_frames.dart';
+import '../../profiles/presentation/providers/active_child_session.dart';
+import '../../profiles/presentation/widgets/avatar_with_frame.dart';
+import '../data/reminder_scheduler.dart';
+import '../domain/models/parent_dashboard.dart';
+import '../domain/time_limit.dart';
+import 'providers/parent_dashboard.dart' hide ParentDashboard, ParentSettings;
+import 'providers/parent_services.dart';
 
-/// Защищённый родительский кабинет (настройки + подписка + выход).
+/// Защищённый родительский кабинет.
 class ParentDashboardScreen extends ConsumerStatefulWidget {
   /// Создаёт экран родительского кабинета.
   const ParentDashboardScreen({super.key});
@@ -25,13 +31,175 @@ class ParentDashboardScreen extends ConsumerStatefulWidget {
 class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
   bool _isLoggingOut = false;
 
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(reminderSyncProvider);
+    final dashboardAsync = ref.watch(parentDashboardProvider);
+
+    return Scaffold(
+      backgroundColor: ParentColors.background,
+      body: Column(
+        children: [
+          const ParentTopBar(
+            title: 'Кабинет родителя',
+            subtitle: 'Настройки, прогресс и безопасность',
+          ),
+          Expanded(
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: parentScrollPadding(context),
+                  sliver: SliverList.list(
+                    children: [
+                      Text(
+                        'Здесь спокойные настройки для взрослых. '
+                        'Игровой интерфейс остаётся в профиле ребёнка.',
+                        style: parentTextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: ParentColors.muted,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      dashboardAsync.when(
+                        loading: () => const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 32),
+                          child: Center(
+                            child: SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                              ),
+                            ),
+                          ),
+                        ),
+                        error: (error, _) => ParentCard(
+                          child: ParentErrorView(
+                            message: ErrorMessageMapper.map(error),
+                            onRetry: () => ref
+                                .read(parentDashboardProvider.notifier)
+                                .refresh(),
+                          ),
+                        ),
+                        data: _FamilySection.new,
+                      ),
+                      const SizedBox(height: 14),
+                      ParentSectionCard(
+                        title: 'Управление',
+                        children: [
+                          ParentSettingRow(
+                            icon: Icons.manage_accounts_rounded,
+                            label: 'Управление профилями',
+                            onTap: () => context.push('/profiles'),
+                          ),
+                          const ParentSettingDivider(),
+                          ParentSettingRow(
+                            icon: Icons.schedule_rounded,
+                            label: 'Контроль времени',
+                            value: _timeLimitSummary(dashboardAsync),
+                            onTap: () => context.push('/parent/time'),
+                          ),
+                          const ParentSettingDivider(),
+                          ParentSettingRow(
+                            icon: Icons.notifications_rounded,
+                            label: 'Уведомления',
+                            value: _reminderSummary(dashboardAsync),
+                            onTap: () => context.push('/parent/notifications'),
+                          ),
+                          const ParentSettingDivider(),
+                          const SoundSettingsControls(
+                            variant: SoundSettingsVariant.parent,
+                          ),
+                          const ParentSettingDivider(),
+                          ParentSettingRow(
+                            icon: Icons.shield_rounded,
+                            label: 'Безопасность и PIN',
+                            value: 'Задан',
+                            onTap: () => context.push('/parent/security'),
+                          ),
+                          const ParentSettingDivider(),
+                          ParentSettingRow(
+                            icon: Icons.info_outline_rounded,
+                            label: 'О приложении',
+                            onTap: () => context.push('/parent/about'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      ParentSectionCard(
+                        children: [
+                          ParentSettingRow(
+                            icon: Icons.logout_rounded,
+                            label: 'Выйти из аккаунта',
+                            color: AppColors.error,
+                            isLoading: _isLoggingOut,
+                            onTap: _isLoggingOut ? null : _confirmLogout,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _timeLimitSummary(AsyncValue<ParentDashboard> dashboard) {
+    final data = dashboard.valueOrNull;
+    if (data == null || data.children.isEmpty) {
+      return 'Настроить';
+    }
+    final limited = data.children
+        .where((child) => child.dailyLimitMinutes != null)
+        .length;
+    if (limited == 0) {
+      return 'Без лимита';
+    }
+    return '$limited из ${data.children.length}';
+  }
+
+  String _reminderSummary(AsyncValue<ParentDashboard> dashboard) {
+    final settings = dashboard.valueOrNull?.settings;
+    if (settings == null) {
+      return '';
+    }
+    if (!settings.remindersEnabled || settings.reminderTime == null) {
+      return 'Выкл.';
+    }
+    return settings.reminderTime!;
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await showParentConfirmDialog(
+      context,
+      title: 'Выйти из аккаунта?',
+      message:
+          'Прогресс детей сохранится в облаке. На этом устройстве нужно будет войти снова.',
+      confirmLabel: 'Выйти',
+      confirmVariant: ParentButtonVariant.danger,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    await _logout();
+  }
+
   Future<void> _logout() async {
     if (_isLoggingOut) {
       return;
     }
-
     setState(() => _isLoggingOut = true);
     try {
+      await ref.read(reminderSchedulerProvider).cancel();
+      await ref.read(parentPinRepositoryProvider).clearPin();
+      ref.read(activeChildIdProvider.notifier).clear();
       await ref.read(authStateProvider.notifier).logout();
     } catch (error) {
       if (!mounted) {
@@ -46,444 +214,173 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
       }
     }
   }
-
-  void _showStub(String title) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$title — скоро появится')));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final soundEnabled = ref.watch(soundEnabledProvider);
-
-    return Scaffold(
-      backgroundColor: ParentColors.background,
-      body: Column(
-        children: [
-          ParentTopBar(
-            title: 'Кабинет родителя',
-            subtitle: 'Настройки, подписка и безопасность',
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: ParentColors.accent.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: ParentColors.accent.withValues(alpha: 0.15),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.verified_user_rounded,
-                    size: 16,
-                    color: ParentColors.accent.withValues(alpha: 0.9),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'PIN',
-                    style: parentTextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: ParentColors.accent,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-              children: [
-                Text(
-                  'Здесь спокойные настройки для взрослых. '
-                  'Игровой интерфейс остаётся в профиле ребёнка.',
-                  style: parentTextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: ParentColors.muted,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _SettingsCard(
-                  sectionTitle: 'Управление',
-                  children: [
-                    _SettingRow(
-                      icon: Icons.manage_accounts_rounded,
-                      label: 'Управление профилями',
-                      onTap: () => context.push('/profiles'),
-                    ),
-                    const _SettingDivider(),
-                    _SettingRow(
-                      icon: Icons.schedule_rounded,
-                      label: 'Контроль времени',
-                      value: '30 мин/день',
-                      onTap: () => _showStub('Контроль времени'),
-                    ),
-                    const _SettingDivider(),
-                    _SettingRow(
-                      icon: Icons.notifications_rounded,
-                      label: 'Уведомления',
-                      value: 'Включены',
-                      onTap: () => _showStub('Уведомления'),
-                    ),
-                    const _SettingDivider(),
-                    _SettingSwitchRow(
-                      icon: Icons.volume_up_rounded,
-                      label: 'Звук в приложении',
-                      value: soundEnabled,
-                      onChanged: (enabled) {
-                        ref
-                            .read(soundEnabledProvider.notifier)
-                            .setEnabled(enabled);
-                      },
-                    ),
-                    const _SettingDivider(),
-                    _SettingRow(
-                      icon: Icons.language_rounded,
-                      label: 'Язык приложения',
-                      value: 'Русский',
-                      onTap: () => _showStub('Язык'),
-                    ),
-                    const _SettingDivider(),
-                    _SettingRow(
-                      icon: Icons.shield_rounded,
-                      label: 'Безопасный режим',
-                      value: 'Вкл.',
-                      onTap: () => _showStub('Безопасный режим'),
-                    ),
-                    const _SettingDivider(),
-                    _SettingRow(
-                      icon: Icons.info_outline_rounded,
-                      label: 'О приложении',
-                      onTap: () => _showStub('О приложении'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                // Подписка — заметный 3D-CTA (единственный «игровой» акцент).
-                ParentCard(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Подписка',
-                        style: GoogleFonts.literata(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: ParentColors.accent,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFFF8F0DC),
-                              Color(0xFFF4E8C1),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AppColors.secondary.withValues(alpha: 0.35),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: ParentColors.surface,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 2,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: AppColors.secondary.withValues(
-                                          alpha: 0.22,
-                                        ),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Icon(
-                                    Icons.workspace_premium_rounded,
-                                    color: AppColors.secondary,
-                                    size: 22,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Оформить подписку',
-                                        style: GoogleFonts.literata(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w700,
-                                          color: ParentColors.accent,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Полный доступ ко всем урокам',
-                                        style: parentTextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: ParentColors.muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Оплата через App Store / Google Play. '
-                              'Управление подпиской — в настройках магазина.',
-                              style: parentTextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: ParentColors.muted,
-                                height: 1.45,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            KidsButton(
-                              label: 'Оформить',
-                              icon: Icons.arrow_forward_rounded,
-                              color: AppColors.secondary,
-                              foregroundColor: AppColors.primary,
-                              onPressed: () => _showStub('Подписка'),
-                              height: 52,
-                              fontSize: 16,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _SettingsCard(
-                  children: [
-                    _SettingRow(
-                      icon: Icons.logout_rounded,
-                      label: 'Выйти из аккаунта',
-                      color: AppColors.error,
-                      isLoading: _isLoggingOut,
-                      onTap: _isLoggingOut ? null : _logout,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.children, this.sectionTitle});
+class _FamilySection extends StatelessWidget {
+  const _FamilySection(this.dashboard);
 
-  final String? sectionTitle;
-  final List<Widget> children;
+  final ParentDashboard dashboard;
 
   @override
   Widget build(BuildContext context) {
-    return ParentCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (sectionTitle != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-              child: Text(
-                sectionTitle!,
-                style: GoogleFonts.literata(
+    return Column(
+      children: [
+        ParentCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dashboard.parent.name,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: ParentColors.accent,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                dashboard.parent.email,
+                style: parentTextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: ParentColors.muted,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                dashboard.children.isEmpty
+                    ? 'Пока нет детских профилей'
+                    : dashboard.children.length == 1
+                    ? '1 ребёнок в семье'
+                    : '${dashboard.children.length} ребёнка в семье',
+                style: parentTextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: ParentColors.accent,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        ParentCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Прогресс',
+                style: TextStyle(
+                  fontFamily: 'Literata',
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: ParentColors.accent,
                 ),
               ),
-            ),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-class _SettingRow extends StatelessWidget {
-  const _SettingRow({
-    required this.icon,
-    required this.label,
-    this.value,
-    this.color,
-    this.onTap,
-    this.isLoading = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final Color? color;
-  final VoidCallback? onTap;
-  final bool isLoading;
-
-  @override
-  Widget build(BuildContext context) {
-    final textColor = color ?? AppColors.textPrimary;
-    final iconColor = color ?? ParentColors.accent;
-    final iconBg = color == null
-        ? AppColors.primaryLight
-        : color!.withValues(alpha: 0.12);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: AppSpacing.s + 3,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(AppRadius.small + 2),
-                ),
-                child: Icon(icon, size: 17, color: iconColor),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: parentTextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
-                  ),
-                ),
-              ),
-              if (isLoading)
-                SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: textColor,
-                  ),
+              if (dashboard.children.isEmpty)
+                const ParentEmptyState(
+                  icon: Icons.menu_book_rounded,
+                  title: 'Ещё нет занятий',
+                  subtitle: 'Добавьте профиль — и здесь появится прогресс.',
                 )
-              else ...[
-                if (value != null)
-                  Text(
-                    value!,
-                    style: parentTextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: ParentColors.muted,
-                    ),
-                  ),
-                if (onTap != null) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                    color: ParentColors.muted.withValues(alpha: 0.85),
-                  ),
-                ],
-              ],
+              else
+                for (final child in dashboard.children)
+                  _ChildProgressTile(child: child),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _SettingSwitchRow extends StatelessWidget {
-  const _SettingSwitchRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
+class _ChildProgressTile extends StatelessWidget {
+  const _ChildProgressTile({required this.child});
 
-  final IconData icon;
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
+  final DashboardChild child;
 
   @override
   Widget build(BuildContext context) {
+    final totalLessons = child.moduleProgress.fold<int>(
+      0,
+      (sum, item) => sum + item.totalLessons,
+    );
+    final completed = child.moduleProgress.fold<int>(
+      0,
+      (sum, item) => sum + item.completedLessons,
+    );
+    final percent = totalLessons == 0
+        ? 0
+        : ((completed / totalLessons) * 100).round();
+
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: AppSpacing.s + 3,
-      ),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(AppRadius.small + 2),
-            ),
-            child: Icon(icon, size: 17, color: ParentColors.accent),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: parentTextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+          Row(
+            children: [
+              AvatarWithFrame(
+                initial: child.child.name.isEmpty
+                    ? '?'
+                    : String.fromCharCode(child.child.name.runes.first),
+                avatarUrl: resolveAvatarUrl(child.child.avatarId),
+                frameId: resolveAvatarFrameId(child.child.avatarFrameId),
+                size: 44,
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      child.child.name,
+                      style: parentTextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Сегодня ${formatUsedDuration(child.todayUsedSeconds)} · ${formatDailyLimit(child.dailyLimitMinutes)}',
+                      style: parentTextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: ParentColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '$percent%',
+                style: parentTextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: ParentColors.accent,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: percent / 100,
+              minHeight: 8,
+              backgroundColor: AppColors.primaryLight,
+              color: ParentColors.accent,
             ),
           ),
-          Text(
-            value ? 'Вкл.' : 'Выкл.',
-            style: parentTextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: ParentColors.muted,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Switch.adaptive(
-            value: value,
-            activeThumbColor: ParentColors.surface,
-            activeTrackColor: ParentColors.accent,
-            onChanged: onChanged,
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final module in child.moduleProgress)
+                _ModuleChip(progress: module),
+            ],
           ),
         ],
       ),
@@ -491,14 +388,27 @@ class _SettingSwitchRow extends StatelessWidget {
   }
 }
 
-class _SettingDivider extends StatelessWidget {
-  const _SettingDivider();
+class _ModuleChip extends StatelessWidget {
+  const _ModuleChip({required this.progress});
+
+  final ModuleProgress progress;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16),
-      child: Divider(height: 1, thickness: 1, color: ParentColors.border),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        '${progress.title} ${progress.progressPercent}%',
+        style: parentTextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: ParentColors.accent,
+        ),
+      ),
     );
   }
 }

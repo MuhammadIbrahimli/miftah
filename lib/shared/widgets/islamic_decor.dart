@@ -12,14 +12,10 @@ abstract final class IslamicDecor {
 /// Арки в верхней части экрана.
 class TopArchDecor extends StatelessWidget {
   /// Создаёт верхний декоративный элемент с арками.
-  const TopArchDecor({
-    this.color = AppColors.primary,
-    this.opacity = 0.13,
-    super.key,
-  });
+  const TopArchDecor({this.color, this.opacity = 0.13, super.key});
 
-  /// Цвет линий арок.
-  final Color color;
+  /// Цвет линий арок; по умолчанию [AppColors.primary].
+  final Color? color;
 
   /// Базовая прозрачность.
   final double opacity;
@@ -33,7 +29,10 @@ class TopArchDecor extends StatelessWidget {
       child: IgnorePointer(
         child: CustomPaint(
           size: const Size(double.infinity, 110),
-          painter: _TopArchPainter(color: color, opacity: opacity),
+          painter: _TopArchPainter(
+            color: color ?? AppColors.primary,
+            opacity: opacity,
+          ),
         ),
       ),
     );
@@ -88,14 +87,10 @@ class _TopArchPainter extends CustomPainter {
 /// Арки в нижней части экрана.
 class BottomArchDecor extends StatelessWidget {
   /// Создаёт нижний декоративный элемент с арками.
-  const BottomArchDecor({
-    this.color = AppColors.primary,
-    this.opacity = 0.1,
-    super.key,
-  });
+  const BottomArchDecor({this.color, this.opacity = 0.1, super.key});
 
-  /// Цвет линий арок.
-  final Color color;
+  /// Цвет линий арок; по умолчанию [AppColors.primary].
+  final Color? color;
 
   /// Базовая прозрачность.
   final double opacity;
@@ -109,7 +104,10 @@ class BottomArchDecor extends StatelessWidget {
       child: IgnorePointer(
         child: CustomPaint(
           size: const Size(double.infinity, 80),
-          painter: _BottomArchPainter(color: color, opacity: opacity),
+          painter: _BottomArchPainter(
+            color: color ?? AppColors.primary,
+            opacity: opacity,
+          ),
         ),
       ),
     );
@@ -164,14 +162,14 @@ class _BottomArchPainter extends CustomPainter {
 class Star8Decor extends StatelessWidget {
   /// Создаёт декоративную звезду.
   const Star8Decor({
-    this.color = AppColors.secondary,
+    this.color,
     this.size = 18,
     this.opacity = 0.35,
     super.key,
   });
 
-  /// Цвет звезды.
-  final Color color;
+  /// Цвет звезды; по умолчанию [AppColors.secondary].
+  final Color? color;
 
   /// Размер в логических пикселях.
   final double size;
@@ -185,7 +183,7 @@ class Star8Decor extends StatelessWidget {
       opacity: opacity,
       child: CustomPaint(
         size: Size(size, size),
-        painter: _Star8Painter(color: color),
+        painter: _Star8Painter(color: color ?? AppColors.secondary),
       ),
     );
   }
@@ -229,14 +227,10 @@ class _Star8Painter extends CustomPainter {
 /// Разделитель из ромбов.
 class DiamondDivider extends StatelessWidget {
   /// Создаёт горизонтальный разделитель из ромбов.
-  const DiamondDivider({
-    this.color = AppColors.primary,
-    this.opacity = 0.15,
-    super.key,
-  });
+  const DiamondDivider({this.color, this.opacity = 0.15, super.key});
 
-  /// Цвет обводки ромбов.
-  final Color color;
+  /// Цвет обводки ромбов; по умолчанию [AppColors.primary].
+  final Color? color;
 
   /// Прозрачность.
   final double opacity;
@@ -248,7 +242,9 @@ class DiamondDivider extends StatelessWidget {
       child: SizedBox(
         height: 14,
         width: double.infinity,
-        child: CustomPaint(painter: _DiamondDividerPainter(color: color)),
+        child: CustomPaint(
+          painter: _DiamondDividerPainter(color: color ?? AppColors.primary),
+        ),
       ),
     );
   }

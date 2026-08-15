@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
+import '../../features/profiles/domain/style/avatar_frames.dart';
+import '../../features/profiles/presentation/widgets/avatar_with_frame.dart';
 import '../../theme/kids_ui.dart';
 
 /// Палитра аватаров Soft Storybook (fallback, если нет картинки).
@@ -11,7 +12,7 @@ const avatarPalette = <Color>[
   Color(0xFF2F4F3E),
   Color(0xFF8B6000),
   Color(0xFF1A4080),
-  Color(0xFF5A2080),
+  Color(0xFF2C6A5A),
   Color(0xFF5A9E78),
 ];
 
@@ -22,6 +23,7 @@ class ChildAvatarCard extends StatelessWidget {
     required this.name,
     this.subtitle,
     this.avatarUrl,
+    this.frameId = AvatarFrameId.plain,
     this.colorIndex,
     this.onTap,
     this.onEdit,
@@ -39,7 +41,10 @@ class ChildAvatarCard extends StatelessWidget {
   /// URL аватара. Если `null`, отображается первая буква имени.
   final String? avatarUrl;
 
-  /// Индекс цвета аватара в [avatarPalette]. Если `null` — из хэша имени.
+  /// Рамка аватара из «Мой стиль».
+  final AvatarFrameId frameId;
+
+  /// Индекс цвета аватара в [avatarPalette] (legacy; рамка важнее для UI).
   final int? colorIndex;
 
   /// Обработчик нажатия.
@@ -54,16 +59,11 @@ class ChildAvatarCard extends StatelessWidget {
   /// Выделена ли карточка.
   final bool isSelected;
 
-  Color get _avatarColor {
-    final index = colorIndex ?? name.hashCode.abs();
-    return avatarPalette[index % avatarPalette.length];
-  }
-
   bool get _hasActions => onEdit != null || onDelete != null;
 
   @override
   Widget build(BuildContext context) {
-    final color = _avatarColor;
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
     return KidsCard(
       onTap: onTap,
@@ -85,16 +85,17 @@ class ChildAvatarCard extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _AvatarCircle(
-                  name: name,
+                AvatarWithFrame(
                   avatarUrl: avatarUrl,
-                  color: color,
+                  initial: initial,
+                  frameId: frameId,
                   size: 64,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   name,
-                  style: GoogleFonts.literata(
+                  style: TextStyle(
+                    fontFamily: 'Literata',
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                     color: AppColors.primary,
@@ -167,7 +168,7 @@ class ChildAvatarCard extends StatelessWidget {
                       ),
                     ),
                 ],
-                icon: const Icon(
+                icon: Icon(
                   Icons.more_horiz_rounded,
                   size: 20,
                   color: AppColors.textSecondary,
@@ -175,71 +176,6 @@ class ChildAvatarCard extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Круглый аватар: картинка или буква имени.
-class _AvatarCircle extends StatelessWidget {
-  const _AvatarCircle({
-    required this.name,
-    required this.color,
-    required this.size,
-    this.avatarUrl,
-  });
-
-  final String name;
-  final String? avatarUrl;
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipOval(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: avatarUrl != null
-            ? Image.network(
-                avatarUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _LetterFallback(
-                  name: name,
-                  color: color,
-                  size: size,
-                ),
-              )
-            : _LetterFallback(name: name, color: color, size: size),
-      ),
-    );
-  }
-}
-
-class _LetterFallback extends StatelessWidget {
-  const _LetterFallback({
-    required this.name,
-    required this.color,
-    required this.size,
-  });
-
-  final String name;
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: color,
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style: GoogleFonts.literata(
-            color: AppColors.surface,
-            fontWeight: FontWeight.w700,
-            fontSize: size * 0.4,
-          ),
-        ),
       ),
     );
   }
@@ -278,11 +214,11 @@ class AddProfileCard extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColors.primaryLight,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.add_rounded,
                     size: 26,
                     color: AppColors.primary,

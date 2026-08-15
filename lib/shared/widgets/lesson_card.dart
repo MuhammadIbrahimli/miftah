@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../theme/kids_ui.dart';
@@ -142,7 +141,8 @@ class LessonCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: GoogleFonts.fredoka(
+                      style: TextStyle(
+                        fontFamily: 'Fredoka',
                         fontSize: 11,
                         color: AppColors.textSecondary,
                       ),

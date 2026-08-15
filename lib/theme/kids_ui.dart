@@ -1,31 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../core/feedback/ui_feedback.dart';
+import '../core/theme/app_radius.dart';
 import '../core/theme/app_theme.dart';
 
 /// Толщина «подошвы» 3D-кнопки.
 const double _kKidsButtonDepth = 5;
 
-/// Радиус скругления [KidsButton].
-const double kKidsButtonRadius = 24;
+/// Радиус скругления [KidsButton] (= [AppRadius.kidsButton]).
+const double kKidsButtonRadius = AppRadius.kidsButton;
 
-/// Радиус скругления [KidsCard].
-const double kKidsCardRadius = 20;
+/// Радиус скругления [KidsCard] (= [AppRadius.kidsCard]).
+const double kKidsCardRadius = AppRadius.kidsCard;
 
 /// Мягкая объёмная тень для [KidsCard].
 const List<BoxShadow> kKidsCardShadows = [
-  BoxShadow(
-    color: Color(0x1A2F4F3E),
-    blurRadius: 18,
-    offset: Offset(0, 10),
-  ),
-  BoxShadow(
-    color: Color(0x122F4F3E),
-    blurRadius: 6,
-    offset: Offset(0, 3),
-  ),
+  BoxShadow(color: Color(0x1A2F4F3E), blurRadius: 18, offset: Offset(0, 10)),
+  BoxShadow(color: Color(0x122F4F3E), blurRadius: 6, offset: Offset(0, 3)),
 ];
 
 /// Визуальный вариант [KidsButton].
@@ -47,18 +39,19 @@ enum KidsButtonVariant {
 TextStyle kidsUiTextStyle({
   double fontSize = 18,
   FontWeight fontWeight = FontWeight.w700,
-  Color color = AppColors.surface,
+  Color? color,
   double? height,
 }) {
-  return GoogleFonts.fredoka(
+  return TextStyle(
+    fontFamily: 'Fredoka',
     fontSize: fontSize,
     fontWeight: fontWeight,
-    color: color,
+    color: color ?? AppColors.surface,
     height: height,
   );
 }
 
-/// 3D-кнопка в стиле Duolingo: подошва, обводка, просадка + haptic/звук.
+/// 3D-кнопка Soft Storybook: подошва, обводка, просадка + haptic/звук.
 class KidsButton extends ConsumerStatefulWidget {
   /// Создаёт игровую 3D-кнопку.
   const KidsButton({
@@ -238,10 +231,7 @@ class _KidsButtonState extends ConsumerState<KidsButton> {
         return SizedBox(
           width: 22,
           height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: palette.fg,
-          ),
+          child: CircularProgressIndicator(strokeWidth: 2.5, color: palette.fg),
         );
       }
 
@@ -352,9 +342,9 @@ class KidsIconButton extends ConsumerStatefulWidget {
     required this.icon,
     this.onPressed,
     this.size = 48,
-    this.color = AppColors.surface,
-    this.iconColor = AppColors.primary,
-    this.borderColor = const Color(0xFFE8E2D6),
+    this.color,
+    this.iconColor,
+    this.borderColor,
     this.iconSize,
     super.key,
   });
@@ -368,14 +358,14 @@ class KidsIconButton extends ConsumerStatefulWidget {
   /// Диаметр лица.
   final double size;
 
-  /// Цвет лица.
-  final Color color;
+  /// Цвет лица; по умолчанию [AppColors.surface].
+  final Color? color;
 
-  /// Цвет иконки.
-  final Color iconColor;
+  /// Цвет иконки; по умолчанию [AppColors.primary].
+  final Color? iconColor;
 
-  /// Цвет обводки.
-  final Color borderColor;
+  /// Цвет обводки; по умолчанию [AppColors.border].
+  final Color? borderColor;
 
   /// Размер иконки; по умолчанию ~42% от [size].
   final double? iconSize;
@@ -391,8 +381,6 @@ class _KidsIconButtonState extends ConsumerState<KidsIconButton> {
 
   static const _depth = 3.0;
 
-  Color get _shadow => Color.lerp(widget.color, Colors.black, 0.22)!;
-
   void _handleTap() {
     if (!_enabled) {
       return;
@@ -403,6 +391,10 @@ class _KidsIconButtonState extends ConsumerState<KidsIconButton> {
 
   @override
   Widget build(BuildContext context) {
+    final face = widget.color ?? AppColors.surface;
+    final iconColor = widget.iconColor ?? AppColors.primary;
+    final borderColor = widget.borderColor ?? AppColors.border;
+    final shadow = Color.lerp(face, Colors.black, 0.22)!;
     final faceTop = _pressed && _enabled ? _depth : 0.0;
     final iconSz = widget.iconSize ?? widget.size * 0.42;
 
@@ -434,7 +426,7 @@ class _KidsIconButtonState extends ConsumerState<KidsIconButton> {
                   height: widget.size,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _shadow,
+                    color: shadow,
                   ),
                 ),
               ),
@@ -449,14 +441,10 @@ class _KidsIconButtonState extends ConsumerState<KidsIconButton> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: widget.color,
-                    border: Border.all(color: widget.borderColor, width: 2),
+                    color: face,
+                    border: Border.all(color: borderColor, width: 2),
                   ),
-                  child: Icon(
-                    widget.icon,
-                    color: widget.iconColor,
-                    size: iconSz,
-                  ),
+                  child: Icon(widget.icon, color: iconColor, size: iconSz),
                 ),
               ),
             ],
@@ -509,14 +497,14 @@ class KidsChip extends ConsumerWidget {
   }
 }
 
-/// Пухлая игровая карточка: белая подложка, мягкая объёмная тень, radius 20.
+/// Пухлая детская карточка: белая подложка, мягкая объёмная тень.
 class KidsCard extends StatelessWidget {
   /// Создаёт контейнер для игровых карточек.
   const KidsCard({
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(16),
-    this.color = AppColors.surface,
+    this.color,
     this.width,
     this.height,
     this.border,
@@ -534,8 +522,8 @@ class KidsCard extends StatelessWidget {
   /// Внутренние отступы.
   final EdgeInsetsGeometry padding;
 
-  /// Цвет фона.
-  final Color color;
+  /// Цвет фона; по умолчанию [AppColors.surface].
+  final Color? color;
 
   /// Фиксированная ширина.
   final double? width;
@@ -555,9 +543,10 @@ class KidsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(kKidsCardRadius);
+    final face = color ?? AppColors.surface;
 
     final body = Material(
-      color: color,
+      color: face,
       borderRadius: radius,
       clipBehavior: clipBehavior == Clip.none ? Clip.antiAlias : clipBehavior,
       child: InkWell(
@@ -593,8 +582,8 @@ class KidsPageDots extends StatelessWidget {
     required this.count,
     required this.currentIndex,
     this.onDotTap,
-    this.activeColor = AppColors.primary,
-    this.inactiveColor = AppColors.primaryLight,
+    this.activeColor,
+    this.inactiveColor,
     this.activeWidth = 16,
     this.dotSize = 7,
     this.spacing = 4,
@@ -610,11 +599,11 @@ class KidsPageDots extends StatelessWidget {
   /// Тап по точке — переход к странице.
   final ValueChanged<int>? onDotTap;
 
-  /// Цвет активной точки.
-  final Color activeColor;
+  /// Цвет активной точки; по умолчанию [AppColors.primary].
+  final Color? activeColor;
 
-  /// Цвет неактивных точек.
-  final Color inactiveColor;
+  /// Цвет неактивных точек; по умолчанию [AppColors.primaryLight].
+  final Color? inactiveColor;
 
   /// Ширина активной «капли».
   final double activeWidth;
@@ -627,6 +616,9 @@ class KidsPageDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final active = activeColor ?? AppColors.primary;
+    final inactive = inactiveColor ?? AppColors.primaryLight;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -643,7 +635,7 @@ class KidsPageDots extends StatelessWidget {
                 height: dotSize,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(dotSize),
-                  color: i == currentIndex ? activeColor : inactiveColor,
+                  color: i == currentIndex ? active : inactive,
                 ),
               ),
             ),
@@ -657,15 +649,15 @@ class KidsPageDots extends StatelessWidget {
 class KidsStepProgress extends StatelessWidget {
   /// [current] — текущий шаг (1…[total]), [total] — всего шагов.
   ///
-  /// Если [segmented] = false — одна сплошная линия (как в Duolingo).
+  /// Если [segmented] = false — одна сплошная линия прогресса.
   /// Если [width] = null — бар растягивается на всю доступную ширину.
   const KidsStepProgress({
     required this.current,
     required this.total,
     this.width = 88,
     this.height = 10,
-    this.activeColor = AppColors.primary,
-    this.trackColor = AppColors.primaryLight,
+    this.activeColor,
+    this.trackColor,
     this.segmented = true,
     this.showLabel = true,
     super.key,
@@ -683,11 +675,11 @@ class KidsStepProgress extends StatelessWidget {
   /// Высота сегментов / бара.
   final double height;
 
-  /// Цвет заполнения.
-  final Color activeColor;
+  /// Цвет заполнения; по умолчанию [AppColors.primary].
+  final Color? activeColor;
 
-  /// Цвет дорожки.
-  final Color trackColor;
+  /// Цвет дорожки; по умолчанию [AppColors.primaryLight].
+  final Color? trackColor;
 
   /// Делить ли прогресс на сегменты (`false` — сплошная полоса).
   final bool segmented;
@@ -698,7 +690,9 @@ class KidsStepProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = current.clamp(0, total);
-    // Для квиза / Duolingo всегда сплошная полоса при segmented: false.
+    final active = activeColor ?? AppColors.primary;
+    final track = trackColor ?? AppColors.primaryLight;
+    // Для квиза всегда сплошная полоса при segmented: false.
     final useSegments = segmented && total <= 8;
 
     final bar = SizedBox(
@@ -714,16 +708,13 @@ class KidsStepProgress extends StatelessWidget {
                       duration: const Duration(milliseconds: 280),
                       curve: Curves.easeOut,
                       decoration: BoxDecoration(
-                        color: i < filled ? activeColor : trackColor,
+                        color: i < filled ? active : track,
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(
-                          color: Colors.white,
-                          width: 1.2,
-                        ),
+                        border: Border.all(color: Colors.white, width: 1.2),
                         boxShadow: i < filled
                             ? [
                                 BoxShadow(
-                                  color: activeColor.withValues(alpha: 0.35),
+                                  color: active.withValues(alpha: 0.35),
                                   blurRadius: 4,
                                   offset: const Offset(0, 1),
                                 ),
@@ -740,7 +731,7 @@ class KidsStepProgress extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: trackColor),
+                  ColoredBox(color: track),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: AnimatedFractionallySizedBox(
@@ -753,8 +744,8 @@ class KidsStepProgress extends StatelessWidget {
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
-                              activeColor,
-                              Color.lerp(activeColor, Colors.white, 0.18)!,
+                              active,
+                              Color.lerp(active, Colors.white, 0.18)!,
                             ],
                           ),
                           borderRadius: BorderRadius.circular(99),
@@ -766,10 +757,7 @@ class KidsStepProgress extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(
-                          color: Colors.white,
-                          width: 1.5,
-                        ),
+                        border: Border.all(color: Colors.white, width: 1.5),
                       ),
                     ),
                   ),

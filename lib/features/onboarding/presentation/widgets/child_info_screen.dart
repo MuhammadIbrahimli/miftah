@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/lesson_chrome.dart';
+import '../../../../shared/widgets/optimized_network_image.dart';
 import '../../../../theme/kids_ui.dart';
 import '../../../profiles/domain/avatar_url.dart';
 import '../../../profiles/domain/models/profile_avatar.dart';
 import '../../../profiles/presentation/providers/avatars_catalog.dart';
 import '../../domain/onboarding_quiz_state.dart';
+import 'onboarding_hero_image.dart';
 import 'onboarding_quiz_scaffold.dart';
 
 /// Экран имени, пола и выбора аватара.
@@ -56,18 +57,25 @@ class ChildInfoScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          const OnboardingHeroImage(
+            assetPath: 'assets/images/onboarding_child.png',
+            aspectRatio: 16 / 10,
+            fallbackIcon: Icons.face_rounded,
+          ),
+          const SizedBox(height: 18),
           Text(
             'Как зовут вашего ребёнка?',
             textAlign: TextAlign.center,
-            style: GoogleFonts.literata(
+            style: TextStyle(
+              fontFamily: 'Literata',
               fontSize: 26,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
               height: 1.2,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Center(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
@@ -89,10 +97,11 @@ class ChildInfoScreen extends ConsumerWidget {
               ),
               child: ClipOval(
                 child: previewUrl != null
-                    ? Image.network(
-                        previewUrl,
+                    ? OptimizedNetworkImage(
+                        url: previewUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _LetterPreview(name: name),
+                        cacheLogicalWidth: 104,
+                        errorBuilder: (_, _) => _LetterPreview(name: name),
                       )
                     : _LetterPreview(name: name),
               ),
@@ -112,21 +121,19 @@ class ChildInfoScreen extends ConsumerWidget {
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: AppColors.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: AppColors.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(
-                  color: AppColors.primary,
-                  width: 2.5,
-                ),
+                borderSide: BorderSide(color: AppColors.primary, width: 2.5),
               ),
             ),
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 17,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
@@ -135,7 +142,8 @@ class ChildInfoScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.l),
           Text(
             'Это мальчик или девочка?',
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: AppColors.textSecondary,
@@ -175,7 +183,8 @@ class ChildInfoScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.l),
             Text(
               'Выберите аватар',
-              style: GoogleFonts.fredoka(
+              style: TextStyle(
+                fontFamily: 'Fredoka',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary,
@@ -195,7 +204,8 @@ class ChildInfoScreen extends ConsumerWidget {
               ),
               error: (_, _) => Text(
                 'Не удалось загрузить аватары',
-                style: GoogleFonts.fredoka(
+                style: TextStyle(
+                  fontFamily: 'Fredoka',
                   fontSize: 13,
                   color: AppColors.error,
                 ),
@@ -210,14 +220,15 @@ class ChildInfoScreen extends ConsumerWidget {
                 if (filtered.isEmpty) {
                   return Text(
                     'Аватары пока недоступны',
-                    style: GoogleFonts.fredoka(
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
                       fontSize: 13,
                       color: AppColors.textSecondary,
                     ),
                   );
                 }
-                final selectedValid = avatarId != null &&
-                    filtered.any((a) => a.id == avatarId);
+                final selectedValid =
+                    avatarId != null && filtered.any((a) => a.id == avatarId);
                 if (!selectedValid) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     onAvatarChanged(filtered.first.id);
@@ -254,7 +265,8 @@ class _LetterPreview extends StatelessWidget {
       child: Center(
         child: Text(
           letter,
-          style: GoogleFonts.literata(
+          style: TextStyle(
+            fontFamily: 'Literata',
             color: AppColors.primary,
             fontWeight: FontWeight.w700,
             fontSize: 36,
@@ -311,15 +323,13 @@ class _AvatarGrid extends StatelessWidget {
               ),
               padding: const EdgeInsets.all(2),
               child: ClipOval(
-                child: Image.network(
-                  mediaUrlFromPath(avatar.path),
+                child: OptimizedNetworkImage(
+                  url: mediaUrlFromPath(avatar.path),
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const ColoredBox(
+                  cacheLogicalWidth: 80,
+                  errorBuilder: (_, _) => ColoredBox(
                     color: AppColors.primaryLight,
-                    child: Icon(
-                      Icons.person_rounded,
-                      color: AppColors.primary,
-                    ),
+                    child: Icon(Icons.person_rounded, color: AppColors.primary),
                   ),
                 ),
               ),

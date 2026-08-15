@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miftah/core/network/api_client.dart';
 import 'package:miftah/features/profiles/data/children_repository.dart';
+import 'package:miftah/features/profiles/domain/child_edit_scope.dart';
 import 'package:miftah/features/profiles/domain/models/child.dart';
 import 'package:miftah/features/profiles/domain/models/profile_avatar.dart';
 import 'package:miftah/features/profiles/presentation/profiles_screen.dart';
@@ -44,7 +45,9 @@ void main() {
   }) {
     return [
       childrenListProvider.overrideWith(() => _FakeChildrenList(children)),
-      avatarsCatalogProvider.overrideWith(() => _FakeAvatarsCatalog(sampleAvatars)),
+      avatarsCatalogProvider.overrideWith(
+        () => _FakeAvatarsCatalog(sampleAvatars),
+      ),
       if (repository != null)
         childrenRepositoryProvider.overrideWithValue(repository),
     ];
@@ -100,10 +103,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Управление профилями'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
+    expect(find.byTooltip('Назад'), findsOneWidget);
     expect(find.text('Панель родителя'), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    await tester.tap(find.byTooltip('Назад'));
     await tester.pumpAndSettle();
 
     expect(find.text('Открыть'), findsOneWidget);
@@ -161,6 +164,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Изменить профиль'), findsOneWidget);
+    expect(find.text(ChildEditScope.parentEditHint), findsOneWidget);
+    expect(find.text(ChildEditScope.parentAvatarHint), findsOneWidget);
     expect(find.text('Сохранить'), findsOneWidget);
     expect(find.text('Аватар'), findsOneWidget);
     expect(find.text('Ахмад'), findsWidgets);

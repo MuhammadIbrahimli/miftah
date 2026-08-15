@@ -50,6 +50,7 @@ class DuaModuleBody extends StatelessWidget {
 
     return LessonPathMap(
       title: 'Дуа',
+      moduleId: module.id,
       nodes: nodes,
       totalPoints: totalPoints,
       avatarUrl: avatarUrl,

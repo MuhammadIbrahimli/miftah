@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
@@ -113,7 +112,8 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
       children: [
         Text(
           'Перетащи на правильное место',
-          style: GoogleFonts.literata(
+          style: TextStyle(
+            fontFamily: 'Literata',
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: AppColors.primary,
@@ -123,7 +123,8 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
         const SizedBox(height: 4),
         Text(
           'Потяни карточку вниз к ответу',
-          style: GoogleFonts.fredoka(
+          style: TextStyle(
+            fontFamily: 'Fredoka',
             fontSize: 12,
             fontWeight: FontWeight.w500,
             color: AppColors.textSecondary,
@@ -187,7 +188,10 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
           decoration: BoxDecoration(
             color: fillColor,
             borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: borderColor, width: isHovering || isMatched ? 1.5 : 1),
+            border: Border.all(
+              color: borderColor,
+              width: isHovering || isMatched ? 1.5 : 1,
+            ),
             boxShadow: [
               BoxShadow(
                 color: AppColors.primary.withValues(alpha: 0.06),
@@ -203,7 +207,8 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
                 Expanded(
                   child: Text(
                     target,
-                    style: GoogleFonts.fredoka(
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
@@ -217,7 +222,8 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
                     child: isMatched
                         ? Text(
                             matchedItem,
-                            style: GoogleFonts.fredoka(
+                            style: TextStyle(
+                              fontFamily: 'Fredoka',
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: AppColors.success,
@@ -226,7 +232,8 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
                           )
                         : Text(
                             'сюда ↓',
-                            style: GoogleFonts.fredoka(
+                            style: TextStyle(
+                              fontFamily: 'Fredoka',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary.withValues(
@@ -248,7 +255,7 @@ class _DragMatchQuizWidgetState extends State<DragMatchQuizWidget>
         animation: _shakeController,
         builder: (context, child) {
           final t = _shakeController.value;
-          final dx = math.sin(t * math.pi * 6) * 8 * (1 - t);
+          final dx = math.sin(t * math.pi * 6) * 5 * (1 - t);
           return Transform.translate(offset: Offset(dx, 0), child: child);
         },
         child: slot,
@@ -334,7 +341,8 @@ class _ItemChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Text(
           label,
-          style: GoogleFonts.fredoka(
+          style: TextStyle(
+            fontFamily: 'Fredoka',
             fontSize: 16,
             fontWeight: FontWeight.w800,
             color: AppColors.primary,

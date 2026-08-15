@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
@@ -128,9 +127,7 @@ class PinDigitsInputState extends State<PinDigitsInput> {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = widget.hasError
-        ? AppColors.error
-        : AppColors.border;
+    final borderColor = widget.hasError ? AppColors.error : AppColors.border;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -149,7 +146,8 @@ class PinDigitsInputState extends State<PinDigitsInput> {
               keyboardType: TextInputType.number,
               obscureText: true,
               maxLength: 4,
-              style: GoogleFonts.fredoka(
+              style: TextStyle(
+                fontFamily: 'Fredoka',
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primary,
@@ -247,14 +245,16 @@ class _PinEntryDialogState extends State<PinEntryDialog>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
-    _shakeAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0, end: -10), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -10, end: 10), weight: 2),
-      TweenSequenceItem(tween: Tween(begin: 10, end: -8), weight: 2),
-      TweenSequenceItem(tween: Tween(begin: -8, end: 8), weight: 2),
-      TweenSequenceItem(tween: Tween(begin: 8, end: -4), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -4, end: 0), weight: 1),
-    ]).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
+    _shakeAnimation = TweenSequence<double>(
+      [
+        TweenSequenceItem(tween: Tween(begin: 0, end: -10), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -10, end: 10), weight: 2),
+        TweenSequenceItem(tween: Tween(begin: 10, end: -8), weight: 2),
+        TweenSequenceItem(tween: Tween(begin: -8, end: 8), weight: 2),
+        TweenSequenceItem(tween: Tween(begin: 8, end: -4), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -4, end: 0), weight: 1),
+      ],
+    ).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
   }
 
   @override
@@ -338,94 +338,73 @@ class _PinEntryDialogState extends State<PinEntryDialog>
 
   @override
   Widget build(BuildContext context) {
+    final viewInsets = MediaQuery.viewInsetsOf(context);
     return Dialog(
       backgroundColor: ParentColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: ParentColors.accent.withValues(alpha: 0.08),
-                border: Border.all(color: ParentColors.border),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 28, 24, 20 + viewInsets.bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ParentColors.accent.withValues(alpha: 0.08),
+                  border: Border.all(color: ParentColors.border),
+                ),
+                child: Icon(
+                  Icons.lock_rounded,
+                  color: ParentColors.accent,
+                  size: 26,
+                ),
               ),
-              child: const Icon(
-                Icons.lock_rounded,
-                color: ParentColors.accent,
-                size: 26,
+              const SizedBox(height: 14),
+              Text(
+                widget.title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: ParentColors.accent,
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              widget.title,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.literata(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: ParentColors.accent,
+              const SizedBox(height: 6),
+              Text(
+                widget.requireConfirmation
+                    ? 'Придумайте код для кабинета родителей'
+                    : 'Вход только для взрослых',
+                textAlign: TextAlign.center,
+                style: parentTextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: ParentColors.muted,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              widget.requireConfirmation
-                  ? 'Придумайте код для кабинета родителей'
-                  : 'Вход только для взрослых',
-              textAlign: TextAlign.center,
-              style: parentTextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: ParentColors.muted,
-              ),
-            ),
-            const SizedBox(height: 20),
-            AnimatedBuilder(
-              animation: _shakeAnimation,
-              builder: (context, child) {
-                return Transform.translate(
-                  offset: Offset(_shakeAnimation.value, 0),
-                  child: child,
-                );
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.requireConfirmation ? 'Новый PIN-код' : 'PIN-код',
-                    style: GoogleFonts.fredoka(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s),
-                  PinDigitsInput(
-                    key: _pinKey,
-                    enabled: !_isVerifying,
-                    hasError: _hasError,
-                    onChanged: (value) {
-                      setState(() {
-                        _pin = value;
-                        _errorText = null;
-                      });
-                    },
-                    onCompleted: (_) {
-                      if (!widget.requireConfirmation) {
-                        _submit();
-                      }
-                    },
-                  ),
-                  if (widget.requireConfirmation) ...[
-                    const SizedBox(height: AppSpacing.m),
+              const SizedBox(height: 20),
+              AnimatedBuilder(
+                animation: _shakeAnimation,
+                builder: (context, child) {
+                  return Transform.translate(
+                    offset: Offset(_shakeAnimation.value, 0),
+                    child: child,
+                  );
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      'Повторите PIN-код',
-                      style: GoogleFonts.fredoka(
+                      widget.requireConfirmation ? 'Новый PIN-код' : 'PIN-код',
+                      style: TextStyle(
+                        fontFamily: 'Fredoka',
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textSecondary,
@@ -433,49 +412,82 @@ class _PinEntryDialogState extends State<PinEntryDialog>
                     ),
                     const SizedBox(height: AppSpacing.s),
                     PinDigitsInput(
-                      key: _confirmKey,
+                      key: _pinKey,
                       enabled: !_isVerifying,
-                      autofocus: false,
                       hasError: _hasError,
                       onChanged: (value) {
                         setState(() {
-                          _confirmPin = value;
+                          _pin = value;
                           _errorText = null;
                         });
                       },
-                      onCompleted: (_) => _submit(),
+                      onCompleted: (_) {
+                        if (!widget.requireConfirmation) {
+                          _submit();
+                        }
+                      },
                     ),
-                  ],
-                  if (_errorText != null) ...[
-                    const SizedBox(height: AppSpacing.s),
-                    Text(
-                      _errorText!,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.fredoka(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.error,
+                    if (widget.requireConfirmation) ...[
+                      const SizedBox(height: AppSpacing.m),
+                      Text(
+                        'Повторите PIN-код',
+                        style: TextStyle(
+                          fontFamily: 'Fredoka',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: AppSpacing.s),
+                      PinDigitsInput(
+                        key: _confirmKey,
+                        enabled: !_isVerifying,
+                        autofocus: false,
+                        hasError: _hasError,
+                        onChanged: (value) {
+                          setState(() {
+                            _confirmPin = value;
+                            _errorText = null;
+                          });
+                        },
+                        onCompleted: (_) => _submit(),
+                      ),
+                    ],
+                    if (_errorText != null) ...[
+                      const SizedBox(height: AppSpacing.s),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _errorText!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Fredoka',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: 22),
-            ParentButton(
-              label: widget.requireConfirmation ? 'Сохранить' : 'Продолжить',
-              onPressed: _isVerifying ? null : _submit,
-              isLoading: _isVerifying,
-            ),
-            const SizedBox(height: 10),
-            ParentButton(
-              label: 'Отмена',
-              variant: ParentButtonVariant.outline,
-              onPressed: _isVerifying
-                  ? null
-                  : () => Navigator.of(context).pop(),
-            ),
-          ],
+              const SizedBox(height: 22),
+              ParentButton(
+                label: widget.requireConfirmation ? 'Сохранить' : 'Продолжить',
+                onPressed: _isVerifying ? null : _submit,
+                isLoading: _isVerifying,
+              ),
+              const SizedBox(height: 10),
+              ParentButton(
+                label: 'Отмена',
+                variant: ParentButtonVariant.outline,
+                onPressed: _isVerifying
+                    ? null
+                    : () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
         ),
       ),
     );

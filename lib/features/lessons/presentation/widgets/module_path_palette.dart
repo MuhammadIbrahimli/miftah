@@ -38,7 +38,7 @@ abstract final class ModulePathPalette {
   static const Color decorMid = Color(0xFF8B7340);
 
   /// Декор: тёплый золотой акцент.
-  static const Color decorGold = AppColors.secondary;
+  static Color get decorGold => AppColors.secondary;
 
   /// Декор: мягкий купол / вода.
   static const Color decorCool = Color(0xFF6B9EAE);
@@ -67,6 +67,6 @@ enum ModulePathTheme {
   /// Истории пророков — шатёр, ковчег, посох.
   prophets,
 
-  /// Дуа — ладони, чётки, фонарь.
+  /// Дуа — ладони, чётки, фонарь (без луны/звёзд).
   dua,
 }

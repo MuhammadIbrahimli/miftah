@@ -37,9 +37,6 @@ dependencies:
   # Audio playback
   just_audio: ^0.9.42
 
-  # Шрифты (Nunito, Amiri, Lateef)
-  google_fonts: ^6.2.1
-
   # Local SQLite cache
   drift: 2.26.0
   drift_flutter: 0.2.4
@@ -51,6 +48,10 @@ dependencies:
 
   # Skeleton loaders
   shimmer: ^3.0.0
+  cached_network_image: ^3.4.1
+  flutter_local_notifications: ^22.3.0
+  timezone: ^0.11.1
+  package_info_plus: ^9.0.1
 
 dev_dependencies:
   flutter_test:
@@ -84,22 +85,47 @@ flutter:
 
   assets:
     - assets/sounds/
-    - assets/images/
+    - assets/images/ahmad_welcome_alphabet.png
+    - assets/images/onboarding_child.png
+    - assets/images/onboarding_goals.png
+    - assets/images/onboarding_welcome.png
+    - assets/images/seal_key_book.png
     - assets/images/modules/
-    - assets/brand/
+    - assets/brand/miftah_logo_icon.png
     - assets/images/mascot/
     - assets/images/backgrounds/
+
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka-Variable.ttf
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata-Variable.ttf
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
+    - family: Lateef
+      fonts:
+        - asset: assets/fonts/Lateef-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Lateef-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   android: true
   ios: true
+  remove_alpha_ios: true
   image_path: assets/brand/miftah_logo_icon.png
-  adaptive_icon_background: "#2F4F3E"
+  adaptive_icon_background: "#F6F3EC"
   adaptive_icon_foreground: assets/brand/miftah_logo_icon.png
   web:
     generate: true
     image_path: assets/brand/miftah_logo_icon.png
-    background_color: "#FAF7F2"
+    background_color: "#F6F3EC"
     theme_color: "#2F4F3E"
   windows:
     generate: true

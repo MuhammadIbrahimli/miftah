@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'sound_preferences.dart';
+import 'audio_volume_binding.dart';
 
 /// Ассеты коротких UI-звуков.
 abstract final class UiSoundAssets {
@@ -20,13 +21,19 @@ abstract final class UiSoundAssets {
 /// Тактильная и звуковая обратная связь для UI.
 class UiFeedback {
   /// Создаёт сервис поверх [AudioPlayer] (переиспользуем just_audio).
-  UiFeedback({AudioPlayer? player, this.soundEnabled = true})
-    : _player = player ?? AudioPlayer();
+  UiFeedback({
+    AudioPlayer? player,
+    this.soundEnabled = true,
+    this.volume = kDefaultSoundVolume,
+  }) : _player = player ?? AudioPlayer();
 
   final AudioPlayer _player;
 
   /// Учитывается при воспроизведении UI-звуков.
   bool soundEnabled;
+
+  /// Громкость UI-звуков (0.0–1.0).
+  double volume;
 
   bool _disposed = false;
 
@@ -62,6 +69,9 @@ class UiFeedback {
     try {
       await _player.stop();
       await _player.setAsset(asset);
+      await _player.setVolume(
+        effectiveSoundVolume(enabled: soundEnabled, volume: volume),
+      );
       await _player.play();
     } on Object {
       // Платформенный канал / ассеты могут быть недоступны в тестах.
@@ -75,11 +85,17 @@ class UiFeedback {
   }
 }
 
-/// Провайдер [UiFeedback]; синхронизирует флаг звука с [soundEnabledProvider].
+/// Провайдер [UiFeedback]; синхронизирует звук и громкость с провайдерами.
 final uiFeedbackProvider = Provider<UiFeedback>((ref) {
-  final feedback = UiFeedback(soundEnabled: ref.read(soundEnabledProvider));
+  final feedback = UiFeedback(
+    soundEnabled: ref.read(soundEnabledProvider),
+    volume: ref.read(soundVolumeProvider),
+  );
   ref.listen<bool>(soundEnabledProvider, (_, enabled) {
     feedback.soundEnabled = enabled;
+  });
+  ref.listen<double>(soundVolumeProvider, (_, volume) {
+    feedback.volume = volume;
   });
   ref.onDispose(feedback.dispose);
   return feedback;
@@ -88,9 +104,10 @@ final uiFeedbackProvider = Provider<UiFeedback>((ref) {
 /// Доступ к [UiFeedback] из виджетов без [WidgetRef] (диалоги и т.п.).
 UiFeedback? uiFeedbackOf(BuildContext context) {
   try {
-    return ProviderScope.containerOf(context, listen: false).read(
-      uiFeedbackProvider,
-    );
+    return ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(uiFeedbackProvider);
   } on Object {
     return null;
   }

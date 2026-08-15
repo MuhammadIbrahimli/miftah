@@ -41,8 +41,9 @@ class SecureStoryNarrationPreferences implements StoryNarrationPreferences {
 }
 
 /// Провайдер хранилища настройки озвучки историй.
-final storyNarrationPreferencesProvider =
-    Provider<StoryNarrationPreferences>((ref) {
+final storyNarrationPreferencesProvider = Provider<StoryNarrationPreferences>((
+  ref,
+) {
   return SecureStoryNarrationPreferences(ref.watch(secureStorageProvider));
 });
 
@@ -56,8 +57,9 @@ class StoryNarrationVisibleNotifier extends Notifier<bool> {
 
   Future<void> _load() async {
     try {
-      final visible =
-          await ref.read(storyNarrationPreferencesProvider).isVisible();
+      final visible = await ref
+          .read(storyNarrationPreferencesProvider)
+          .isVisible();
       state = visible;
     } on Object {
       // В тестах / без платформенного канала оставляем значение по умолчанию.
@@ -78,5 +80,5 @@ class StoryNarrationVisibleNotifier extends Notifier<bool> {
 /// Провайдер видимости озвучки историй.
 final storyNarrationVisibleProvider =
     NotifierProvider<StoryNarrationVisibleNotifier, bool>(
-  StoryNarrationVisibleNotifier.new,
-);
+      StoryNarrationVisibleNotifier.new,
+    );

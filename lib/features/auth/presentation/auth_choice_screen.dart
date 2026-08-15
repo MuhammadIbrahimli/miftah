@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
@@ -66,7 +65,7 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
                           width: 132,
                           height: 132,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const Icon(
+                          errorBuilder: (_, _, _) => Icon(
                             Icons.auto_stories_rounded,
                             size: 88,
                             color: AppColors.primary,
@@ -76,7 +75,8 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
                       const SizedBox(height: 12),
                       Text(
                         'Miftah',
-                        style: GoogleFonts.literata(
+                        style: TextStyle(
+                          fontFamily: 'Literata',
                           color: AppColors.primary,
                           fontSize: 42,
                           fontWeight: FontWeight.w700,
@@ -86,7 +86,8 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
                       Text(
                         'Откройте мир знаний вместе',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.literata(
+                        style: TextStyle(
+                          fontFamily: 'Literata',
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,

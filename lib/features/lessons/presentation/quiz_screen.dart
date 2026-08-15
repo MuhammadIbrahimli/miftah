@@ -5,9 +5,9 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/feedback/ui_feedback.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
@@ -34,13 +34,13 @@ class QuizScreen extends ConsumerStatefulWidget {
 }
 
 class _QuizScreenState extends ConsumerState<QuizScreen> {
-  static const int _maxLives = 3;
+  static const int _maxAttempts = 3;
 
   late final List<QuizQuestion> _questions;
   late List<String> _options;
   int _index = 0;
   int _correctCount = 0;
-  int _lives = _maxLives;
+  int _attemptsLeft = _maxAttempts;
   String? _selectedAnswer;
   bool _answered = false;
   bool _showNext = false;
@@ -88,9 +88,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       _answered = true;
       if (isCorrect) {
         _correctCount++;
-      } else if (_lives > 0) {
-        // Мягкий «игровой» счётчик: не блокируем квиз при 0 жизней.
-        _lives--;
+      } else if (_attemptsLeft > 0) {
+        // Мягкий счётчик: не блокируем квиз при 0 попыток.
+        _attemptsLeft--;
       }
     });
 
@@ -141,10 +141,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         children: [
           LessonTopBar(
             title: 'Проверим знания',
-            subtitle: 'Вопрос ${_index + 1} из $total',
-            trailing: _QuizAttemptsBadge(lives: _lives),
+            subtitle: 'Страница ${_index + 1} из $total',
+            trailing: _QuizAttemptsBadge(
+              attemptsLeft: _attemptsLeft,
+              maxAttempts: _maxAttempts,
+            ),
           ),
-          // Как в Duolingo: одна общая полоса на всю ширину.
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
             child: KidsStepProgress(
@@ -174,7 +176,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.starBadge,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadius.card),
                             border: Border.all(color: Colors.white, width: 1.5),
                           ),
                           child: Text(
@@ -189,7 +191,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                         const SizedBox(height: 16),
                         Text(
                           _current.questionText,
-                          style: GoogleFonts.literata(
+                          style: TextStyle(
+                            fontFamily: 'Literata',
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primary,
@@ -244,52 +247,38 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   }
 }
 
-/// Бейдж попыток: заметный счётчик справа в шапке квиза.
+/// Мягкий счётчик попыток: листья вместо bolt/«жизней».
 class _QuizAttemptsBadge extends StatelessWidget {
-  const _QuizAttemptsBadge({required this.lives});
+  const _QuizAttemptsBadge({
+    required this.attemptsLeft,
+    required this.maxAttempts,
+  });
 
-  final int lives;
+  final int attemptsLeft;
+  final int maxAttempts;
 
   @override
   Widget build(BuildContext context) {
-    final depleted = lives <= 0;
-    final face = depleted
-        ? const Color(0xFFF0EBE3)
-        : const Color(0xFFFFE8D6);
-    final accent = depleted
-        ? AppColors.textSecondary
-        : const Color(0xFFE67E22);
-
     return Tooltip(
       message: 'Осталось попыток',
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
         decoration: BoxDecoration(
-          color: face,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.white, width: 2),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x332F4F3E),
-              blurRadius: 0,
-              offset: Offset(0, 3),
-            ),
-          ],
+          color: AppColors.softChip,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.bolt_rounded, size: 18, color: accent),
-            const SizedBox(width: 4),
-            Text(
-              '$lives',
-              style: kidsUiTextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
+            for (var i = 0; i < maxAttempts; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Icon(
+                Icons.spa_rounded,
+                size: 16,
+                color: i < attemptsLeft ? AppColors.success : AppColors.border,
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -325,19 +314,20 @@ class _QuizOptionCardState extends State<_QuizOptionCard>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 420),
     );
+    // Спокойный shake ±5px (не arcade ±12).
     _shake = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0, end: -12), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -12, end: 12), weight: 2),
-      TweenSequenceItem(tween: Tween(begin: 12, end: -9), weight: 2),
-      TweenSequenceItem(tween: Tween(begin: -9, end: 7), weight: 2),
-      TweenSequenceItem(tween: Tween(begin: 7, end: 0), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: 0, end: -5), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: -5, end: 5), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 5, end: -4), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -4, end: 3), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 3, end: 0), weight: 1),
     ]).animate(_controller);
     _bounce = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1, end: 1.12), weight: 40),
-      TweenSequenceItem(tween: Tween(begin: 1.12, end: 0.98), weight: 25),
-      TweenSequenceItem(tween: Tween(begin: 0.98, end: 1), weight: 35),
+      TweenSequenceItem(tween: Tween(begin: 1, end: 1.06), weight: 40),
+      TweenSequenceItem(tween: Tween(begin: 1.06, end: 0.99), weight: 25),
+      TweenSequenceItem(tween: Tween(begin: 0.99, end: 1), weight: 35),
     ]).animate(_controller);
   }
 
@@ -394,7 +384,8 @@ class _QuizOptionCardState extends State<_QuizOptionCard>
           color: _fillColor,
           border: Border.all(
             color: _borderColor,
-            width: widget.state == _QuizOptionState.correct ||
+            width:
+                widget.state == _QuizOptionState.correct ||
                     widget.state == _QuizOptionState.wrong
                 ? 2.5
                 : 1.5,
@@ -434,7 +425,7 @@ class _QuizOptionCardState extends State<_QuizOptionCard>
 }
 
 /// Завершает урок: при наличии вопросов показывает [QuizScreen], затем
-/// сохраняет прогресс и диалог результата (с конфетти при 3 звёздах).
+/// сохраняет прогресс и диалог результата.
 ///
 /// Возвращает `false`, если пользователь вышел из квиза без завершения.
 Future<bool> completeLessonWithOptionalQuiz({
@@ -490,7 +481,7 @@ Future<bool> completeLessonWithOptionalQuiz({
   return true;
 }
 
-/// Диалог «Урок пройден!» с звёздами и конфетти при [stars] == 3.
+/// Диалог «Страница открыта!» со звёздами и мягкой sunlight-пылью при 3★.
 ///
 /// Если [popRoute] = true (по умолчанию), после закрытия диалога
 /// выполняется `context.pop()` (возврат к списку уроков).
@@ -541,11 +532,11 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
     }
     _mascotPop = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 560),
+      duration: const Duration(milliseconds: 520),
     );
     _mascotScale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.6, end: 1.12), weight: 60),
-      TweenSequenceItem(tween: Tween(begin: 1.12, end: 1), weight: 40),
+      TweenSequenceItem(tween: Tween(begin: 0.6, end: 1.08), weight: 60),
+      TweenSequenceItem(tween: Tween(begin: 1.08, end: 1), weight: 40),
     ]).animate(CurvedAnimation(parent: _mascotPop, curve: Curves.easeOut));
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -555,7 +546,7 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
       if (!mounted) {
         return;
       }
-      await Future<void>.delayed(const Duration(milliseconds: 180));
+      await Future<void>.delayed(const Duration(milliseconds: 160));
       if (!mounted) {
         return;
       }
@@ -572,9 +563,9 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
 
   String get _starsLabel {
     return switch (widget.stars) {
-      3 => 'Ты заработал 3 звезды',
-      2 => 'Ты заработал 2 звезды',
-      _ => 'Ты заработал 1 звезду',
+      3 => 'На странице засияли 3 звезды',
+      2 => 'На странице засияли 2 звезды',
+      _ => 'На странице засияла 1 звезда',
     };
   }
 
@@ -602,8 +593,8 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
                     width: 140,
                     height: 140,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.celebration_rounded,
+                    errorBuilder: (_, _, _) => Icon(
+                      Icons.auto_stories_rounded,
                       size: 72,
                       color: AppColors.secondary,
                     ),
@@ -611,9 +602,10 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Урок пройден!',
+                  'Страница открыта!',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.literata(
+                  style: TextStyle(
+                    fontFamily: 'Literata',
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -642,7 +634,7 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
                 ),
                 const SizedBox(height: AppSpacing.s),
                 Text(
-                  'Машаллах! Продолжай в том же духе',
+                  'Машаллах! Продолжай открывать книгу',
                   textAlign: TextAlign.center,
                   style: kidsUiTextStyle(
                     fontSize: 13,
@@ -652,7 +644,7 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
                 ),
                 const SizedBox(height: 20),
                 KidsButton(
-                  label: 'Вернуться к урокам',
+                  label: 'К главам',
                   onPressed: widget.onDone,
                   height: 52,
                   fontSize: 16,
@@ -673,7 +665,7 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
               maxBlastForce: 25,
               minBlastForce: 8,
               gravity: 0.2,
-              colors: const [
+              colors: [
                 AppColors.secondary,
                 AppColors.success,
                 AppColors.primary,

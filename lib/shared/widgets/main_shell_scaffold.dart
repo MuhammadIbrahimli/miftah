@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../features/parent/presentation/providers/parent_services.dart';
+import '../../features/parent/presentation/widgets/time_limit_gate.dart';
+import '../../features/profiles/presentation/providers/active_child_session.dart';
+import '../../features/profiles/presentation/providers/children_list.dart';
 import '../../theme/kids_ui.dart';
 
 /// Оболочка с нижней навигацией после выбора детского профиля.
-class MainShellScaffold extends StatelessWidget {
+class MainShellScaffold extends ConsumerWidget {
   /// Создаёт оболочку с [navigationShell] и [childId] текущего профиля.
   const MainShellScaffold({
     required this.navigationShell,
@@ -23,9 +28,53 @@ class MainShellScaffold extends StatelessWidget {
   static const _muted = Color(0xFF8FAE9A);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(activeChildIdProvider);
+    if (current != childId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(activeChildIdProvider.notifier).select(childId);
+      });
+    }
+
+    final timeController = ref.watch(
+      childScreenTimeControllerProvider(childId),
+    );
+    final snapshot = timeController.snapshot;
+    ref.listen(childScreenTimeControllerProvider(childId), (previous, next) {
+      if (next.snapshot.shouldWarn && previous?.snapshot.shouldWarn != true) {
+        final remaining = next.snapshot.remainingSeconds ?? 0;
+        final minutes = (remaining / 60).ceil();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              minutes <= 1
+                  ? 'Осталась примерно минута занятий'
+                  : 'Осталось примерно $minutes мин занятий',
+            ),
+          ),
+        );
+        next.markWarningShown();
+      }
+    });
+
+    final children = ref.watch(childrenListProvider).valueOrNull;
+    var childName = 'Ребёнок';
+    if (children != null) {
+      for (final child in children) {
+        if (child.id == childId) {
+          childName = child.name;
+          break;
+        }
+      }
+    }
+
     return Scaffold(
-      body: navigationShell,
+      body: Stack(
+        children: [
+          navigationShell,
+          if (snapshot.isBlocked) TimeLimitGate(childName: childName),
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -99,7 +148,8 @@ class _NavItem extends StatefulWidget {
   State<_NavItem> createState() => _NavItemState();
 }
 
-class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin {
+class _NavItemState extends State<_NavItem>
+    with SingleTickerProviderStateMixin {
   static const double _depth = 3;
 
   late final AnimationController _bounce;
@@ -172,11 +222,7 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 70),
                   curve: Curves.easeOut,
-                  transform: Matrix4.translationValues(
-                    0,
-                    sunk ? _depth : 0,
-                    0,
-                  ),
+                  transform: Matrix4.translationValues(0, sunk ? _depth : 0, 0),
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [

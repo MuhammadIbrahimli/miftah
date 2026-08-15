@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../profiles/presentation/providers/children_list.dart';
@@ -72,7 +71,8 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
         .read(onboardingQuizNotifierProvider.notifier)
         .createChildProfile();
     final elapsed = DateTime.now().difference(startedAt);
-    const minDuration = Duration(milliseconds: 2000);
+    // Один полный цикл pulse сохраняет анимацию без лишней паузы после API.
+    const minDuration = Duration(milliseconds: 1200);
     if (elapsed < minDuration) {
       await Future<void>.delayed(minDuration - elapsed);
     }
@@ -147,7 +147,7 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.auto_awesome_rounded,
                 size: 48,
                 color: AppColors.primary,
@@ -158,7 +158,8 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
           Text(
             'Формируем программу для $name...',
             textAlign: TextAlign.center,
-            style: GoogleFonts.literata(
+            style: TextStyle(
+              fontFamily: 'Literata',
               fontSize: 24,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
@@ -180,7 +181,8 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
                 _messages[_messageIndex],
                 key: ValueKey<int>(_messageIndex),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.fredoka(
+                style: TextStyle(
+                  fontFamily: 'Fredoka',
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
@@ -193,7 +195,8 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
             Text(
               quiz.createError!,
               textAlign: TextAlign.center,
-              style: GoogleFonts.fredoka(
+              style: TextStyle(
+                fontFamily: 'Fredoka',
                 fontSize: 14,
                 color: AppColors.error,
               ),

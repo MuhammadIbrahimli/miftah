@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_theme.dart';
@@ -181,7 +180,8 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           Text(
             'Вы сможете добавить профили детей после регистрации',
             textAlign: TextAlign.center,
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 13,
               color: AppColors.textSecondary,
               height: 1.35,
@@ -208,7 +208,8 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
               Expanded(
                 child: Text(
                   'PIN-код родителя',
-                  style: GoogleFonts.fredoka(
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
@@ -221,7 +222,8 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           Text(
             'Придумайте 4-значный PIN для родительского кабинета. '
             'Дети не смогут открыть настройки без него.',
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 14,
               color: AppColors.textSecondary,
               height: 1.4,

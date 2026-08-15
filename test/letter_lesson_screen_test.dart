@@ -143,9 +143,9 @@ void main() {
     expect(fakeProgress.lastChildId, 'child-1');
     expect(fakeProgress.lastLessonId, 'alif-ba');
     expect(fakeProgress.lastStars, 3);
-    expect(find.text('Урок пройден!'), findsOneWidget);
-    expect(find.text('Ты заработал 3 звезды'), findsOneWidget);
-    expect(find.text('Вернуться к урокам'), findsOneWidget);
+    expect(find.text('Страница открыта!'), findsOneWidget);
+    expect(find.text('На странице засияли 3 звезды'), findsOneWidget);
+    expect(find.text('К главам'), findsOneWidget);
   });
 
   testWidgets('LetterLessonScreen показывает пустое состояние без букв', (

@@ -10,6 +10,13 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  # Старый Provider-прототип не импортируется из production entrypoint.
+  # Он сохранён только как справочный код и не должен ломать анализ Riverpod app.
+  exclude:
+    - lib/data/**
+    - lib/models/**
+    - lib/state/**
+    - lib/ui/**
   errors:
     # Freezed ставит @JsonSerializable на factory — это ожидаемо
     invalid_annotation_target: ignore

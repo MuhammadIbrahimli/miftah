@@ -7,10 +7,8 @@ part 'quiz_question.g.dart';
 @freezed
 class QuizMatchPair with _$QuizMatchPair {
   /// Создаёт пару сопоставления.
-  const factory QuizMatchPair({
-    required String item,
-    required String target,
-  }) = _QuizMatchPair;
+  const factory QuizMatchPair({required String item, required String target}) =
+      _QuizMatchPair;
 
   /// Десериализация из JSON API Resource.
   factory QuizMatchPair.fromJson(Map<String, dynamic> json) =>

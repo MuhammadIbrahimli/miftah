@@ -54,7 +54,7 @@ ADAPTIVE_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
 
 COLORS_XML = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FAF7F2</color>
+    <color name="ic_launcher_background">#F6F3EC</color>
 </resources>
 """
 
@@ -88,8 +88,17 @@ def main() -> None:
     else:
         text = colors_path.read_text(encoding="utf-8")
         if "ic_launcher_background" not in text:
-            insert = '    <color name="ic_launcher_background">#FAF7F2</color>\n'
+            insert = '    <color name="ic_launcher_background">#F6F3EC</color>\n'
             text = text.replace("</resources>", f"{insert}</resources>")
+            colors_path.write_text(text, encoding="utf-8")
+        else:
+            import re
+
+            text = re.sub(
+                r'(<color name="ic_launcher_background">)#(?:[0-9A-Fa-f]{6})(</color>)',
+                r"\1#F6F3EC\2",
+                text,
+            )
             colors_path.write_text(text, encoding="utf-8")
 
     IOS_ICONSET.mkdir(parents=True, exist_ok=True)

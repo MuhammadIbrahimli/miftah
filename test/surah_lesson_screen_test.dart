@@ -68,7 +68,7 @@ void main() {
     ];
   }
 
-  testWidgets('SurahLessonScreen показывает аяты и кнопку Завершить урок', (
+  testWidgets('SurahLessonScreen показывает аяты и кнопку Страница прочитана', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -84,14 +84,13 @@ void main() {
 
     expect(find.text('Сура Аль-Ихлас'), findsOneWidget);
     expect(find.text('2 аята'), findsOneWidget);
-    expect(find.text('1/2'), findsOneWidget);
     expect(find.text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(find.text('قُلْ هُوَ اللَّهُ أَحَدٌ'), findsOneWidget);
     expect(find.text('Qul huwa Allahu ahad'), findsOneWidget);
     expect(find.text('Скажи: «Он — Аллах Единый'), findsOneWidget);
-    expect(find.text('Завершить урок'), findsOneWidget);
+    expect(find.text('Страница прочитана'), findsOneWidget);
     // Кнопка play-all + по одной на каждый аят.
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     expect(find.byIcon(Icons.volume_up_rounded), findsNWidgets(2));
@@ -112,18 +111,18 @@ void main() {
     );
 
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Завершить урок'));
+    await tester.tap(find.text('Страница прочитана'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(fakeProgress.calls, 1);
     expect(fakeProgress.lastChildId, 'child-1');
     expect(fakeProgress.lastLessonId, 'ikhlas');
     expect(fakeProgress.lastStars, 3);
-    expect(find.text('Урок пройден!'), findsOneWidget);
-    expect(find.text('Ты заработал 3 звезды'), findsOneWidget);
-    expect(find.text('Вернуться к урокам'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
+    expect(find.text('Страница открыта!'), findsOneWidget);
+    expect(find.text('На странице засияли 3 звезды'), findsOneWidget);
+    expect(find.text('К главам'), findsOneWidget);
   });
 
   testWidgets('SurahLessonScreen показывает пустое состояние без аятов', (

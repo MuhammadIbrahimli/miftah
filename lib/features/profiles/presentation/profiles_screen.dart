@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_radius.dart';
@@ -13,14 +12,18 @@ import '../../../shared/widgets/child_avatar_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/islamic_decor.dart';
+import '../../../shared/widgets/optimized_network_image.dart';
 import '../../../shared/widgets/skeletons/child_avatar_card_skeleton.dart';
 import '../../../theme/kids_ui.dart';
 import '../../../theme/parent_ui.dart';
 import '../../parent/presentation/open_parent_cabinet.dart';
 import '../data/children_repository.dart';
 import '../domain/avatar_url.dart';
+import '../domain/child_edit_scope.dart';
 import '../domain/models/child.dart';
 import '../domain/models/profile_avatar.dart';
+import '../domain/style/avatar_frames.dart';
+import 'providers/active_child_session.dart';
 import 'providers/avatars_catalog.dart';
 import 'providers/children_list.dart';
 
@@ -41,16 +44,41 @@ class ProfilesScreen extends ConsumerWidget {
         : Navigator.of(context).canPop();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: canPop ? ParentColors.background : AppColors.background,
       body: Stack(
         children: [
-          const TopArchDecor(opacity: 0.08),
+          if (!canPop) const TopArchDecor(opacity: 0.08),
           childrenAsync.when(
             loading: () => const ProfilesGridSkeleton(),
-            error: (error, _) => ErrorView(
-              message: ErrorMessageMapper.map(error),
-              onRetry: () => ref.read(childrenListProvider.notifier).refresh(),
-            ),
+            error: (error, _) => canPop
+                ? Column(
+                    children: [
+                      ParentTopBar(
+                        title: 'Управление профилями',
+                        subtitle: 'Добавьте или выберите профиль',
+                        onBack: () {
+                          final goRouter = GoRouter.maybeOf(context);
+                          if (goRouter != null) {
+                            goRouter.pop();
+                          } else {
+                            Navigator.of(context).maybePop();
+                          }
+                        },
+                      ),
+                      Expanded(
+                        child: ParentErrorView(
+                          message: ErrorMessageMapper.map(error),
+                          onRetry: () =>
+                              ref.read(childrenListProvider.notifier).refresh(),
+                        ),
+                      ),
+                    ],
+                  )
+                : ErrorView(
+                    message: ErrorMessageMapper.map(error),
+                    onRetry: () =>
+                        ref.read(childrenListProvider.notifier).refresh(),
+                  ),
             data: (children) => _ProfilesBody(
               children: children,
               canPop: canPop,
@@ -63,7 +91,7 @@ class ProfilesScreen extends ConsumerWidget {
                 }
               },
               onAdd: () => _showChildFormDialog(context, ref),
-              onSelect: (child) => _openChildProfile(context, child),
+              onSelect: (child) => _openChildProfile(context, ref, child),
               onEdit: (child) =>
                   _showChildFormDialog(context, ref, child: child),
               onDelete: (child) => _confirmDeleteChild(context, ref, child),
@@ -75,7 +103,8 @@ class ProfilesScreen extends ConsumerWidget {
     );
   }
 
-  void _openChildProfile(BuildContext context, Child child) {
+  void _openChildProfile(BuildContext context, WidgetRef ref, Child child) {
+    ref.read(activeChildIdProvider.notifier).select(child.id);
     // go сбрасывает стек: иначе два StatefulShellRoute делят GlobalKey веток.
     context.go('/child/${child.id}/learn');
   }
@@ -113,7 +142,8 @@ class ProfilesScreen extends ConsumerWidget {
               Text(
                 'Удалить профиль?',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.literata(
+                style: TextStyle(
+                  fontFamily: 'Literata',
                   fontWeight: FontWeight.w700,
                   fontSize: 20,
                   color: AppColors.primary,
@@ -172,16 +202,16 @@ class ProfilesScreen extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Профиль «${child.name}» удалён')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Профиль «${child.name}» удалён')));
     } catch (error) {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ErrorMessageMapper.map(error))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(ErrorMessageMapper.map(error))));
     }
   }
 }
@@ -214,27 +244,73 @@ class _ProfilesBody extends StatelessWidget {
         ? 'Добавьте или выберите профиль'
         : 'Выберите профиль и откройте книгу знаний';
 
+    final Widget body = children.isEmpty
+        ? (canPop
+              ? const ParentEmptyState(
+                  icon: Icons.child_care_rounded,
+                  title: 'Здесь пока тихо',
+                  subtitle: 'Добавьте первый профиль — и учёба начнётся!',
+                )
+              : const EmptyState(
+                  icon: Icons.child_care_rounded,
+                  title: 'Здесь пока тихо',
+                  subtitle: 'Добавьте первый профиль — и учёба начнётся!',
+                ))
+        : GridView.builder(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.82,
+            ),
+            itemCount: children.length + 1,
+            itemBuilder: (context, index) {
+              if (index == children.length) {
+                return AddProfileCard(onTap: onAdd);
+              }
+              final child = children[index];
+              return ChildAvatarCard(
+                name: child.name,
+                subtitle: ageLabel(child.age),
+                avatarUrl: resolveAvatarUrl(child.avatarId),
+                frameId: resolveAvatarFrameId(child.avatarFrameId),
+                colorIndex: index,
+                onTap: () => onSelect(child),
+                onEdit: () => onEdit(child),
+                onDelete: () => onDelete(child),
+              );
+            },
+          );
+
+    if (canPop) {
+      return Column(
+        children: [
+          ParentTopBar(title: title, subtitle: subtitle, onBack: onBack),
+          Expanded(child: body),
+          if (children.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: SizedBox(height: 140, child: AddProfileCard(onTap: onAdd)),
+            ),
+          SizedBox(height: 16 + MediaQuery.viewPaddingOf(context).bottom),
+        ],
+      );
+    }
+
     return SafeArea(
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(20, canPop ? 8 : 28, 20, 8),
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 8),
             child: Column(
               children: [
-                if (canPop)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: KidsIconButton(
-                      icon: Icons.chevron_left_rounded,
-                      onPressed: onBack,
-                      size: 44,
-                      iconSize: 28,
-                    ),
-                  ),
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.literata(
+                  style: TextStyle(
+                    fontFamily: 'Literata',
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -245,7 +321,8 @@ class _ProfilesBody extends StatelessWidget {
                 Text(
                   subtitle,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.fredoka(
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
@@ -254,61 +331,21 @@ class _ProfilesBody extends StatelessWidget {
               ],
             ),
           ),
-          Expanded(
-            child: children.isEmpty
-                ? const EmptyState(
-                    icon: Icons.child_care_rounded,
-                    title: 'Здесь пока тихо',
-                    subtitle: 'Добавьте первый профиль — и учёба начнётся!',
-                  )
-                : GridView.builder(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.82,
-                        ),
-                    itemCount: children.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index == children.length) {
-                        return AddProfileCard(onTap: onAdd);
-                      }
-                      final child = children[index];
-                      return ChildAvatarCard(
-                        name: child.name,
-                        subtitle: ageLabel(child.age),
-                        avatarUrl: resolveAvatarUrl(child.avatarId),
-                        colorIndex: index,
-                        onTap: () => onSelect(child),
-                        onEdit: () => onEdit(child),
-                        onDelete: () => onDelete(child),
-                      );
-                    },
-                  ),
-          ),
+          Expanded(child: body),
           if (children.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: SizedBox(
-                height: 140,
-                child: AddProfileCard(onTap: onAdd),
-              ),
+              child: SizedBox(height: 140, child: AddProfileCard(onTap: onAdd)),
             ),
-          if (!canPop)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-              child: ParentButton(
-                label: 'Панель родителя',
-                icon: Icons.lock_outline_rounded,
-                variant: ParentButtonVariant.outline,
-                onPressed: onOpenParent,
-              ),
-            )
-          else
-            const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            child: ParentButton(
+              label: 'Панель родителя',
+              icon: Icons.lock_outline_rounded,
+              variant: ParentButtonVariant.outline,
+              onPressed: onOpenParent,
+            ),
+          ),
         ],
       ),
     );
@@ -341,7 +378,8 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
     _nameController = TextEditingController(text: child?.name ?? '');
     _age = child?.age ?? kChildAgeDefault;
     final existing = child?.avatarId;
-    _avatarId = (existing != null &&
+    _avatarId =
+        (existing != null &&
             existing != 'default' &&
             int.tryParse(existing) == null)
         ? existing
@@ -361,21 +399,21 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
 
     setState(() => _isLoading = true);
     try {
-      final repository = ref.read(childrenRepositoryProvider);
       final name = _nameController.text.trim();
       if (_isEditing) {
-        await repository.updateChild(
-          id: widget.child!.id,
-          name: name,
-          age: _age,
-          avatarId: _avatarId,
-        );
+        await ref
+            .read(childrenListProvider.notifier)
+            .updateIdentity(
+              id: widget.child!.id,
+              name: name,
+              age: _age,
+              avatarId: _avatarId,
+            );
       } else {
-        await repository.createChild(
-          name: name,
-          age: _age,
-          avatarId: _avatarId,
-        );
+        await ref
+            .read(childrenRepositoryProvider)
+            .createChild(name: name, age: _age, avatarId: _avatarId);
+        await ref.read(childrenListProvider.notifier).refresh();
       }
       if (!mounted) {
         return;
@@ -411,7 +449,8 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
       ),
       title: Text(
         _isEditing ? 'Изменить профиль' : 'Новый профиль',
-        style: GoogleFonts.literata(
+        style: TextStyle(
+          fontFamily: 'Literata',
           fontWeight: FontWeight.w700,
           fontSize: 18,
           color: AppColors.primary,
@@ -426,6 +465,19 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_isEditing) ...[
+                  Text(
+                    ChildEditScope.parentEditHint,
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s + AppSpacing.xs),
+                ],
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
@@ -439,11 +491,11 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: AppColors.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: AppColors.border),
                     ),
                   ),
                   enabled: !_isLoading,
@@ -458,7 +510,8 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
                 const SizedBox(height: AppSpacing.s + AppSpacing.xs),
                 Text(
                   'Возраст',
-                  style: GoogleFonts.fredoka(
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
@@ -473,13 +526,28 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
                 const SizedBox(height: AppSpacing.m),
                 Text(
                   'Аватар',
-                  style: GoogleFonts.fredoka(
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 10),
+                if (_isEditing)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      ChildEditScope.parentAvatarHint,
+                      style: TextStyle(
+                        fontFamily: 'Fredoka',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
                 avatarsAsync.when(
                   loading: () => const SizedBox(
                     height: 72,
@@ -493,7 +561,8 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
                   ),
                   error: (_, _) => Text(
                     'Не удалось загрузить аватары',
-                    style: GoogleFonts.fredoka(
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
                       fontSize: 13,
                       color: AppColors.error,
                     ),
@@ -618,10 +687,11 @@ class _AvatarChoice extends StatelessWidget {
         ),
         padding: const EdgeInsets.all(2),
         child: ClipOval(
-          child: Image.network(
-            mediaUrlFromPath(avatar.path),
+          child: OptimizedNetworkImage(
+            url: mediaUrlFromPath(avatar.path),
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const ColoredBox(
+            cacheLogicalWidth: 80,
+            errorBuilder: (_, _) => ColoredBox(
               color: AppColors.primaryLight,
               child: Icon(Icons.person_rounded, color: AppColors.primary),
             ),

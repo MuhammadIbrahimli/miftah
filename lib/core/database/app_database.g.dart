@@ -2425,6 +2425,724 @@ class CachedLessonsCompanion extends UpdateCompanion<CachedLesson> {
   }
 }
 
+class $CachedPayloadsTable extends CachedPayloads
+    with TableInfo<$CachedPayloadsTable, CachedPayload> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedPayloadsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _cacheKeyMeta = const VerificationMeta(
+    'cacheKey',
+  );
+  @override
+  late final GeneratedColumn<String> cacheKey = GeneratedColumn<String>(
+    'cache_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cachedAtMeta = const VerificationMeta(
+    'cachedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> cachedAt = GeneratedColumn<DateTime>(
+    'cached_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [cacheKey, payloadJson, cachedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_payloads';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedPayload> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('cache_key')) {
+      context.handle(
+        _cacheKeyMeta,
+        cacheKey.isAcceptableOrUnknown(data['cache_key']!, _cacheKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cacheKeyMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('cached_at')) {
+      context.handle(
+        _cachedAtMeta,
+        cachedAt.isAcceptableOrUnknown(data['cached_at']!, _cachedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cachedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {cacheKey};
+  @override
+  CachedPayload map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedPayload(
+      cacheKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cache_key'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      cachedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cached_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedPayloadsTable createAlias(String alias) {
+    return $CachedPayloadsTable(attachedDatabase, alias);
+  }
+}
+
+class CachedPayload extends DataClass implements Insertable<CachedPayload> {
+  /// Стабильный ключ (`children`, `badges:<childId>`).
+  final String cacheKey;
+
+  /// JSON-массив моделей.
+  final String payloadJson;
+
+  /// Время последнего успешного обновления.
+  final DateTime cachedAt;
+  const CachedPayload({
+    required this.cacheKey,
+    required this.payloadJson,
+    required this.cachedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['cache_key'] = Variable<String>(cacheKey);
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['cached_at'] = Variable<DateTime>(cachedAt);
+    return map;
+  }
+
+  CachedPayloadsCompanion toCompanion(bool nullToAbsent) {
+    return CachedPayloadsCompanion(
+      cacheKey: Value(cacheKey),
+      payloadJson: Value(payloadJson),
+      cachedAt: Value(cachedAt),
+    );
+  }
+
+  factory CachedPayload.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedPayload(
+      cacheKey: serializer.fromJson<String>(json['cacheKey']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'cacheKey': serializer.toJson<String>(cacheKey),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'cachedAt': serializer.toJson<DateTime>(cachedAt),
+    };
+  }
+
+  CachedPayload copyWith({
+    String? cacheKey,
+    String? payloadJson,
+    DateTime? cachedAt,
+  }) => CachedPayload(
+    cacheKey: cacheKey ?? this.cacheKey,
+    payloadJson: payloadJson ?? this.payloadJson,
+    cachedAt: cachedAt ?? this.cachedAt,
+  );
+  CachedPayload copyWithCompanion(CachedPayloadsCompanion data) {
+    return CachedPayload(
+      cacheKey: data.cacheKey.present ? data.cacheKey.value : this.cacheKey,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedPayload(')
+          ..write('cacheKey: $cacheKey, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('cachedAt: $cachedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(cacheKey, payloadJson, cachedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedPayload &&
+          other.cacheKey == this.cacheKey &&
+          other.payloadJson == this.payloadJson &&
+          other.cachedAt == this.cachedAt);
+}
+
+class CachedPayloadsCompanion extends UpdateCompanion<CachedPayload> {
+  final Value<String> cacheKey;
+  final Value<String> payloadJson;
+  final Value<DateTime> cachedAt;
+  final Value<int> rowid;
+  const CachedPayloadsCompanion({
+    this.cacheKey = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.cachedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedPayloadsCompanion.insert({
+    required String cacheKey,
+    required String payloadJson,
+    required DateTime cachedAt,
+    this.rowid = const Value.absent(),
+  }) : cacheKey = Value(cacheKey),
+       payloadJson = Value(payloadJson),
+       cachedAt = Value(cachedAt);
+  static Insertable<CachedPayload> custom({
+    Expression<String>? cacheKey,
+    Expression<String>? payloadJson,
+    Expression<DateTime>? cachedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (cacheKey != null) 'cache_key': cacheKey,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (cachedAt != null) 'cached_at': cachedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedPayloadsCompanion copyWith({
+    Value<String>? cacheKey,
+    Value<String>? payloadJson,
+    Value<DateTime>? cachedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedPayloadsCompanion(
+      cacheKey: cacheKey ?? this.cacheKey,
+      payloadJson: payloadJson ?? this.payloadJson,
+      cachedAt: cachedAt ?? this.cachedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (cacheKey.present) {
+      map['cache_key'] = Variable<String>(cacheKey.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (cachedAt.present) {
+      map['cached_at'] = Variable<DateTime>(cachedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedPayloadsCompanion(')
+          ..write('cacheKey: $cacheKey, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('cachedAt: $cachedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PendingUsageSessionsTable extends PendingUsageSessions
+    with TableInfo<$PendingUsageSessionsTable, PendingUsageSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingUsageSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _childIdMeta = const VerificationMeta(
+    'childId',
+  );
+  @override
+  late final GeneratedColumn<String> childId = GeneratedColumn<String>(
+    'child_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _usageDateMeta = const VerificationMeta(
+    'usageDate',
+  );
+  @override
+  late final GeneratedColumn<String> usageDate = GeneratedColumn<String>(
+    'usage_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+    'duration_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    sessionId,
+    childId,
+    usageDate,
+    startedAt,
+    durationSeconds,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_usage_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingUsageSession> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('child_id')) {
+      context.handle(
+        _childIdMeta,
+        childId.isAcceptableOrUnknown(data['child_id']!, _childIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_childIdMeta);
+    }
+    if (data.containsKey('usage_date')) {
+      context.handle(
+        _usageDateMeta,
+        usageDate.isAcceptableOrUnknown(data['usage_date']!, _usageDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_usageDateMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['duration_seconds']!,
+          _durationSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durationSecondsMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sessionId};
+  @override
+  PendingUsageSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingUsageSession(
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      childId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}child_id'],
+      )!,
+      usageDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}usage_date'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_seconds'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PendingUsageSessionsTable createAlias(String alias) {
+    return $PendingUsageSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class PendingUsageSession extends DataClass
+    implements Insertable<PendingUsageSession> {
+  /// Стабильный клиентский ID, делающий повторную отправку идемпотентной.
+  final String sessionId;
+
+  /// ID профиля ребёнка.
+  final String childId;
+
+  /// Локальная календарная дата использования в формате YYYY-MM-DD.
+  final String usageDate;
+
+  /// Время начала сессии.
+  final DateTime startedAt;
+
+  /// Максимальная известная длительность сессии.
+  final int durationSeconds;
+
+  /// Когда запись впервые попала в очередь.
+  final DateTime createdAt;
+  const PendingUsageSession({
+    required this.sessionId,
+    required this.childId,
+    required this.usageDate,
+    required this.startedAt,
+    required this.durationSeconds,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['session_id'] = Variable<String>(sessionId);
+    map['child_id'] = Variable<String>(childId);
+    map['usage_date'] = Variable<String>(usageDate);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['duration_seconds'] = Variable<int>(durationSeconds);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PendingUsageSessionsCompanion toCompanion(bool nullToAbsent) {
+    return PendingUsageSessionsCompanion(
+      sessionId: Value(sessionId),
+      childId: Value(childId),
+      usageDate: Value(usageDate),
+      startedAt: Value(startedAt),
+      durationSeconds: Value(durationSeconds),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PendingUsageSession.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingUsageSession(
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      childId: serializer.fromJson<String>(json['childId']),
+      usageDate: serializer.fromJson<String>(json['usageDate']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      durationSeconds: serializer.fromJson<int>(json['durationSeconds']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sessionId': serializer.toJson<String>(sessionId),
+      'childId': serializer.toJson<String>(childId),
+      'usageDate': serializer.toJson<String>(usageDate),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'durationSeconds': serializer.toJson<int>(durationSeconds),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PendingUsageSession copyWith({
+    String? sessionId,
+    String? childId,
+    String? usageDate,
+    DateTime? startedAt,
+    int? durationSeconds,
+    DateTime? createdAt,
+  }) => PendingUsageSession(
+    sessionId: sessionId ?? this.sessionId,
+    childId: childId ?? this.childId,
+    usageDate: usageDate ?? this.usageDate,
+    startedAt: startedAt ?? this.startedAt,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PendingUsageSession copyWithCompanion(PendingUsageSessionsCompanion data) {
+    return PendingUsageSession(
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      childId: data.childId.present ? data.childId.value : this.childId,
+      usageDate: data.usageDate.present ? data.usageDate.value : this.usageDate,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingUsageSession(')
+          ..write('sessionId: $sessionId, ')
+          ..write('childId: $childId, ')
+          ..write('usageDate: $usageDate, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    sessionId,
+    childId,
+    usageDate,
+    startedAt,
+    durationSeconds,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingUsageSession &&
+          other.sessionId == this.sessionId &&
+          other.childId == this.childId &&
+          other.usageDate == this.usageDate &&
+          other.startedAt == this.startedAt &&
+          other.durationSeconds == this.durationSeconds &&
+          other.createdAt == this.createdAt);
+}
+
+class PendingUsageSessionsCompanion
+    extends UpdateCompanion<PendingUsageSession> {
+  final Value<String> sessionId;
+  final Value<String> childId;
+  final Value<String> usageDate;
+  final Value<DateTime> startedAt;
+  final Value<int> durationSeconds;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PendingUsageSessionsCompanion({
+    this.sessionId = const Value.absent(),
+    this.childId = const Value.absent(),
+    this.usageDate = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingUsageSessionsCompanion.insert({
+    required String sessionId,
+    required String childId,
+    required String usageDate,
+    required DateTime startedAt,
+    required int durationSeconds,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : sessionId = Value(sessionId),
+       childId = Value(childId),
+       usageDate = Value(usageDate),
+       startedAt = Value(startedAt),
+       durationSeconds = Value(durationSeconds),
+       createdAt = Value(createdAt);
+  static Insertable<PendingUsageSession> custom({
+    Expression<String>? sessionId,
+    Expression<String>? childId,
+    Expression<String>? usageDate,
+    Expression<DateTime>? startedAt,
+    Expression<int>? durationSeconds,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sessionId != null) 'session_id': sessionId,
+      if (childId != null) 'child_id': childId,
+      if (usageDate != null) 'usage_date': usageDate,
+      if (startedAt != null) 'started_at': startedAt,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingUsageSessionsCompanion copyWith({
+    Value<String>? sessionId,
+    Value<String>? childId,
+    Value<String>? usageDate,
+    Value<DateTime>? startedAt,
+    Value<int>? durationSeconds,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PendingUsageSessionsCompanion(
+      sessionId: sessionId ?? this.sessionId,
+      childId: childId ?? this.childId,
+      usageDate: usageDate ?? this.usageDate,
+      startedAt: startedAt ?? this.startedAt,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (childId.present) {
+      map['child_id'] = Variable<String>(childId.value);
+    }
+    if (usageDate.present) {
+      map['usage_date'] = Variable<String>(usageDate.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<int>(durationSeconds.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingUsageSessionsCompanion(')
+          ..write('sessionId: $sessionId, ')
+          ..write('childId: $childId, ')
+          ..write('usageDate: $usageDate, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2436,6 +3154,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $PendingProgressSyncsTable(this);
   late final $CachedModulesTable cachedModules = $CachedModulesTable(this);
   late final $CachedLessonsTable cachedLessons = $CachedLessonsTable(this);
+  late final $CachedPayloadsTable cachedPayloads = $CachedPayloadsTable(this);
+  late final $PendingUsageSessionsTable pendingUsageSessions =
+      $PendingUsageSessionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2446,6 +3167,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pendingProgressSyncs,
     cachedModules,
     cachedLessons,
+    cachedPayloads,
+    pendingUsageSessions,
   ];
 }
 
@@ -3680,6 +4403,409 @@ typedef $$CachedLessonsTableProcessedTableManager =
       CachedLesson,
       PrefetchHooks Function()
     >;
+typedef $$CachedPayloadsTableCreateCompanionBuilder =
+    CachedPayloadsCompanion Function({
+      required String cacheKey,
+      required String payloadJson,
+      required DateTime cachedAt,
+      Value<int> rowid,
+    });
+typedef $$CachedPayloadsTableUpdateCompanionBuilder =
+    CachedPayloadsCompanion Function({
+      Value<String> cacheKey,
+      Value<String> payloadJson,
+      Value<DateTime> cachedAt,
+      Value<int> rowid,
+    });
+
+class $$CachedPayloadsTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedPayloadsTable> {
+  $$CachedPayloadsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get cacheKey => $composableBuilder(
+    column: $table.cacheKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get cachedAt => $composableBuilder(
+    column: $table.cachedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedPayloadsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedPayloadsTable> {
+  $$CachedPayloadsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get cacheKey => $composableBuilder(
+    column: $table.cacheKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get cachedAt => $composableBuilder(
+    column: $table.cachedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedPayloadsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedPayloadsTable> {
+  $$CachedPayloadsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get cacheKey =>
+      $composableBuilder(column: $table.cacheKey, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get cachedAt =>
+      $composableBuilder(column: $table.cachedAt, builder: (column) => column);
+}
+
+class $$CachedPayloadsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedPayloadsTable,
+          CachedPayload,
+          $$CachedPayloadsTableFilterComposer,
+          $$CachedPayloadsTableOrderingComposer,
+          $$CachedPayloadsTableAnnotationComposer,
+          $$CachedPayloadsTableCreateCompanionBuilder,
+          $$CachedPayloadsTableUpdateCompanionBuilder,
+          (
+            CachedPayload,
+            BaseReferences<_$AppDatabase, $CachedPayloadsTable, CachedPayload>,
+          ),
+          CachedPayload,
+          PrefetchHooks Function()
+        > {
+  $$CachedPayloadsTableTableManager(
+    _$AppDatabase db,
+    $CachedPayloadsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedPayloadsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedPayloadsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedPayloadsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> cacheKey = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<DateTime> cachedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedPayloadsCompanion(
+                cacheKey: cacheKey,
+                payloadJson: payloadJson,
+                cachedAt: cachedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String cacheKey,
+                required String payloadJson,
+                required DateTime cachedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedPayloadsCompanion.insert(
+                cacheKey: cacheKey,
+                payloadJson: payloadJson,
+                cachedAt: cachedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedPayloadsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedPayloadsTable,
+      CachedPayload,
+      $$CachedPayloadsTableFilterComposer,
+      $$CachedPayloadsTableOrderingComposer,
+      $$CachedPayloadsTableAnnotationComposer,
+      $$CachedPayloadsTableCreateCompanionBuilder,
+      $$CachedPayloadsTableUpdateCompanionBuilder,
+      (
+        CachedPayload,
+        BaseReferences<_$AppDatabase, $CachedPayloadsTable, CachedPayload>,
+      ),
+      CachedPayload,
+      PrefetchHooks Function()
+    >;
+typedef $$PendingUsageSessionsTableCreateCompanionBuilder =
+    PendingUsageSessionsCompanion Function({
+      required String sessionId,
+      required String childId,
+      required String usageDate,
+      required DateTime startedAt,
+      required int durationSeconds,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$PendingUsageSessionsTableUpdateCompanionBuilder =
+    PendingUsageSessionsCompanion Function({
+      Value<String> sessionId,
+      Value<String> childId,
+      Value<String> usageDate,
+      Value<DateTime> startedAt,
+      Value<int> durationSeconds,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$PendingUsageSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $PendingUsageSessionsTable> {
+  $$PendingUsageSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get childId => $composableBuilder(
+    column: $table.childId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get usageDate => $composableBuilder(
+    column: $table.usageDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PendingUsageSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PendingUsageSessionsTable> {
+  $$PendingUsageSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get childId => $composableBuilder(
+    column: $table.childId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get usageDate => $composableBuilder(
+    column: $table.usageDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PendingUsageSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PendingUsageSessionsTable> {
+  $$PendingUsageSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumn<String> get childId =>
+      $composableBuilder(column: $table.childId, builder: (column) => column);
+
+  GeneratedColumn<String> get usageDate =>
+      $composableBuilder(column: $table.usageDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$PendingUsageSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PendingUsageSessionsTable,
+          PendingUsageSession,
+          $$PendingUsageSessionsTableFilterComposer,
+          $$PendingUsageSessionsTableOrderingComposer,
+          $$PendingUsageSessionsTableAnnotationComposer,
+          $$PendingUsageSessionsTableCreateCompanionBuilder,
+          $$PendingUsageSessionsTableUpdateCompanionBuilder,
+          (
+            PendingUsageSession,
+            BaseReferences<
+              _$AppDatabase,
+              $PendingUsageSessionsTable,
+              PendingUsageSession
+            >,
+          ),
+          PendingUsageSession,
+          PrefetchHooks Function()
+        > {
+  $$PendingUsageSessionsTableTableManager(
+    _$AppDatabase db,
+    $PendingUsageSessionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingUsageSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PendingUsageSessionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PendingUsageSessionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> sessionId = const Value.absent(),
+                Value<String> childId = const Value.absent(),
+                Value<String> usageDate = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<int> durationSeconds = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingUsageSessionsCompanion(
+                sessionId: sessionId,
+                childId: childId,
+                usageDate: usageDate,
+                startedAt: startedAt,
+                durationSeconds: durationSeconds,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sessionId,
+                required String childId,
+                required String usageDate,
+                required DateTime startedAt,
+                required int durationSeconds,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingUsageSessionsCompanion.insert(
+                sessionId: sessionId,
+                childId: childId,
+                usageDate: usageDate,
+                startedAt: startedAt,
+                durationSeconds: durationSeconds,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PendingUsageSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PendingUsageSessionsTable,
+      PendingUsageSession,
+      $$PendingUsageSessionsTableFilterComposer,
+      $$PendingUsageSessionsTableOrderingComposer,
+      $$PendingUsageSessionsTableAnnotationComposer,
+      $$PendingUsageSessionsTableCreateCompanionBuilder,
+      $$PendingUsageSessionsTableUpdateCompanionBuilder,
+      (
+        PendingUsageSession,
+        BaseReferences<
+          _$AppDatabase,
+          $PendingUsageSessionsTable,
+          PendingUsageSession
+        >,
+      ),
+      PendingUsageSession,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3694,4 +4820,8 @@ class $AppDatabaseManager {
       $$CachedModulesTableTableManager(_db, _db.cachedModules);
   $$CachedLessonsTableTableManager get cachedLessons =>
       $$CachedLessonsTableTableManager(_db, _db.cachedLessons);
+  $$CachedPayloadsTableTableManager get cachedPayloads =>
+      $$CachedPayloadsTableTableManager(_db, _db.cachedPayloads);
+  $$PendingUsageSessionsTableTableManager get pendingUsageSessions =>
+      $$PendingUsageSessionsTableTableManager(_db, _db.pendingUsageSessions);
 }

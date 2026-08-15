@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/islamic_decor.dart';
@@ -9,6 +8,7 @@ import '../../../theme/kids_ui.dart';
 import '../../auth/presentation/providers/auth_state.dart';
 import '../data/onboarding_preferences.dart';
 
+// Bounce ~1.1 с + короткая пауза, чтобы бренд успели увидеть.
 const _splashDuration = Duration(milliseconds: 2000);
 const _storageTimeout = Duration(seconds: 3);
 
@@ -42,12 +42,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     );
 
     _fade = CurvedAnimation(parent: _fadeController, curve: Curves.easeOut);
-    _scale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.82, end: 1.06), weight: 55),
-      TweenSequenceItem(tween: Tween(begin: 1.06, end: 1.0), weight: 45),
-    ]).animate(
-      CurvedAnimation(parent: _bounceController, curve: Curves.easeOut),
-    );
+    _scale =
+        TweenSequence<double>([
+          TweenSequenceItem(tween: Tween(begin: 0.82, end: 1.06), weight: 55),
+          TweenSequenceItem(tween: Tween(begin: 1.06, end: 1.0), weight: 45),
+        ]).animate(
+          CurvedAnimation(parent: _bounceController, curve: Curves.easeOut),
+        );
     _mascotSlide = Tween<double>(begin: 18, end: 0).animate(
       CurvedAnimation(parent: _bounceController, curve: Curves.easeOutCubic),
     );
@@ -112,22 +113,31 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 },
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Image.asset(
-                      'assets/images/mascot/mascot_happy.png',
-                      width: 148,
-                      height: 148,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.auto_stories_rounded,
-                        size: 96,
-                        color: AppColors.primary,
+                    // Маскот визуально тяжелее справа (поднятая рука слева) —
+                    // лёгкий сдвиг влево выравнивает тело с надписью.
+                    Transform.translate(
+                      offset: const Offset(-10, 0),
+                      child: Image.asset(
+                        'assets/images/mascot/mascot_happy.png',
+                        width: 148,
+                        height: 148,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.center,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.auto_stories_rounded,
+                          size: 96,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 18),
                     Text(
                       'Miftah',
-                      style: GoogleFonts.literata(
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
                         color: AppColors.primary,
                         fontSize: 44,
                         fontWeight: FontWeight.w700,
@@ -137,6 +147,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     const SizedBox(height: 6),
                     Text(
                       'Исламское обучение для детей',
+                      textAlign: TextAlign.center,
                       style: kidsUiTextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 15,

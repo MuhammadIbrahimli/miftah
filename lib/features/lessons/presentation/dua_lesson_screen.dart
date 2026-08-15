@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/feedback/audio_volume_binding.dart';
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
@@ -19,11 +19,14 @@ import '../domain/models/quiz_question.dart';
 import 'providers/lesson_detail.dart';
 import 'quiz_screen.dart';
 
-/// Акценты урока дуа — Soft Lavender.
+/// Акценты урока дуа — Quiet Sage (нейтральный для мальчиков и девочек).
 abstract final class _DuaLessonColors {
-  static const Color accent = Color(0xFF5A2080);
-  static const Color accentSoft = Color(0xFFF5EEF8);
-  static const Color accentBorder = Color(0xFFC9AAE0);
+  static const Color accent = Color(0xFF2C6A5A);
+  static const Color accentSoft = Color(0xFFE8F3EF);
+  static const Color accentBorder = Color(0xFFA9CDBF);
+
+  /// Кремовая «страница» как в Picture Book.
+  static const Color page = Color(0xFFFBF8F3);
 }
 
 String _duaCountLabel(int count) {
@@ -69,6 +72,7 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
   int? _highlightedIndex;
   int _maxReachedIndex = 0;
   String? _playingDuaId;
+  String? _loadedSingleAudioUrl;
   bool _isPlayingAll = false;
   bool _isPlaying = false;
   bool _isSaving = false;
@@ -82,6 +86,7 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
   @override
   void initState() {
     super.initState();
+    bindAudioPlayerVolume(ref, _audioPlayer);
     _playerStateSub = _audioPlayer.playerStateStream.listen((state) {
       final playing =
           state.playing &&
@@ -183,7 +188,13 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
         _markReached(index);
       });
       _scrollToDua(index);
-      await _audioPlayer.setAudioSource(_sourceForDua(dua));
+      final audioUrl = _audioUrl(dua.audioFile);
+      if (_loadedSingleAudioUrl != audioUrl) {
+        await _audioPlayer.setAudioSource(_sourceForDua(dua));
+        _loadedSingleAudioUrl = audioUrl;
+      } else {
+        await _audioPlayer.seek(Duration.zero);
+      }
       await _audioPlayer.play();
     } on Exception {
       if (!mounted) {
@@ -225,6 +236,7 @@ class _DuaLessonScreenState extends ConsumerState<DuaLessonScreen> {
         _markReached(withAudio.first.index);
       });
       _scrollToDua(withAudio.first.index);
+      _loadedSingleAudioUrl = null;
       await _audioPlayer.setAudioSource(
         ConcatenatingAudioSource(
           children: [for (final entry in withAudio) _sourceForDua(entry.dua)],
@@ -403,7 +415,8 @@ class _DuaLessonBody extends StatelessWidget {
       return Center(
         child: Text(
           'В этом уроке пока нет дуа',
-          style: GoogleFonts.fredoka(
+          style: TextStyle(
+            fontFamily: 'Fredoka',
             fontSize: 16,
             color: AppColors.textSecondary,
           ),
@@ -411,47 +424,50 @@ class _DuaLessonBody extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
-        Expanded(
-          child: ListView.separated(
-            controller: scrollController,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            itemCount: duas.length + 1,
-            separatorBuilder: (_, index) =>
-                SizedBox(height: index == 0 ? 14 : 10),
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return const _DuaIntroCard();
-              }
-              final duaIndex = index - 1;
-              final dua = duas[duaIndex];
-              final isDuaPlaying =
-                  playingDuaId == dua.id ||
-                  (isPlayingAll && highlightedIndex == duaIndex);
-              return KeyedSubtree(
-                key: duaKeyBuilder(duaIndex),
-                child: _DuaTile(
-                  index: duaIndex,
-                  dua: dua,
-                  isHighlighted: highlightedIndex == duaIndex,
-                  isPlaying: isDuaPlaying,
-                  onToggleAudio: dua.audioFile.isEmpty
-                      ? null
-                      : () => onToggleDua(dua, duaIndex),
-                ),
-              );
-            },
+    return ColoredBox(
+      color: _DuaLessonColors.page.withValues(alpha: 0.55),
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              controller: scrollController,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+              itemCount: duas.length + 1,
+              separatorBuilder: (_, index) =>
+                  SizedBox(height: index == 0 ? 16 : 14),
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return const _DuaIntroCard();
+                }
+                final duaIndex = index - 1;
+                final dua = duas[duaIndex];
+                final isDuaPlaying =
+                    playingDuaId == dua.id ||
+                    (isPlayingAll && highlightedIndex == duaIndex);
+                return KeyedSubtree(
+                  key: duaKeyBuilder(duaIndex),
+                  child: _DuaTile(
+                    index: duaIndex,
+                    dua: dua,
+                    isHighlighted: highlightedIndex == duaIndex,
+                    isPlaying: isDuaPlaying,
+                    onToggleAudio: dua.audioFile.isEmpty
+                        ? null
+                        : () => onToggleDua(dua, duaIndex),
+                  ),
+                );
+              },
+            ),
           ),
-        ),
-        LessonBottomAction(
-          label: 'Завершить урок',
-          onPressed: isSaving ? null : onComplete,
-          isLoading: isSaving,
-          accentColor: _DuaLessonColors.accent,
-        ),
-      ],
+          LessonBottomAction(
+            label: 'Страница прочитана',
+            onPressed: isSaving ? null : onComplete,
+            isLoading: isSaving,
+            accentColor: _DuaLessonColors.accent,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -461,28 +477,51 @@ class _DuaIntroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return KidsCard(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      decoration: BoxDecoration(
+        color: _DuaLessonColors.page,
+        borderRadius: BorderRadius.circular(AppRadius.kidsCard),
+        border: Border.all(color: _DuaLessonColors.accentBorder),
+        boxShadow: [
+          BoxShadow(
+            color: _DuaLessonColors.accent.withValues(alpha: 0.1),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Column(
         children: [
-          Icon(
-            Icons.favorite_rounded,
-            color: _DuaLessonColors.accent.withValues(alpha: 0.85),
-            size: 28,
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _DuaLessonColors.accentSoft,
+              border: Border.all(color: _DuaLessonColors.accentBorder),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.volunteer_activism_rounded,
+              size: 28,
+              color: _DuaLessonColors.accent.withValues(alpha: 0.9),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Text(
-            'Вспомни Аллаха спокойно',
-            style: GoogleFonts.literata(
-              fontSize: 18,
+            'Помяни Аллаха спокойно',
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 20,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            'Слушай, повторяй и запоминай добрые слова',
+            'Слушай, повторяй и запоминай добрые слова на этой странице',
             style: kidsUiTextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -515,25 +554,25 @@ class _DuaTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+      padding: const EdgeInsets.fromLTRB(18, 20, 16, 20),
       decoration: BoxDecoration(
         color: isHighlighted
             ? _DuaLessonColors.accentSoft
-            : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+            : _DuaLessonColors.page,
+        borderRadius: BorderRadius.circular(AppRadius.kidsCard),
         border: Border.all(
           color: isHighlighted
               ? _DuaLessonColors.accentBorder
-              : AppColors.border,
-          width: isHighlighted ? 1.5 : 1,
+              : const Color(0xFFE4DCE8),
+          width: isHighlighted ? 2 : 1.2,
         ),
         boxShadow: [
           BoxShadow(
             color: _DuaLessonColors.accent.withValues(
-              alpha: isHighlighted ? 0.1 : 0.04,
+              alpha: isHighlighted ? 0.12 : 0.06,
             ),
-            blurRadius: isHighlighted ? 16 : 8,
-            offset: const Offset(0, 2),
+            blurRadius: isHighlighted ? 18 : 12,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -543,13 +582,13 @@ class _DuaTile extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: isHighlighted
                       ? _DuaLessonColors.accent
                       : _DuaLessonColors.accentSoft,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                   border: Border.all(
                     color: isHighlighted
                         ? _DuaLessonColors.accent
@@ -559,8 +598,9 @@ class _DuaTile extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   '${index + 1}',
-                  style: GoogleFonts.fredoka(
-                    fontSize: 12,
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: isHighlighted
                         ? AppColors.surface
@@ -568,13 +608,14 @@ class _DuaTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: dua.title.isNotEmpty
                     ? Text(
                         dua.title,
-                        style: GoogleFonts.literata(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
                         ),
@@ -585,31 +626,32 @@ class _DuaTile extends StatelessWidget {
             ],
           ),
           if (dua.arabicText.isNotEmpty) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               dua.arabicText,
               style: arabicTextStyle(
-                fontSize: 22,
+                fontSize: 24,
                 color: _DuaLessonColors.accent,
-              ).copyWith(height: 1.9),
+              ).copyWith(height: 1.95),
               textAlign: TextAlign.right,
               textDirection: TextDirection.rtl,
             ),
           ],
           if (dua.transliteration.isNotEmpty ||
               dua.translationRu.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Container(
               height: 1,
-              color: _DuaLessonColors.accentBorder.withValues(alpha: 0.55),
+              color: _DuaLessonColors.accentBorder.withValues(alpha: 0.45),
             ),
           ],
           if (dua.transliteration.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Text(
               dua.transliteration,
-              style: GoogleFonts.fredoka(
-                fontSize: 13,
+              style: TextStyle(
+                fontFamily: 'Fredoka',
+                fontSize: 14,
                 fontStyle: FontStyle.italic,
                 color: AppColors.textSecondary,
                 height: 1.5,
@@ -617,14 +659,15 @@ class _DuaTile extends StatelessWidget {
             ),
           ],
           if (dua.translationRu.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               dua.translationRu,
-              style: GoogleFonts.fredoka(
-                fontSize: 14,
+              style: TextStyle(
+                fontFamily: 'Fredoka',
+                fontSize: 15,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textPrimary,
-                height: 1.5,
+                height: 1.55,
               ),
             ),
           ],

@@ -6,7 +6,7 @@ part of 'badges_repository.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$badgesRepositoryHash() => r'dc1dc68093080f60d8f447fdd7fc5a4f66529d8c';
+String _$badgesRepositoryHash() => r'35f0cecfe32c9f91fef60f722d8b9bbd4ea1fce7';
 
 /// Провайдер [BadgesRepository].
 ///

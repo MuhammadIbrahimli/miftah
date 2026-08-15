@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -78,7 +77,8 @@ class ModuleLessonsScreen extends ConsumerWidget {
             return Center(
               child: Text(
                 'Модуль не найден',
-                style: GoogleFonts.fredoka(
+                style: TextStyle(
+                  fontFamily: 'Fredoka',
                   fontSize: 16,
                   color: AppColors.textSecondary,
                 ),
@@ -204,7 +204,8 @@ class _ModuleLessonsBody extends StatelessWidget {
                     children: [
                       Text(
                         module.title,
-                        style: GoogleFonts.literata(
+                        style: TextStyle(
+                          fontFamily: 'Literata',
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
@@ -212,7 +213,8 @@ class _ModuleLessonsBody extends StatelessWidget {
                       ),
                       Text(
                         '$completedCount из $total завершено',
-                        style: GoogleFonts.fredoka(
+                        style: TextStyle(
+                          fontFamily: 'Fredoka',
                           fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
@@ -230,7 +232,8 @@ class _ModuleLessonsBody extends StatelessWidget {
               ? Center(
                   child: Text(
                     'В этом модуле пока нет уроков',
-                    style: GoogleFonts.fredoka(
+                    style: TextStyle(
+                      fontFamily: 'Fredoka',
                       fontSize: 16,
                       color: AppColors.textSecondary,
                     ),
@@ -289,7 +292,8 @@ class _ProgressRing extends StatelessWidget {
         child: Center(
           child: Text(
             '$percent%',
-            style: GoogleFonts.fredoka(
+            style: TextStyle(
+              fontFamily: 'Fredoka',
               fontSize: 10,
               fontWeight: FontWeight.w800,
               color: AppColors.primary,

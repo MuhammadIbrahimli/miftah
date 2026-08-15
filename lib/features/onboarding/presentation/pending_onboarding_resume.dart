@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/router/app_router.dart';
 import '../../auth/presentation/providers/auth_state.dart';
 import '../../profiles/data/children_repository.dart';
+import '../../profiles/presentation/providers/active_child_session.dart';
 import '../../profiles/presentation/providers/children_list.dart';
 import '../data/child_learning_preferences.dart';
 import '../data/onboarding_preferences.dart';
@@ -22,7 +23,8 @@ class PendingOnboardingResume extends ConsumerStatefulWidget {
       _PendingOnboardingResumeState();
 }
 
-class _PendingOnboardingResumeState extends ConsumerState<PendingOnboardingResume> {
+class _PendingOnboardingResumeState
+    extends ConsumerState<PendingOnboardingResume> {
   bool _isProcessing = false;
 
   @override
@@ -56,11 +58,13 @@ class _PendingOnboardingResumeState extends ConsumerState<PendingOnboardingResum
         return;
       }
 
-      final child = await ref.read(childrenRepositoryProvider).createChild(
-        name: pending.name,
-        age: pending.age,
-        avatarId: pending.avatarId,
-      );
+      final child = await ref
+          .read(childrenRepositoryProvider)
+          .createChild(
+            name: pending.name,
+            age: pending.age,
+            avatarId: pending.avatarId,
+          );
 
       await ref
           .read(childLearningPreferencesProvider)
@@ -68,6 +72,7 @@ class _PendingOnboardingResumeState extends ConsumerState<PendingOnboardingResum
       await ref.read(pendingOnboardingStorageProvider).clear();
       await ref.read(onboardingPreferencesProvider).markOnboardingSeen();
       ref.invalidate(childrenListProvider);
+      ref.read(activeChildIdProvider.notifier).select(child.id);
 
       final router = ref.read(appRouterProvider);
       router.go('/child/${child.id}/learn');

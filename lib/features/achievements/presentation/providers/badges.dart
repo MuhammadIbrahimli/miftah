@@ -10,7 +10,18 @@ part 'badges.g.dart';
 class Badges extends _$Badges {
   @override
   Future<List<Badge>> build(String childId) {
-    return ref.watch(badgesRepositoryProvider).getBadges(childId);
+    var disposed = false;
+    ref.onDispose(() => disposed = true);
+    return ref
+        .watch(badgesRepositoryProvider)
+        .watchBadges(
+          childId,
+          onRevalidated: (fresh) {
+            if (!disposed) {
+              state = AsyncData(fresh);
+            }
+          },
+        );
   }
 
   /// Перезагружает бейджи с сервера.

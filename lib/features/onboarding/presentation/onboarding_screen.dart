@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/onboarding_preferences.dart';
+import '../../profiles/presentation/providers/active_child_session.dart';
 import 'providers/onboarding_quiz_notifier.dart';
 import 'widgets/age_question_screen.dart';
 import 'widgets/child_info_screen.dart';
@@ -87,9 +88,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           if (childId == null) {
             return;
           }
+          final router = GoRouter.of(context);
           await ref.read(onboardingPreferencesProvider).markOnboardingSeen();
-          if (context.mounted) {
-            context.go('/child/$childId/learn');
+          ref.read(activeChildIdProvider.notifier).select(childId);
+          if (mounted) {
+            router.go('/child/$childId/learn');
           }
         },
       ),
@@ -103,14 +106,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       onboardingQuizNotifierProvider.select((state) => state.pageIndex),
     );
 
-    ref.listen(onboardingQuizNotifierProvider.select((state) => state.pageIndex), (
-      previous,
-      next,
-    ) {
-      if (previous != next) {
-        _syncPage(next);
-      }
-    });
+    ref.listen(
+      onboardingQuizNotifierProvider.select((state) => state.pageIndex),
+      (previous, next) {
+        if (previous != next) {
+          _syncPage(next);
+        }
+      },
+    );
 
     return PageView.builder(
       controller: _pageController,

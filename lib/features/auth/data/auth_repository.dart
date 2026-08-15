@@ -1,6 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/database/app_database.dart';
+import '../../../core/database/providers.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/auth_interceptor.dart';
 import '../../../core/network/providers.dart';
@@ -11,13 +13,20 @@ part 'auth_repository.g.dart';
 /// Репозиторий аутентификации: register / login / logout.
 class AuthRepository {
   /// Создаёт репозиторий с HTTP-клиентом и secure storage.
-  AuthRepository({required this.apiClient, required this.secureStorage});
+  AuthRepository({
+    required this.apiClient,
+    required this.secureStorage,
+    this.database,
+  });
 
   /// HTTP-клиент для auth-эндпоинтов.
   final ApiClient apiClient;
 
   /// Хранилище Bearer-токена.
   final FlutterSecureStorage secureStorage;
+
+  /// Локальный профильный кэш, очищаемый при logout.
+  final AppDatabase? database;
 
   /// Регистрирует родителя и сохраняет токен при успехе.
   Future<AuthResponse> register({
@@ -37,6 +46,7 @@ class AuthRepository {
 
     final auth = AuthResponse.fromJson(_asJsonMap(response.data));
     await secureStorage.write(key: kAuthTokenStorageKey, value: auth.token);
+    apiClient.cacheAuthToken(auth.token);
     return auth;
   }
 
@@ -52,6 +62,7 @@ class AuthRepository {
 
     final auth = AuthResponse.fromJson(_asJsonMap(response.data));
     await secureStorage.write(key: kAuthTokenStorageKey, value: auth.token);
+    apiClient.cacheAuthToken(auth.token);
     return auth;
   }
 
@@ -59,11 +70,13 @@ class AuthRepository {
   Future<void> logout() async {
     await apiClient.post<Map<String, dynamic>>('/auth/logout');
     await secureStorage.delete(key: kAuthTokenStorageKey);
+    apiClient.clearAuthToken();
+    await database?.clearProfileData();
   }
 
   /// Проверяет, сохранён ли Bearer-токен локально.
   Future<bool> hasToken() async {
-    final token = await secureStorage.read(key: kAuthTokenStorageKey);
+    final token = await apiClient.readAuthToken();
     return token != null && token.isNotEmpty;
   }
 
@@ -84,5 +97,6 @@ AuthRepository authRepository(AuthRepositoryRef ref) {
   return AuthRepository(
     apiClient: ref.watch(apiClientProvider),
     secureStorage: ref.watch(secureStorageProvider),
+    database: ref.watch(appDatabaseProvider),
   );
 }

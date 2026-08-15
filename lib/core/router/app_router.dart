@@ -14,8 +14,13 @@ import '../../features/lessons/presentation/story_lesson_screen.dart';
 import '../../features/lessons/presentation/surah_lesson_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
+import '../../features/parent/presentation/about_app_screen.dart';
+import '../../features/parent/presentation/notifications_settings_screen.dart';
 import '../../features/parent/presentation/parent_dashboard_screen.dart';
+import '../../features/parent/presentation/parent_security_screen.dart';
+import '../../features/parent/presentation/time_limit_screen.dart';
 import '../../features/profiles/presentation/child_profile_tab_screen.dart';
+import '../../features/profiles/presentation/my_style_screen.dart';
 import '../../features/profiles/presentation/profiles_screen.dart';
 import '../../shared/widgets/main_shell_scaffold.dart';
 import '../../shared/widgets/widget_gallery_screen.dart';
@@ -108,6 +113,28 @@ GoRouter appRouter(AppRouterRef ref) {
         path: '/parent',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const ParentDashboardScreen(),
+        routes: [
+          GoRoute(
+            path: 'time',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) => const TimeLimitScreen(),
+          ),
+          GoRoute(
+            path: 'notifications',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) => const NotificationsSettingsScreen(),
+          ),
+          GoRoute(
+            path: 'security',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) => const ParentSecurityScreen(),
+          ),
+          GoRoute(
+            path: 'about',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) => const AboutAppScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: '/letter-lesson/:childId/:lessonId',
@@ -208,6 +235,16 @@ GoRouter appRouter(AppRouterRef ref) {
                       final childId = state.pathParameters['childId']!;
                       return ChildProfileTabScreen(childId: childId);
                     },
+                    routes: [
+                      GoRoute(
+                        path: 'style',
+                        parentNavigatorKey: _rootNavigatorKey,
+                        builder: (context, state) {
+                          final childId = state.pathParameters['childId']!;
+                          return MyStyleScreen(childId: childId);
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),

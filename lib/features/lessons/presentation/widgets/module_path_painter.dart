@@ -41,10 +41,7 @@ abstract final class ModulePathTileCache {
 /// Painter, рисующий тайл из [ModulePathTileCache] без повторной геометрии.
 class CachedModulePathPainter extends CustomPainter {
   /// Создаёт кэширующий painter для [tileIndex] и [theme].
-  const CachedModulePathPainter({
-    required this.tileIndex,
-    required this.theme,
-  });
+  const CachedModulePathPainter({required this.tileIndex, required this.theme});
 
   /// Индекс тайла снизу вверх (0 — старт).
   final int tileIndex;
@@ -75,9 +72,7 @@ class ContinuousModulePathPainter extends CustomPainter {
   ///
   /// [tileHeight] — высота одного тайла; фаза волны совпадает с
   /// [LessonPathGeometry.pathX] внутри тайла.
-  const ContinuousModulePathPainter({
-    required this.tileHeight,
-  });
+  const ContinuousModulePathPainter({required this.tileHeight});
 
   /// Высота тайла фона (период волны тропы).
   final double tileHeight;
@@ -186,10 +181,7 @@ class ContinuousModulePathPainter extends CustomPainter {
 /// Тропа рисуется [ContinuousModulePathPainter] поверх всех тайлов.
 class ModulePathPainter extends CustomPainter {
   /// Создаёт painter тайла [tileIndex] для темы [theme].
-  const ModulePathPainter({
-    required this.tileIndex,
-    required this.theme,
-  });
+  const ModulePathPainter({required this.tileIndex, required this.theme});
 
   /// Индекс тайла снизу вверх (0 — старт).
   final int tileIndex;
@@ -371,11 +363,7 @@ class ModulePathPainter extends CustomPainter {
         wall,
       );
       canvas.drawArc(
-        Rect.fromCenter(
-          center: base.translate(dx, -32),
-          width: 14,
-          height: 12,
-        ),
+        Rect.fromCenter(center: base.translate(dx, -32), width: 14, height: 12),
         math.pi,
         math.pi,
         true,
@@ -496,13 +484,29 @@ class ModulePathPainter extends CustomPainter {
     if (tileIndex.isEven) {
       _drawOpenBook(canvas, Offset(size.width * 0.12, size.height * 0.36));
       _drawQuill(canvas, Offset(size.width * 0.86, size.height * 0.28));
-      _drawLetterTile(canvas, Offset(size.width * 0.88, size.height * 0.62), 'ا');
-      _drawLetterTile(canvas, Offset(size.width * 0.14, size.height * 0.72), 'ب');
+      _drawLetterTile(
+        canvas,
+        Offset(size.width * 0.88, size.height * 0.62),
+        'ا',
+      );
+      _drawLetterTile(
+        canvas,
+        Offset(size.width * 0.14, size.height * 0.72),
+        'ب',
+      );
     } else {
       _drawOpenBook(canvas, Offset(size.width * 0.86, size.height * 0.40));
       _drawQuill(canvas, Offset(size.width * 0.14, size.height * 0.26));
-      _drawLetterTile(canvas, Offset(size.width * 0.12, size.height * 0.60), 'ت');
-      _drawLetterTile(canvas, Offset(size.width * 0.86, size.height * 0.74), 'ث');
+      _drawLetterTile(
+        canvas,
+        Offset(size.width * 0.12, size.height * 0.60),
+        'ت',
+      );
+      _drawLetterTile(
+        canvas,
+        Offset(size.width * 0.86, size.height * 0.74),
+        'ث',
+      );
     }
   }
 
@@ -545,16 +549,16 @@ class ModulePathPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
-    final builder = ui.ParagraphBuilder(
-      ui.ParagraphStyle(textAlign: TextAlign.center),
-    )..pushStyle(
-        ui.TextStyle(
-          color: ModulePathPalette.decorDark,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
-      )
-      ..addText(glyph);
+    final builder =
+        ui.ParagraphBuilder(ui.ParagraphStyle(textAlign: TextAlign.center))
+          ..pushStyle(
+            ui.TextStyle(
+              color: ModulePathPalette.decorDark,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          )
+          ..addText(glyph);
     final paragraph = builder.build()
       ..layout(const ui.ParagraphConstraints(width: 36));
     canvas.drawParagraph(paragraph, c.translate(-18, -12));
@@ -655,12 +659,12 @@ class ModulePathPainter extends CustomPainter {
 
   void _paintDuaDecor(Canvas canvas, Size size) {
     if (tileIndex.isEven) {
-      _drawCrescent(canvas, Offset(size.width * 0.86, size.height * 0.15));
+      _drawLantern(canvas, Offset(size.width * 0.86, size.height * 0.18));
       _drawLantern(canvas, Offset(size.width * 0.12, size.height * 0.32));
       _drawBeads(canvas, Offset(size.width * 0.14, size.height * 0.68));
       _drawHands(canvas, Offset(size.width * 0.86, size.height * 0.72));
     } else {
-      _drawCrescent(canvas, Offset(size.width * 0.14, size.height * 0.17));
+      _drawLantern(canvas, Offset(size.width * 0.14, size.height * 0.20));
       _drawLantern(canvas, Offset(size.width * 0.88, size.height * 0.34));
       _drawBeads(canvas, Offset(size.width * 0.86, size.height * 0.64));
       _drawHands(canvas, Offset(size.width * 0.14, size.height * 0.74));
@@ -744,11 +748,7 @@ class ModulePathPainter extends CustomPainter {
         p,
       );
     }
-    canvas.drawCircle(
-      c,
-      1.8,
-      Paint()..color = ModulePathPalette.decorGold,
-    );
+    canvas.drawCircle(c, 1.8, Paint()..color = ModulePathPalette.decorGold);
   }
 
   @override

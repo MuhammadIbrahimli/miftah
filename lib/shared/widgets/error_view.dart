@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
@@ -40,7 +39,8 @@ class ErrorView extends StatelessWidget {
             const SizedBox(height: AppSpacing.m),
             Text(
               'Что-то пошло не так',
-              style: GoogleFonts.literata(
+              style: TextStyle(
+                fontFamily: 'Literata',
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary,

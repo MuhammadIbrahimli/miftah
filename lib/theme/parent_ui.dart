@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import '../core/theme/app_radius.dart';
+import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 
 /// Цвета спокойного «взрослого» UI (кабинет родителя, PIN).
@@ -13,11 +14,11 @@ abstract final class ParentColors {
   /// Поверхность карточек.
   static const Color surface = Color(0xFFFFFFFF);
 
-  /// Приглушённый акцент (тот же green, чуть спокойнее в использовании).
-  static const Color accent = AppColors.primary;
+  /// Приглушённый акцент (следует активной палитре приложения).
+  static Color get accent => AppColors.primary;
 
   /// Вторичный текст.
-  static const Color muted = AppColors.textSecondary;
+  static Color get muted => AppColors.textSecondary;
 
   /// Тонкая обводка.
   static const Color border = Color(0xFFE2E5E0);
@@ -27,13 +28,14 @@ abstract final class ParentColors {
 TextStyle parentTextStyle({
   double fontSize = 15,
   FontWeight fontWeight = FontWeight.w600,
-  Color color = AppColors.textPrimary,
+  Color? color,
   double? height,
 }) {
-  return GoogleFonts.fredoka(
+  return TextStyle(
+    fontFamily: 'Fredoka',
     fontSize: fontSize,
     fontWeight: fontWeight,
-    color: color,
+    color: color ?? AppColors.textPrimary,
     height: height,
   );
 }
@@ -87,7 +89,8 @@ class ParentTopBar extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.literata(
+                    style: TextStyle(
+                      fontFamily: 'Literata',
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       color: ParentColors.accent,
@@ -270,4 +273,371 @@ class ParentButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Нижний отступ прокрутки с учётом системной панели жестов.
+EdgeInsets parentScrollPadding(BuildContext context) {
+  final bottom = MediaQuery.viewPaddingOf(context).bottom;
+  return EdgeInsets.fromLTRB(
+    AppSpacing.m + 4,
+    AppSpacing.xs,
+    AppSpacing.m + 4,
+    AppSpacing.l + 4 + bottom,
+  );
+}
+
+/// Карточка секции настроек.
+class ParentSectionCard extends StatelessWidget {
+  /// Создаёт карточку секции.
+  const ParentSectionCard({required this.children, this.title, super.key});
+
+  /// Заголовок секции.
+  final String? title;
+
+  /// Строки секции.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return ParentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Text(
+                title!,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: ParentColors.accent,
+                ),
+              ),
+            ),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+/// Строка настройки в кабинете родителя.
+class ParentSettingRow extends StatelessWidget {
+  /// Создаёт строку.
+  const ParentSettingRow({
+    required this.icon,
+    required this.label,
+    this.value,
+    this.color,
+    this.onTap,
+    this.isLoading = false,
+    super.key,
+  });
+
+  /// Иконка слева.
+  final IconData icon;
+
+  /// Подпись.
+  final String label;
+
+  /// Значение справа.
+  final String? value;
+
+  /// Цвет акцента (для опасных действий).
+  final Color? color;
+
+  /// Обработчик нажатия.
+  final VoidCallback? onTap;
+
+  /// Индикатор загрузки.
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor = color ?? AppColors.textPrimary;
+    final iconColor = color ?? ParentColors.accent;
+    final iconBg = color == null
+        ? AppColors.primaryLight
+        : color!.withValues(alpha: 0.12);
+    final semanticsLabel = value == null ? label : '$label, $value';
+
+    return Semantics(
+      button: onTap != null,
+      label: semanticsLabel,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: AppSpacing.s + 3,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(AppRadius.small + 2),
+                    ),
+                    child: Icon(icon, size: 17, color: iconColor),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: parentTextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+                  ),
+                  if (isLoading)
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: textColor,
+                      ),
+                    )
+                  else ...[
+                    if (value != null)
+                      Flexible(
+                        child: Text(
+                          value!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: parentTextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: ParentColors.muted,
+                          ),
+                        ),
+                      ),
+                    if (onTap != null) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: ParentColors.muted.withValues(alpha: 0.85),
+                      ),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Разделитель строк настроек.
+class ParentSettingDivider extends StatelessWidget {
+  /// Создаёт разделитель.
+  const ParentSettingDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16),
+      child: Divider(height: 1, thickness: 1, color: ParentColors.border),
+    );
+  }
+}
+
+/// Ошибка кабинета родителя.
+class ParentErrorView extends StatelessWidget {
+  /// Создаёт блок ошибки.
+  const ParentErrorView({required this.message, this.onRetry, super.key});
+
+  /// Текст ошибки.
+  final String message;
+
+  /// Повтор загрузки.
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.l),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 40, color: AppColors.error),
+          const SizedBox(height: AppSpacing.m),
+          Text(
+            'Не удалось загрузить кабинет',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: ParentColors.accent,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: parentTextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: ParentColors.muted,
+              height: 1.4,
+            ),
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(height: AppSpacing.l),
+            ParentButton(
+              label: 'Повторить',
+              onPressed: onRetry,
+              variant: ParentButtonVariant.outline,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Пустое состояние кабинета родителя.
+class ParentEmptyState extends StatelessWidget {
+  /// Создаёт пустое состояние.
+  const ParentEmptyState({
+    required this.title,
+    this.subtitle,
+    this.icon = Icons.inbox_rounded,
+    this.action,
+    super.key,
+  });
+
+  /// Заголовок.
+  final String title;
+
+  /// Пояснение.
+  final String? subtitle;
+
+  /// Иконка.
+  final IconData icon;
+
+  /// Действие под текстом.
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primaryLight,
+            ),
+            child: Icon(icon, color: ParentColors.accent),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: ParentColors.accent,
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              subtitle!,
+              textAlign: TextAlign.center,
+              style: parentTextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: ParentColors.muted,
+                height: 1.4,
+              ),
+            ),
+          ],
+          if (action != null) ...[const SizedBox(height: 16), action!],
+        ],
+      ),
+    );
+  }
+}
+
+/// Диалог подтверждения в стиле родителя.
+Future<bool> showParentConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmLabel = 'Подтвердить',
+  ParentButtonVariant confirmVariant = ParentButtonVariant.filled,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      return Dialog(
+        backgroundColor: ParentColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: ParentColors.accent,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: parentTextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: ParentColors.muted,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ParentButton(
+                label: confirmLabel,
+                variant: confirmVariant,
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+              ),
+              const SizedBox(height: 10),
+              ParentButton(
+                label: 'Отмена',
+                variant: ParentButtonVariant.outline,
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return result ?? false;
 }
