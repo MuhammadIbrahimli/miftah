@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/module_colors.dart';
 import '../../../../shared/widgets/module_icons.dart';
 import '../../../../theme/kids_ui.dart';
 import 'onboarding_hero_image.dart';
@@ -40,17 +41,24 @@ class GoalQuestionScreen extends StatefulWidget {
     ),
     (
       moduleId: 'dua',
-      label: 'Дуа и адабы',
+      label: 'Азкары и адабы',
       icon: ModuleIcons.fallbackIconFor('dua'),
       iconAsset: ModuleIcons.assetFor('dua'),
       color: ModuleIcons.accentColorFor('dua'),
+    ),
+    (
+      moduleId: 'god_names',
+      label: 'Имена Аллаха',
+      icon: ModuleIcons.fallbackIconFor('god_names'),
+      iconAsset: ModuleIcons.assetFor('god_names'),
+      color: ModuleIcons.accentColorFor('god_names'),
     ),
     (
       moduleId: null,
       label: 'Всё по шагам',
       icon: Icons.auto_stories_rounded,
       iconAsset: null,
-      color: const Color(0xFF1A4080),
+      color: ModuleColors.storiesAccent,
     ),
   ];
 
@@ -97,7 +105,7 @@ class _GoalQuestionScreenState extends State<GoalQuestionScreen> {
               fontFamily: 'Literata',
               fontSize: 26,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.textPrimary,
               height: 1.2,
             ),
           ),
@@ -180,7 +188,7 @@ class _GoalCard extends StatelessWidget {
                   fontFamily: 'Literata',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),

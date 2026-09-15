@@ -1,8 +1,12 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miftah/core/database/app_database.dart';
+import 'package:miftah/core/feedback/ui_feedback.dart';
 import 'package:miftah/core/network/api_client.dart';
+import 'package:miftah/features/lessons/data/srs_queue_store.dart';
 import 'package:miftah/features/lessons/domain/models/letter.dart';
 import 'package:miftah/features/lessons/domain/models/lesson.dart';
 import 'package:miftah/features/lessons/domain/models/lesson_content.dart';
@@ -59,13 +63,45 @@ void main() {
   }
 
   List<Override> overrides({ProgressRepository? progressRepository}) {
+    final db = AppDatabase.forExecutor(NativeDatabase.memory());
     return [
       lessonDetailProvider(
         'alif-ba',
       ).overrideWith(() => _FakeLessonDetail(sampleLesson)),
+      uiFeedbackProvider.overrideWithValue(UiFeedback(soundEnabled: false)),
+      srsQueueStoreProvider.overrideWithValue(SrsQueueStore(db)),
       if (progressRepository != null)
         progressRepositoryProvider.overrideWithValue(progressRepository),
     ];
+  }
+
+  Future<void> completeFindMatch(
+    WidgetTester tester, {
+    required String letterId,
+    required String glyph,
+  }) async {
+    final finder = find.byKey(ValueKey('letter_find_glyph_${letterId}_$glyph'));
+    expect(finder, findsOneWidget);
+    final scrollables = find.descendant(
+      of: find.byType(PageView),
+      matching: find.byType(Scrollable),
+    );
+    if (scrollables.evaluate().isNotEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        120,
+        scrollable: scrollables.last,
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  void setTallViewport(WidgetTester tester) {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
   }
 
   testWidgets('LetterLessonScreen показывает букву и кнопку Далее', (
@@ -86,16 +122,35 @@ void main() {
     expect(find.text('Алиф'), findsOneWidget);
     expect(find.text('1 из 2'), findsOneWidget);
     expect(find.text('Отдельная'), findsOneWidget);
-    expect(find.text('В начале'), findsOneWidget);
-    expect(find.text('В середине'), findsOneWidget);
-    expect(find.text('В конце'), findsOneWidget);
+    expect(find.text('Найди такую же'), findsOneWidget);
     expect(find.text('Далее'), findsOneWidget);
     expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+  });
+
+  testWidgets('без микро-действия нельзя перейти на следующую букву', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overrides(),
+        child: app(
+          const LetterLessonScreen(childId: 'child-1', lessonId: 'alif-ba'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Далее'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('1 из 2'), findsOneWidget);
+    expect(find.text('Найди такую же'), findsOneWidget);
   });
 
   testWidgets(
     'LetterLessonScreen на последней букве показывает Завершить урок',
     (tester) async {
+      setTallViewport(tester);
       await tester.pumpWidget(
         ProviderScope(
           overrides: overrides(),
@@ -106,6 +161,7 @@ void main() {
       );
 
       await tester.pumpAndSettle();
+      await completeFindMatch(tester, letterId: 'letter-alif', glyph: 'ا');
       await tester.tap(find.text('Далее'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
@@ -117,9 +173,10 @@ void main() {
     },
   );
 
-  testWidgets('LetterLessonScreen сохраняет прогресс и показывает результат', (
+  testWidgets('LetterLessonScreen без квиза сохраняет максимум 1★', (
     tester,
   ) async {
+    setTallViewport(tester);
     final fakeProgress = _FakeProgressRepository();
 
     await tester.pumpWidget(
@@ -132,9 +189,11 @@ void main() {
     );
 
     await tester.pumpAndSettle();
+    await completeFindMatch(tester, letterId: 'letter-alif', glyph: 'ا');
     await tester.tap(find.text('Далее'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await completeFindMatch(tester, letterId: 'letter-ba', glyph: 'ب');
     await tester.tap(find.text('Завершить урок'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -142,9 +201,8 @@ void main() {
     expect(fakeProgress.calls, 1);
     expect(fakeProgress.lastChildId, 'child-1');
     expect(fakeProgress.lastLessonId, 'alif-ba');
-    expect(fakeProgress.lastStars, 3);
+    expect(fakeProgress.lastStars, 1);
     expect(find.text('Страница открыта!'), findsOneWidget);
-    expect(find.text('На странице засияли 3 звезды'), findsOneWidget);
     expect(find.text('К главам'), findsOneWidget);
   });
 
@@ -159,6 +217,7 @@ void main() {
       status: 'approved',
       content: const LessonContent(letters: []),
     );
+    final db = AppDatabase.forExecutor(NativeDatabase.memory());
 
     await tester.pumpWidget(
       ProviderScope(
@@ -166,6 +225,8 @@ void main() {
           lessonDetailProvider(
             'empty',
           ).overrideWith(() => _FakeLessonDetail(emptyLesson)),
+          uiFeedbackProvider.overrideWithValue(UiFeedback(soundEnabled: false)),
+          srsQueueStoreProvider.overrideWithValue(SrsQueueStore(db)),
         ],
         child: app(
           const LetterLessonScreen(childId: 'child-1', lessonId: 'empty'),
@@ -176,6 +237,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('В этом уроке пока нет букв'), findsOneWidget);
+  });
+
+  testWidgets('крупный textScaler не даёт overflow на LetterLessonScreen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overrides(),
+        child: MaterialApp(
+          builder: (context, child) {
+            return MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2.0)),
+              child: child!,
+            );
+          },
+          home: const LetterLessonScreen(
+            childId: 'child-1',
+            lessonId: 'alif-ba',
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Алиф'), findsOneWidget);
+    expect(find.text('Найди такую же'), findsOneWidget);
+    expect(find.text('Далее'), findsOneWidget);
   });
 }
 

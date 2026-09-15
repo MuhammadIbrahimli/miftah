@@ -12,8 +12,10 @@ import '../../../shared/widgets/error_view.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
 import '../../../shared/widgets/seal_key_icon.dart';
 import '../../../shared/widgets/skeletons/badge_card_skeleton.dart';
+import '../../../shared/widgets/streak_calendar_strip.dart';
 import '../../../theme/kids_ui.dart';
 import '../../lessons/domain/models/module_summary.dart';
+import '../../lessons/domain/streak_calendar.dart';
 import '../../lessons/presentation/providers/modules.dart';
 import '../../profiles/presentation/providers/children_list.dart';
 import '../../progress/domain/models/progress.dart' as models;
@@ -183,9 +185,14 @@ class _AchievementsBody extends StatelessWidget {
         modules: modules,
       ),
       const SizedBox(height: 12),
-      _StreakCard(
+      StreakCalendarStrip(
+        key: kStreakCalendarStripKey,
         currentStreak: currentStreak,
-        lastActivityDate: lastActivityDate,
+        days: buildStreakCalendarDays(
+          currentStreak: currentStreak,
+          lastActivityDate: lastActivityDate,
+          progress: progress,
+        ),
       ),
       const SizedBox(height: 22),
       Text(
@@ -503,221 +510,6 @@ class _MiniRing extends StatelessWidget {
   }
 }
 
-class _StreakCard extends StatelessWidget {
-  const _StreakCard({required this.currentStreak, this.lastActivityDate});
-
-  final int currentStreak;
-  final DateTime? lastActivityDate;
-
-  static const _dayLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-  static Color get _fire => AppColors.streak;
-
-  /// Индексы дней текущей недели (Пн=0…Вс=6), входящие в стрик.
-  static Set<int> streakWeekDays({
-    required int currentStreak,
-    required DateTime anchor,
-  }) {
-    if (currentStreak <= 0) {
-      return {};
-    }
-    final todayIndex = anchor.weekday - 1;
-    final filled = <int>{};
-    for (var back = 0; back < currentStreak && back < 7; back++) {
-      final day = todayIndex - back;
-      if (day < 0) {
-        break;
-      }
-      filled.add(day);
-    }
-    return filled;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final daysLabel = _streakDaysLabel(currentStreak);
-    final anchor = lastActivityDate ?? DateTime.now();
-    final filled = streakWeekDays(currentStreak: currentStreak, anchor: anchor);
-    final todayIndex = anchor.weekday - 1;
-
-    return KidsCard(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.starBadge,
-                  border: Border.all(color: Colors.white, width: 2.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _fire.withValues(alpha: 0.25),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.auto_stories_rounded,
-                  color: AppColors.secondary,
-                  size: 32,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$currentStreak',
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 36,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.secondary,
-                        height: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$daysLabel подряд',
-                      style: kidsUiTextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Цепочка дней',
-            style: kidsUiTextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 52,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final slot = constraints.maxWidth / 7;
-                return Stack(
-                  children: [
-                    // Соединительная «цепочка» между активными днями.
-                    Positioned(
-                      left: slot / 2,
-                      right: slot / 2,
-                      top: 13,
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < 6; i++)
-                            Expanded(
-                              child: Container(
-                                height: 3,
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color:
-                                      filled.contains(i) &&
-                                          filled.contains(i + 1)
-                                      ? _fire.withValues(alpha: 0.55)
-                                      : AppColors.border.withValues(
-                                          alpha: 0.55,
-                                        ),
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 7; i++)
-                          Expanded(
-                            child: Column(
-                              children: [
-                                Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: filled.contains(i)
-                                        ? _fire.withValues(alpha: 0.18)
-                                        : AppColors.inputFill,
-                                    border: Border.all(
-                                      color: i == todayIndex
-                                          ? AppColors.primary
-                                          : filled.contains(i)
-                                          ? _fire
-                                          : AppColors.border,
-                                      width: i == todayIndex ? 2.5 : 1.5,
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: filled.contains(i)
-                                      ? Icon(
-                                          Icons.auto_stories_rounded,
-                                          size: 14,
-                                          color: _fire,
-                                        )
-                                      : null,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _dayLabels[i],
-                                  style: kidsUiTextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: filled.contains(i) || i == todayIndex
-                                        ? AppColors.primary
-                                        : AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Подпись «N день/дня/дней» для стрика.
-String _streakDaysLabel(int days) {
-  final mod100 = days % 100;
-  final mod10 = days % 10;
-  if (mod100 >= 11 && mod100 <= 14) {
-    return '$days дней';
-  }
-  if (mod10 == 1) {
-    return '$days день';
-  }
-  if (mod10 >= 2 && mod10 <= 4) {
-    return '$days дня';
-  }
-  return '$days дней';
-}
-
 class _RingProgressPainter extends CustomPainter {
   _RingProgressPainter({
     required this.progress,
@@ -807,10 +599,12 @@ class _BadgeCardState extends State<_BadgeCard>
     return KidsCard(
       color: unlocked
           ? AppColors.surface
-          : AppColors.primaryLight.withValues(alpha: 0.4),
-      shadows: unlocked ? kKidsCardShadows : const [],
+          : AppColors.primaryLight.withValues(alpha: 0.28),
+      shadows: unlocked ? null : const [],
       border: Border.all(
-        color: unlocked ? Colors.white : AppColors.border,
+        color: unlocked
+            ? Colors.white
+            : AppColors.border.withValues(alpha: 0.7),
         width: unlocked ? 2 : 1.5,
       ),
       padding: EdgeInsets.zero,
@@ -854,54 +648,23 @@ class _BadgeCardState extends State<_BadgeCard>
                             );
                           },
                         ),
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: unlocked
-                              ? AppColors.starBadge
-                              : const Color(0xFFD8D2C8),
-                          border: Border.all(
-                            color: unlocked ? Colors.white : AppColors.border,
-                            width: 2.5,
+                      if (unlocked)
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.starBadge,
+                            border: Border.all(color: Colors.white, width: 2.5),
                           ),
-                        ),
-                        child: unlocked
-                            ? _UnlockedBadgeIcon(
-                                icon: iconData,
-                                controller: _shineController!,
-                              )
-                            : ColorFiltered(
-                                colorFilter: const ColorFilter.matrix(<double>[
-                                  0.35,
-                                  0.55,
-                                  0.1,
-                                  0,
-                                  20,
-                                  0.35,
-                                  0.55,
-                                  0.1,
-                                  0,
-                                  20,
-                                  0.35,
-                                  0.55,
-                                  0.1,
-                                  0,
-                                  20,
-                                  0,
-                                  0,
-                                  0,
-                                  0.55,
-                                  0,
-                                ]),
-                                child: Icon(
-                                  iconData,
-                                  size: 28,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                      ),
+                          child: Icon(
+                            iconData,
+                            size: 28,
+                            color: AppColors.secondary,
+                          ),
+                        )
+                      else
+                        _LockedSealSlot(icon: iconData),
                       if (!unlocked)
                         Positioned(
                           right: -2,
@@ -916,11 +679,13 @@ class _BadgeCardState extends State<_BadgeCard>
                                 color: AppColors.border,
                                 width: 1.5,
                               ),
-                              boxShadow: const [
+                              boxShadow: [
                                 BoxShadow(
-                                  color: Color(0x1A2F4F3E),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.10,
+                                  ),
                                   blurRadius: 4,
-                                  offset: Offset(0, 1),
+                                  offset: const Offset(0, 1),
                                 ),
                               ],
                             ),
@@ -951,7 +716,7 @@ class _BadgeCardState extends State<_BadgeCard>
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  unlocked ? earnedLabel : 'Ещё не получено',
+                  unlocked ? earnedLabel : 'Ещё не открыта',
                   style: kidsUiTextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
@@ -978,37 +743,68 @@ class _BadgeCardState extends State<_BadgeCard>
   }
 }
 
-/// Иконка открытого бейджа с пробегающим бликом.
-class _UnlockedBadgeIcon extends StatelessWidget {
-  const _UnlockedBadgeIcon({required this.icon, required this.controller});
+/// Силуэт пустого слота печати на полке.
+class _LockedSealSlot extends StatelessWidget {
+  const _LockedSealSlot({required this.icon});
 
   final IconData icon;
-  final AnimationController controller;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, child) {
-        final t = controller.value;
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) {
-            return LinearGradient(
-              begin: Alignment(-1.2 + t * 2.4, -0.2),
-              end: Alignment(-0.4 + t * 2.4, 0.4),
-              colors: [
-                Colors.transparent,
-                Colors.white.withValues(alpha: 0.55),
-                Colors.transparent,
-              ],
-              stops: const [0.35, 0.5, 0.65],
-            ).createShader(bounds);
-          },
-          child: child,
-        );
-      },
-      child: Icon(icon, size: 28, color: AppColors.secondary),
+    return CustomPaint(
+      painter: _DashedCirclePainter(color: AppColors.border, strokeWidth: 1.8),
+      child: Container(
+        width: 56,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0xFFE8E2D8).withValues(alpha: 0.85),
+        ),
+        child: Opacity(
+          opacity: 0.38,
+          child: Icon(icon, size: 28, color: AppColors.textSecondary),
+        ),
+      ),
     );
   }
 }
+
+class _DashedCirclePainter extends CustomPainter {
+  _DashedCirclePainter({required this.color, required this.strokeWidth});
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide / 2) - strokeWidth;
+    const dashCount = 18;
+    const dashSweep = (2 * math.pi) / dashCount * 0.45;
+    const gapSweep = (2 * math.pi) / dashCount * 0.55;
+
+    var start = -math.pi / 2;
+    for (var i = 0; i < dashCount; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        start,
+        dashSweep,
+        false,
+        paint,
+      );
+      start += dashSweep + gapSweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
+}
+

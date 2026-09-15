@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../lessons/domain/daily_goal.dart';
 import '../domain/models/parent_dashboard.dart';
 import '../domain/time_limit.dart';
 
@@ -12,11 +13,99 @@ abstract interface class ReminderScheduler {
   /// Запрашивает системное разрешение. `true`, если можно показывать.
   Future<bool> requestPermission();
 
-  /// Синхронизирует расписание с [settings].
-  Future<void> sync(ParentSettings settings);
+  /// Синхронизирует расписание с [settings] и опциональным текстом [copy].
+  Future<void> sync(ParentSettings settings, {ReminderCopy? copy});
 
   /// Снимает все родительские напоминания.
   Future<void> cancel();
+}
+
+/// Имя ребёнка и глава для текста локального напоминания.
+class ReminderCopy {
+  /// Создаёт контекст текста напоминания.
+  const ReminderCopy({this.childName, this.moduleTitle});
+
+  /// Имя ребёнка (если известно).
+  final String? childName;
+
+  /// Название модуля/главы (из API или локализованной подписи).
+  final String? moduleTitle;
+}
+
+/// Собирает спокойный body напоминания для родителя (без FOMO).
+String buildParentReminderBody({String? childName, String? moduleTitle}) {
+  final name = childName?.trim();
+  final module = moduleTitle?.trim();
+  final hasName = name != null && name.isNotEmpty;
+  final hasModule = module != null && module.isNotEmpty;
+
+  if (hasName && hasModule) {
+    return 'У $name сегодня короткая глава — $module';
+  }
+  if (hasName) {
+    return 'У $name сегодня короткое занятие в книге знаний';
+  }
+  if (hasModule) {
+    return 'Сегодня короткая глава — $module';
+  }
+  return 'Пора открыть книгу знаний — короткое занятие на сегодня';
+}
+
+/// Выбирает имя и главу для напоминания из детей дашборда.
+Future<ReminderCopy> resolveReminderCopy({
+  required List<DashboardChild> children,
+  required Future<String?> Function(String childId) readPreferredModule,
+  String? Function(String moduleId)? moduleTitleFallback,
+}) async {
+  if (children.isEmpty) {
+    return const ReminderCopy();
+  }
+
+  for (final item in children) {
+    final moduleId = await readPreferredModule(item.child.id);
+    final title = _moduleTitleFor(
+      item,
+      moduleId,
+      fallback: moduleTitleFallback,
+    );
+    if (title != null) {
+      return ReminderCopy(childName: item.child.name, moduleTitle: title);
+    }
+  }
+
+  final first = children.first;
+  final moduleId = await readPreferredModule(first.child.id);
+  return ReminderCopy(
+    childName: first.child.name,
+    moduleTitle: _moduleTitleFor(
+      first,
+      moduleId,
+      fallback: moduleTitleFallback,
+    ),
+  );
+}
+
+String? _moduleTitleFor(
+  DashboardChild child,
+  String? moduleId, {
+  String? Function(String moduleId)? fallback,
+}) {
+  if (moduleId == null || moduleId.isEmpty) {
+    return null;
+  }
+  for (final progress in child.moduleProgress) {
+    if (moduleIdsMatch(progress.moduleId, moduleId)) {
+      final title = progress.title.trim();
+      if (title.isNotEmpty) {
+        return title;
+      }
+    }
+  }
+  final fromFallback = fallback?.call(moduleId)?.trim();
+  if (fromFallback != null && fromFallback.isNotEmpty) {
+    return fromFallback;
+  }
+  return null;
 }
 
 const _reminderId = 7101;
@@ -37,6 +126,9 @@ class FlutterReminderScheduler implements ReminderScheduler {
 
   bool _initialized = false;
   bool _timezonesReady = false;
+
+  /// Последний body (для тестов без плагина).
+  String? lastBody;
 
   @override
   Future<bool> requestPermission() async {
@@ -61,7 +153,7 @@ class FlutterReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> sync(ParentSettings settings) async {
+  Future<void> sync(ParentSettings settings, {ReminderCopy? copy}) async {
     await _ensureInitialized();
     final parsed = parseReminderTime(settings.reminderTime);
     if (!settings.remindersEnabled || parsed == null) {
@@ -69,10 +161,15 @@ class FlutterReminderScheduler implements ReminderScheduler {
       return;
     }
     final (hour, minute) = parsed;
+    final body = buildParentReminderBody(
+      childName: copy?.childName,
+      moduleTitle: copy?.moduleTitle,
+    );
+    lastBody = body;
     await _plugin.zonedSchedule(
       id: _reminderId,
       title: 'Miftah',
-      body: 'Пора открыть книгу знаний — короткое занятие на сегодня',
+      body: body,
       scheduledDate: _nextInstance(hour, minute),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
@@ -138,6 +235,12 @@ class FakeReminderScheduler implements ReminderScheduler {
   /// Последние синхронизированные настройки.
   ParentSettings? lastSettings;
 
+  /// Последний текст напоминания.
+  ReminderCopy? lastCopy;
+
+  /// Последний собранный body.
+  String? lastBody;
+
   /// Сколько раз вызывали [cancel].
   int cancelCount = 0;
 
@@ -148,8 +251,13 @@ class FakeReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> sync(ParentSettings settings) async {
+  Future<void> sync(ParentSettings settings, {ReminderCopy? copy}) async {
     lastSettings = settings;
+    lastCopy = copy;
+    lastBody = buildParentReminderBody(
+      childName: copy?.childName,
+      moduleTitle: copy?.moduleTitle,
+    );
     if (!settings.remindersEnabled || settings.reminderTime == null) {
       cancelCount += 1;
     }
@@ -159,6 +267,8 @@ class FakeReminderScheduler implements ReminderScheduler {
   Future<void> cancel() async {
     cancelCount += 1;
     lastSettings = null;
+    lastCopy = null;
+    lastBody = null;
   }
 }
 

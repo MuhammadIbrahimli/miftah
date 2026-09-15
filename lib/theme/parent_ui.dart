@@ -14,8 +14,11 @@ abstract final class ParentColors {
   /// Поверхность карточек.
   static const Color surface = Color(0xFFFFFFFF);
 
-  /// Приглушённый акцент (следует активной палитре приложения).
-  static Color get accent => AppColors.primary;
+  /// Приглушённый акцент кабинета — тёмная олива, не детский CTA.
+  static const Color accent = Color(0xFF2F4F3E);
+
+  /// Мягкая подложка иконок и чипов в кабинете.
+  static const Color accentLight = Color(0xFFDBE7DC);
 
   /// Вторичный текст.
   static Color get muted => AppColors.textSecondary;
@@ -359,7 +362,7 @@ class ParentSettingRow extends StatelessWidget {
     final textColor = color ?? AppColors.textPrimary;
     final iconColor = color ?? ParentColors.accent;
     final iconBg = color == null
-        ? AppColors.primaryLight
+        ? ParentColors.accentLight
         : color!.withValues(alpha: 0.12);
     final semanticsLabel = value == null ? label : '$label, $value';
 
@@ -546,7 +549,7 @@ class ParentEmptyState extends StatelessWidget {
             height: 72,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.primaryLight,
+              color: ParentColors.accentLight,
             ),
             child: Icon(icon, color: ParentColors.accent),
           ),

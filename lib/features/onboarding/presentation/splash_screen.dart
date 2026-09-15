@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/dev/dev_auto_login.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/islamic_decor.dart';
 import '../../../theme/kids_ui.dart';
 import '../../auth/presentation/providers/auth_state.dart';
+import '../../profiles/presentation/providers/active_child_session.dart';
+import '../../profiles/presentation/providers/children_list.dart';
 import '../data/onboarding_preferences.dart';
 
 // Bounce ~1.1 с + короткая пауза, чтобы бренд успели увидеть.
 const _splashDuration = Duration(milliseconds: 2000);
+const _devSplashDuration = Duration(milliseconds: 400);
 const _storageTimeout = Duration(seconds: 3);
 
 /// Стартовый экран: маскот + soft fade, затем роутинг.
@@ -63,7 +67,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final hasSeenFuture = _resolve(preferences.hasSeenOnboarding());
     final isLoggedInFuture = _resolve(ref.read(authStateProvider.future));
 
-    await Future<void>.delayed(_splashDuration);
+    // TEMPORARY — remove via skill `remove-dev-auto-login`
+    final splashDelay = DevAutoLogin.isActive
+        ? _devSplashDuration
+        : _splashDuration;
+    await Future<void>.delayed(splashDelay);
     final hasSeenOnboarding = await hasSeenFuture;
     final isLoggedIn = await isLoggedInFuture;
 
@@ -71,11 +79,43 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       return;
     }
     if (isLoggedIn) {
+      // TEMPORARY — remove via skill `remove-dev-auto-login`
+      if (DevAutoLogin.isActive && DevAutoLogin.skipToFirstChild) {
+        final opened = await _tryOpenFirstChild();
+        if (!mounted) {
+          return;
+        }
+        if (opened) {
+          return;
+        }
+      }
       context.go('/profiles');
     } else if (hasSeenOnboarding) {
       context.go('/auth-choice');
     } else {
       context.go('/onboarding');
+    }
+  }
+
+  /// Пытается открыть первый детский профиль (dev auto-login).
+  Future<bool> _tryOpenFirstChild() async {
+    try {
+      final children = await ref
+          .read(childrenListProvider.future)
+          .timeout(_storageTimeout);
+      if (children.isEmpty) {
+        return false;
+      }
+      final child = children.first;
+      ref.read(activeChildIdProvider.notifier).select(child.id);
+      if (!mounted) {
+        return false;
+      }
+      context.go('/child/${child.id}/learn');
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint('DevAutoLogin child skip failed: $error\n$stackTrace');
+      return false;
     }
   }
 
@@ -138,7 +178,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Literata',
-                        color: AppColors.primary,
+                        color: AppColors.textPrimary,
                         fontSize: 44,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
@@ -149,7 +189,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       'Исламское обучение для детей',
                       textAlign: TextAlign.center,
                       style: kidsUiTextStyle(
-                        color: AppColors.textSecondary,
+                        color: AppColors.textPrimary.withValues(alpha: 0.82),
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),

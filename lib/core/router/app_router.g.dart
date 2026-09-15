@@ -6,7 +6,7 @@ part of 'app_router.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$appRouterHash() => r'2a53fcb732263aa69e73bdef720779367af4bdea';
+String _$appRouterHash() => r'417a1821b3cf4d98c958efad2994fd1c0fe52a89';
 
 /// Провайдер [GoRouter] с редиректом по состоянию аутентификации.
 ///

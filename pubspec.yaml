@@ -37,6 +37,15 @@ dependencies:
   # Audio playback
   just_audio: ^0.9.42
 
+  # On-device Whisper (ggml / whisper.cpp)
+  whisper_cpp_flutter_plus: ^0.4.1
+
+  # Microphone recording (16 kHz WAV for Whisper)
+  record: ^6.1.2
+
+  # SHA-256 проверки скачанной модели
+  crypto: ^3.0.6
+
   # Local SQLite cache
   drift: 2.26.0
   drift_flutter: 0.2.4
@@ -52,6 +61,7 @@ dependencies:
   flutter_local_notifications: ^22.3.0
   timezone: ^0.11.1
   package_info_plus: ^9.0.1
+  real_page_flip: ^2.1.11
 
 dev_dependencies:
   flutter_test:
@@ -119,17 +129,17 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  image_path: assets/brand/miftah_logo_icon.png
-  adaptive_icon_background: "#F6F3EC"
-  adaptive_icon_foreground: assets/brand/miftah_logo_icon.png
+  image_path: assets/brand/new-icon.png
+  adaptive_icon_background: "#104124"
+  adaptive_icon_foreground: assets/brand/new-icon.png
   web:
     generate: true
-    image_path: assets/brand/miftah_logo_icon.png
-    background_color: "#F6F3EC"
+    image_path: assets/brand/new-icon.png
+    background_color: "#104124"
     theme_color: "#2F4F3E"
   windows:
     generate: true
-    image_path: assets/brand/miftah_logo_icon.png
+    image_path: assets/brand/new-icon.png
   macos:
     generate: true
-    image_path: assets/brand/miftah_logo_icon.png
+    image_path: assets/brand/new-icon.png

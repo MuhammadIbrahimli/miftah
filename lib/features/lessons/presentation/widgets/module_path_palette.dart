@@ -8,7 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 /// Фон и островки общие; модули отличаются только тематическим декором.
 abstract final class ModulePathPalette {
   /// Светлый песок.
-  static const Color groundLight = Color(0xFFF0E0C0);
+  static const Color groundLight = Color(0xFFF6D89A);
 
   /// Средний песочный тон.
   static const Color groundMid = Color(0xFFE2C898);
@@ -41,16 +41,16 @@ abstract final class ModulePathPalette {
   static Color get decorGold => AppColors.secondary;
 
   /// Декор: мягкий купол / вода.
-  static const Color decorCool = Color(0xFF6B9EAE);
+  static const Color decorCool = Color(0xFF4AA3C4);
 
   /// Пройденный островок.
-  static const Color islandCompleted = Color(0xFFE8B923);
+  static const Color islandCompleted = Color(0xFFF0C01A);
 
   /// Текущий островок.
   static const Color islandCurrent = AppColors.success;
 
   /// Заблокированный островок.
-  static const Color islandLocked = Color(0xFFC9BFA8);
+  static const Color islandLocked = Color(0xFFD4C4A0);
 
   /// Подложка под картой / пустое состояние.
   static const Color fallback = groundMid;
@@ -67,6 +67,9 @@ enum ModulePathTheme {
   /// Истории пророков — шатёр, ковчег, посох.
   prophets,
 
-  /// Дуа — ладони, чётки, фонарь (без луны/звёзд).
+  /// Азкары — ладони, чётки, фонарь (без луны/звёзд).
   dua,
+
+  /// Имена Бога — фонари и звёзды.
+  godNames,
 }

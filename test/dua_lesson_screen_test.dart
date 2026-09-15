@@ -1,8 +1,12 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miftah/core/database/app_database.dart';
+import 'package:miftah/core/feedback/ui_feedback.dart';
 import 'package:miftah/core/network/api_client.dart';
+import 'package:miftah/features/lessons/data/srs_queue_store.dart';
 import 'package:miftah/features/lessons/domain/models/dua.dart';
 import 'package:miftah/features/lessons/domain/models/lesson.dart';
 import 'package:miftah/features/lessons/domain/models/lesson_content.dart';
@@ -55,18 +59,38 @@ void main() {
   }
 
   List<Override> overrides({ProgressRepository? progressRepository}) {
+    final db = AppDatabase.forExecutor(NativeDatabase.memory());
     return [
       lessonDetailProvider(
         'before-eat',
       ).overrideWith(() => _FakeLessonDetail(sampleLesson)),
+      uiFeedbackProvider.overrideWithValue(UiFeedback(soundEnabled: false)),
+      srsQueueStoreProvider.overrideWithValue(SrsQueueStore(db)),
       if (progressRepository != null)
         progressRepositoryProvider.overrideWithValue(progressRepository),
     ];
   }
 
-  testWidgets('DuaLessonScreen показывает дуа и кнопку Страница прочитана', (
+  Future<void> completeListenCheckpoint(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('listen_again_checkpoint')),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Послушать'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Я слушал'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('DuaLessonScreen показывает азкары и кнопку Страница прочитана', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: overrides(),
@@ -79,29 +103,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Дуа перед едой'), findsOneWidget);
-    expect(find.text('2 дуа'), findsOneWidget);
+    expect(find.text('2 азкара'), findsOneWidget);
     expect(find.text('Перед едой'), findsOneWidget);
     expect(find.text('بِسْمِ اللَّهِ'), findsOneWidget);
     expect(find.text('Bismillah'), findsOneWidget);
     expect(find.text('С именем Аллаха'), findsOneWidget);
     expect(find.text('Страница прочитана'), findsOneWidget);
+    expect(find.text('Прослушай ещё раз'), findsOneWidget);
 
     await tester.dragUntilVisible(
       find.text('После еды'),
-      find.byType(Scrollable),
+      find.byType(Scrollable).first,
       const Offset(0, -120),
     );
     await tester.pump();
     expect(find.text('После еды'), findsOneWidget);
-
-    // Play-all в шапке + volume на каждой дуа.
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.volume_up_rounded), findsNWidgets(2));
+    expect(find.byIcon(Icons.volume_up_rounded), findsWidgets);
   });
 
-  testWidgets('DuaLessonScreen сохраняет прогресс и показывает результат', (
+  testWidgets('DuaLessonScreen без квиза сохраняет максимум 1★', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     final fakeProgress = _FakeProgressRepository();
 
     await tester.pumpWidget(
@@ -114,6 +139,7 @@ void main() {
     );
 
     await tester.pumpAndSettle();
+    await completeListenCheckpoint(tester);
     await tester.tap(find.text('Страница прочитана'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
@@ -122,13 +148,12 @@ void main() {
     expect(fakeProgress.calls, 1);
     expect(fakeProgress.lastChildId, 'child-1');
     expect(fakeProgress.lastLessonId, 'before-eat');
-    expect(fakeProgress.lastStars, 3);
+    expect(fakeProgress.lastStars, 1);
     expect(find.text('Страница открыта!'), findsOneWidget);
-    expect(find.text('На странице засияли 3 звезды'), findsOneWidget);
     expect(find.text('К главам'), findsOneWidget);
   });
 
-  testWidgets('DuaLessonScreen показывает пустое состояние без дуа', (
+  testWidgets('DuaLessonScreen показывает пустое состояние без азкар', (
     tester,
   ) async {
     final emptyLesson = Lesson(
@@ -146,6 +171,7 @@ void main() {
           lessonDetailProvider(
             'empty',
           ).overrideWith(() => _FakeLessonDetail(emptyLesson)),
+          uiFeedbackProvider.overrideWithValue(UiFeedback(soundEnabled: false)),
         ],
         child: app(
           const DuaLessonScreen(childId: 'child-1', lessonId: 'empty'),
@@ -155,7 +181,7 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('В этом уроке пока нет дуа'), findsOneWidget);
+    expect(find.text('В этом уроке пока нет азкар'), findsOneWidget);
   });
 }
 

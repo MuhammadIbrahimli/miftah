@@ -3,17 +3,18 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/module_colors.dart';
 import '../../features/profiles/domain/style/avatar_frames.dart';
 import '../../features/profiles/presentation/widgets/avatar_with_frame.dart';
 import '../../theme/kids_ui.dart';
 
 /// Палитра аватаров Soft Storybook (fallback, если нет картинки).
 const avatarPalette = <Color>[
-  Color(0xFF2F4F3E),
-  Color(0xFF8B6000),
-  Color(0xFF1A4080),
-  Color(0xFF2C6A5A),
-  Color(0xFF5A9E78),
+  ModuleColors.alphabetAccent,
+  ModuleColors.surahsAccent,
+  ModuleColors.storiesAccent,
+  ModuleColors.duaAccent,
+  AppColors.success,
 ];
 
 /// Карточка профиля ребёнка с аватаром и именем.

@@ -13,7 +13,8 @@ void main() {
       expect(resolveChildPaletteId('unknown'), ChildPaletteId.olive);
       expect(resolveChildPaletteId(null), ChildPaletteId.olive);
       expect(ChildPalette.resolve('sand').label, 'Песок');
-      expect(ChildPalette.olive.primary, const Color(0xFF2F4F3E));
+      expect(ChildPalette.olive.primary, const Color(0xFF1B8A5C));
+      expect(ChildPalette.olive.textPrimary, const Color(0xFF1A3D2C));
     });
 
     test('resolve тем и рамок с fallback', () {

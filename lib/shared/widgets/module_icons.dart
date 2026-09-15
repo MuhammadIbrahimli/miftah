@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/module_colors.dart';
 
 /// Пути и fallback-иконки модулей обучения.
 abstract final class ModuleIcons {
@@ -22,19 +23,14 @@ abstract final class ModuleIcons {
       'surahs' => Icons.menu_book_rounded,
       'prophets' || 'stories' => Icons.auto_stories_rounded,
       'dua' || 'duas' => Icons.volunteer_activism_rounded,
+      'god_names' => Icons.auto_awesome_rounded,
       _ => Icons.school_rounded,
     };
   }
 
   /// Акцентный цвет модуля (текст / прогресс).
   static Color accentColorFor(String moduleId) {
-    return switch (moduleId) {
-      'alphabet' => AppColors.primary,
-      'surahs' => const Color(0xFF8B6000),
-      'prophets' || 'stories' => const Color(0xFF1A4080),
-      'dua' || 'duas' => const Color(0xFF2C6A5A),
-      _ => AppColors.primary,
-    };
+    return ModuleColors.accentFor(moduleId);
   }
 
   /// Фон плитки иконки, если PNG содержит «бумажный» квадрат.

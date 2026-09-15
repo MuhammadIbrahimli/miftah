@@ -12,7 +12,7 @@ import 'package:miftah/theme/kids_ui.dart';
 void main() {
   final module = Module(
     id: 'dua',
-    title: 'Дуа',
+    title: 'Азкары',
     order: 4,
     ageGroup: '6-9',
     lessons: [
@@ -87,10 +87,10 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('DuaModuleBody показывает тропинку дуа', (tester) async {
+  testWidgets('DuaModuleBody показывает тропинку азкар', (tester) async {
     await pumpPath(tester);
 
-    expect(find.text('Дуа'), findsOneWidget);
+    expect(find.text('Азкары'), findsOneWidget);
     expect(find.text('1 из 3 уроков'), findsOneWidget);
     expect(find.text('перед едой'), findsOneWidget);
     expect(find.text('после еды'), findsOneWidget);
@@ -99,12 +99,12 @@ void main() {
     expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
   });
 
-  testWidgets('тап по текущему дуа открывает диалог с KidsButton', (
+  testWidgets('тап по текущему азкару открывает диалог с KidsButton', (
     tester,
   ) async {
     final single = Module(
       id: 'dua',
-      title: 'Дуа',
+      title: 'Азкары',
       order: 4,
       ageGroup: '6-9',
       lessons: [module.lessons.first],
@@ -129,7 +129,7 @@ void main() {
             childId: 'child-1',
             module: Module(
               id: 'dua',
-              title: 'Дуа',
+              title: 'Азкары',
               order: 4,
               ageGroup: '6-9',
               lessons: [],

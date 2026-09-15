@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/feedback/ui_feedback.dart';
 import '../../../../../core/theme/app_radius.dart';
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../shared/widgets/presentation_scope.dart';
 import '../../../../../theme/kids_ui.dart';
 import '../../../domain/models/map_island.dart';
 
@@ -32,7 +33,8 @@ class ModuleIslandNode extends StatefulWidget {
 class _ModuleIslandNodeState extends State<ModuleIslandNode>
     with SingleTickerProviderStateMixin {
   late final AnimationController _bounce;
-  late final Animation<double> _scale;
+  late Animation<double> _scale;
+  double _pressScale = PresentationDensity.junior.islandPressScale;
 
   MapIsland get island => widget.island;
 
@@ -46,9 +48,24 @@ class _ModuleIslandNodeState extends State<ModuleIslandNode>
       duration: const Duration(milliseconds: 100),
       reverseDuration: const Duration(milliseconds: 150),
     );
-    _scale = Tween<double>(
+    _scale = _scaleFor(_pressScale);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = PresentationScope.densityOf(context).islandPressScale;
+    if (next == _pressScale) {
+      return;
+    }
+    _pressScale = next;
+    _scale = _scaleFor(next);
+  }
+
+  Animation<double> _scaleFor(double end) {
+    return Tween<double>(
       begin: 1,
-      end: 0.94,
+      end: end,
     ).animate(CurvedAnimation(parent: _bounce, curve: Curves.easeOut));
   }
 

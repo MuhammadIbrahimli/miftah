@@ -1,4 +1,4 @@
-"""Generate Android/iOS app icons from miftah_logo_icon.png."""
+"""Generate Android/iOS app icons from new-icon.png."""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "assets" / "brand" / "miftah_logo_icon.png"
+SOURCE = ROOT / "assets" / "brand" / "new-icon.png"
+ADAPTIVE_BG = "#104124"
 ANDROID_RES = ROOT / "android" / "app" / "src" / "main" / "res"
 IOS_ICONSET = ROOT / "ios" / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"
 
@@ -52,9 +53,9 @@ ADAPTIVE_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>
 """
 
-COLORS_XML = """<?xml version="1.0" encoding="utf-8"?>
+COLORS_XML = f"""<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#F6F3EC</color>
+    <color name="ic_launcher_background">{ADAPTIVE_BG}</color>
 </resources>
 """
 
@@ -88,7 +89,7 @@ def main() -> None:
     else:
         text = colors_path.read_text(encoding="utf-8")
         if "ic_launcher_background" not in text:
-            insert = '    <color name="ic_launcher_background">#F6F3EC</color>\n'
+            insert = f'    <color name="ic_launcher_background">{ADAPTIVE_BG}</color>\n'
             text = text.replace("</resources>", f"{insert}</resources>")
             colors_path.write_text(text, encoding="utf-8")
         else:
@@ -96,7 +97,7 @@ def main() -> None:
 
             text = re.sub(
                 r'(<color name="ic_launcher_background">)#(?:[0-9A-Fa-f]{6})(</color>)',
-                r"\1#F6F3EC\2",
+                rf"\1{ADAPTIVE_BG}\2",
                 text,
             )
             colors_path.write_text(text, encoding="utf-8")

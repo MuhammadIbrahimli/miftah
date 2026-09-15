@@ -153,7 +153,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(list.lastPaletteId, isNull);
-    expect(find.textContaining('«Небо»'), findsOneWidget);
+    expect(find.text('Пока закрыто'), findsOneWidget);
+    expect(find.textContaining('«Небо»'), findsWidgets);
+    expect(find.text('Понятно!'), findsOneWidget);
     expect(find.text('Сохранено'), findsNothing);
   });
 }

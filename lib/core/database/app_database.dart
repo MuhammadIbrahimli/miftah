@@ -73,6 +73,7 @@ class AppDatabase extends _$AppDatabase {
       ayahs: lesson.content.ayahs,
       storyChapters: lesson.content.storyChapters,
       dua: lesson.content.dua,
+      godNames: lesson.content.godNames,
       quizQuestions: lesson.content.quizQuestions,
     );
 

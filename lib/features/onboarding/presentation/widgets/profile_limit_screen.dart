@@ -5,7 +5,9 @@ import '../../../../core/network/error_message_mapper.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/utils/child_age.dart';
 import '../../../../shared/widgets/child_avatar_card.dart';
+import '../../../profiles/domain/avatar_url.dart';
 import '../../../profiles/domain/child_profile_limits.dart';
+import '../../../profiles/domain/style/avatar_frames.dart';
 import '../../../profiles/presentation/providers/children_list.dart';
 import '../providers/onboarding_quiz_notifier.dart';
 import 'onboarding_quiz_scaffold.dart';
@@ -68,7 +70,7 @@ class ProfileLimitScreen extends ConsumerWidget {
               fontFamily: 'Literata',
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.textPrimary,
               height: 1.2,
             ),
           ),
@@ -122,6 +124,8 @@ class ProfileLimitScreen extends ConsumerWidget {
                   return ChildAvatarCard(
                     name: child.name,
                     subtitle: ageLabel(child.age),
+                    avatarUrl: resolveAvatarUrl(child.avatarId),
+                    frameId: resolveAvatarFrameId(child.avatarFrameId),
                     colorIndex: index,
                     onTap: () => notifier.selectExistingChild(child),
                   );

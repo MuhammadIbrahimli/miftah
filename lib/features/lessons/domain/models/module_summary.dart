@@ -1,4 +1,5 @@
 import '../../../progress/domain/models/progress.dart';
+import '../hidden_modules.dart';
 import 'module.dart';
 
 /// Модуль с агрегированным прогрессом для экрана выбора модуля.
@@ -50,16 +51,17 @@ class ModuleSummary {
 
     return [
       for (final module in modules)
-        ModuleSummary(
-          id: module.id,
-          title: module.title,
-          order: module.order,
-          ageGroup: module.ageGroup,
-          totalLessons: module.lessons.length,
-          completedLessons: module.lessons
-              .where((lesson) => completedLessonIds.contains(lesson.id))
-              .length,
-        ),
+        if (!isHiddenFromChildUi(module.id))
+          ModuleSummary(
+            id: module.id,
+            title: module.title,
+            order: module.order,
+            ageGroup: module.ageGroup,
+            totalLessons: module.lessons.length,
+            completedLessons: module.lessons
+                .where((lesson) => completedLessonIds.contains(lesson.id))
+                .length,
+          ),
     ];
   }
 }

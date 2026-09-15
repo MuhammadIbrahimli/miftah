@@ -192,6 +192,9 @@ mixin _$QuizQuestion {
   String get id => throw _privateConstructorUsedError;
   String get lessonId => throw _privateConstructorUsedError;
   String get questionText => throw _privateConstructorUsedError;
+
+  /// Относительный путь или URL озвучки вопроса (`question_audio`).
+  String get questionAudio => throw _privateConstructorUsedError;
   String get questionType => throw _privateConstructorUsedError;
   String get correctAnswer => throw _privateConstructorUsedError;
   List<String> get wrongAnswers => throw _privateConstructorUsedError;
@@ -219,6 +222,7 @@ abstract class $QuizQuestionCopyWith<$Res> {
     String id,
     String lessonId,
     String questionText,
+    String questionAudio,
     String questionType,
     String correctAnswer,
     List<String> wrongAnswers,
@@ -245,6 +249,7 @@ class _$QuizQuestionCopyWithImpl<$Res, $Val extends QuizQuestion>
     Object? id = null,
     Object? lessonId = null,
     Object? questionText = null,
+    Object? questionAudio = null,
     Object? questionType = null,
     Object? correctAnswer = null,
     Object? wrongAnswers = null,
@@ -264,6 +269,10 @@ class _$QuizQuestionCopyWithImpl<$Res, $Val extends QuizQuestion>
             questionText: null == questionText
                 ? _value.questionText
                 : questionText // ignore: cast_nullable_to_non_nullable
+                      as String,
+            questionAudio: null == questionAudio
+                ? _value.questionAudio
+                : questionAudio // ignore: cast_nullable_to_non_nullable
                       as String,
             questionType: null == questionType
                 ? _value.questionType
@@ -304,6 +313,7 @@ abstract class _$$QuizQuestionImplCopyWith<$Res>
     String id,
     String lessonId,
     String questionText,
+    String questionAudio,
     String questionType,
     String correctAnswer,
     List<String> wrongAnswers,
@@ -329,6 +339,7 @@ class __$$QuizQuestionImplCopyWithImpl<$Res>
     Object? id = null,
     Object? lessonId = null,
     Object? questionText = null,
+    Object? questionAudio = null,
     Object? questionType = null,
     Object? correctAnswer = null,
     Object? wrongAnswers = null,
@@ -348,6 +359,10 @@ class __$$QuizQuestionImplCopyWithImpl<$Res>
         questionText: null == questionText
             ? _value.questionText
             : questionText // ignore: cast_nullable_to_non_nullable
+                  as String,
+        questionAudio: null == questionAudio
+            ? _value.questionAudio
+            : questionAudio // ignore: cast_nullable_to_non_nullable
                   as String,
         questionType: null == questionType
             ? _value.questionType
@@ -382,6 +397,7 @@ class _$QuizQuestionImpl extends _QuizQuestion {
     required this.id,
     required this.lessonId,
     required this.questionText,
+    this.questionAudio = '',
     required this.questionType,
     this.correctAnswer = '',
     final List<String> wrongAnswers = const [],
@@ -400,6 +416,11 @@ class _$QuizQuestionImpl extends _QuizQuestion {
   final String lessonId;
   @override
   final String questionText;
+
+  /// Относительный путь или URL озвучки вопроса (`question_audio`).
+  @override
+  @JsonKey()
+  final String questionAudio;
   @override
   final String questionType;
   @override
@@ -428,7 +449,7 @@ class _$QuizQuestionImpl extends _QuizQuestion {
 
   @override
   String toString() {
-    return 'QuizQuestion(id: $id, lessonId: $lessonId, questionText: $questionText, questionType: $questionType, correctAnswer: $correctAnswer, wrongAnswers: $wrongAnswers, matchPairs: $matchPairs, order: $order)';
+    return 'QuizQuestion(id: $id, lessonId: $lessonId, questionText: $questionText, questionAudio: $questionAudio, questionType: $questionType, correctAnswer: $correctAnswer, wrongAnswers: $wrongAnswers, matchPairs: $matchPairs, order: $order)';
   }
 
   @override
@@ -441,6 +462,8 @@ class _$QuizQuestionImpl extends _QuizQuestion {
                 other.lessonId == lessonId) &&
             (identical(other.questionText, questionText) ||
                 other.questionText == questionText) &&
+            (identical(other.questionAudio, questionAudio) ||
+                other.questionAudio == questionAudio) &&
             (identical(other.questionType, questionType) ||
                 other.questionType == questionType) &&
             (identical(other.correctAnswer, correctAnswer) ||
@@ -463,6 +486,7 @@ class _$QuizQuestionImpl extends _QuizQuestion {
     id,
     lessonId,
     questionText,
+    questionAudio,
     questionType,
     correctAnswer,
     const DeepCollectionEquality().hash(_wrongAnswers),
@@ -489,6 +513,7 @@ abstract class _QuizQuestion extends QuizQuestion {
     required final String id,
     required final String lessonId,
     required final String questionText,
+    final String questionAudio,
     required final String questionType,
     final String correctAnswer,
     final List<String> wrongAnswers,
@@ -506,6 +531,10 @@ abstract class _QuizQuestion extends QuizQuestion {
   String get lessonId;
   @override
   String get questionText;
+
+  /// Относительный путь или URL озвучки вопроса (`question_audio`).
+  @override
+  String get questionAudio;
   @override
   String get questionType;
   @override

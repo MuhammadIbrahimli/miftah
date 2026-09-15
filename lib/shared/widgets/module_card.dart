@@ -3,42 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/feedback/ui_feedback.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/module_colors.dart';
 import '../../theme/kids_ui.dart';
 import 'module_icons.dart';
-
-/// Цветовая схема карточки модуля.
-typedef ModuleColorScheme = ({Color bg, Color border, Color text});
-
-/// Палитра карточек модулей Soft Storybook.
-ModuleColorScheme moduleColorScheme(String moduleId) {
-  return switch (moduleId) {
-    'alphabet' => (
-      bg: const Color(0xFFDBE7DC),
-      border: const Color(0xFFB5C9B8),
-      text: const Color(0xFF2F4F3E),
-    ),
-    'surahs' => (
-      bg: const Color(0xFFFDF3E0),
-      border: const Color(0xFFF0D090),
-      text: const Color(0xFF8B6000),
-    ),
-    'prophets' || 'stories' => (
-      bg: const Color(0xFFEAF0FA),
-      border: const Color(0xFFB0C4E8),
-      text: const Color(0xFF1A4080),
-    ),
-    'dua' || 'duas' => (
-      bg: const Color(0xFFE8F3EF),
-      border: const Color(0xFFA9CDBF),
-      text: const Color(0xFF2C6A5A),
-    ),
-    _ => (
-      bg: AppColors.primaryLight,
-      border: AppColors.border,
-      text: AppColors.primary,
-    ),
-  };
-}
 
 /// Карточка модуля: лёгкий press, статичный бейдж для recommended.
 class ModuleCard extends StatefulWidget {
@@ -120,7 +87,7 @@ class _ModuleCardState extends State<ModuleCard> {
   @override
   Widget build(BuildContext context) {
     final colors = widget.moduleId != null
-        ? moduleColorScheme(widget.moduleId!)
+        ? ModuleColors.schemeFor(widget.moduleId!)
         : (
             bg: widget.accentColor.withValues(alpha: 0.12),
             border: widget.accentColor.withValues(alpha: 0.35),
@@ -153,7 +120,7 @@ class _ModuleCardState extends State<ModuleCard> {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: AppRadius.kidsCardBorderRadius,
-              boxShadow: kKidsCardShadows,
+              boxShadow: kidsCardShadows(),
             ),
             child: Material(
               color: AppColors.surface,

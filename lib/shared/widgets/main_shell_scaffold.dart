@@ -25,8 +25,6 @@ class MainShellScaffold extends ConsumerWidget {
   /// Идентификатор выбранного ребёнка.
   final String childId;
 
-  static const _muted = Color(0xFF8FAE9A);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(activeChildIdProvider);
@@ -200,7 +198,7 @@ class _NavItemState extends State<_NavItem>
   @override
   Widget build(BuildContext context) {
     final selected = widget.selected;
-    final color = selected ? AppColors.primary : MainShellScaffold._muted;
+    final color = selected ? AppColors.primary : AppColors.textSecondary;
     final sunk = selected && _pressed;
 
     return Expanded(

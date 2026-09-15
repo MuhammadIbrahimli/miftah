@@ -92,7 +92,7 @@ class _CompletionScreenState extends State<CompletionScreen> {
                   fontFamily: 'Literata',
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: AppColors.textPrimary,
                   height: 1.2,
                 ),
               ),

@@ -349,6 +349,7 @@ class ParentRepository {
       'daily_limit_minutes': null,
       'module_progress': const <Object>[],
       'today_used_seconds': 0,
+      'today_completed_lessons': const <Object>[],
     }).child;
   }
 

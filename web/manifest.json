@@ -3,7 +3,7 @@
     "short_name": "Miftah",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F6F3EC",
+    "background_color": "#104124",
     "theme_color": "#2F4F3E",
     "description": "A new Flutter project.",
     "orientation": "portrait-primary",

@@ -1,8 +1,9 @@
 import '../models/child.dart';
 import 'avatar_frames.dart';
 import 'child_palettes.dart';
+import 'child_themes.dart';
 
-/// Условие открытия палитры или рамки.
+/// Условие открытия палитры, темы или рамки.
 class StyleUnlockRequirement {
   /// Создаёт условие unlock.
   const StyleUnlockRequirement({this.minPoints = 0, this.minStreak = 0});
@@ -51,6 +52,7 @@ class StyleUnlockAccess {
     required this.points,
     required this.streak,
     required this.activePaletteId,
+    required this.activeThemeId,
     required this.activeFrameId,
   });
 
@@ -60,6 +62,7 @@ class StyleUnlockAccess {
       points: child.totalPoints,
       streak: child.currentStreak,
       activePaletteId: resolveChildPaletteId(child.paletteId),
+      activeThemeId: resolveChildThemeId(child.themeId),
       activeFrameId: resolveAvatarFrameId(child.avatarFrameId),
     );
   }
@@ -73,6 +76,9 @@ class StyleUnlockAccess {
   /// Уже выбранная палитра (остаётся доступной).
   final ChildPaletteId activePaletteId;
 
+  /// Уже выбранная тема (остаётся доступной).
+  final ChildThemeId activeThemeId;
+
   /// Уже выбранная рамка (остаётся доступной).
   final AvatarFrameId activeFrameId;
 
@@ -82,6 +88,14 @@ class StyleUnlockAccess {
       return true;
     }
     return paletteUnlockRequirement(id).isMet(points: points, streak: streak);
+  }
+
+  /// Можно выбрать тему [id].
+  bool canSelectTheme(ChildThemeId id) {
+    if (id == activeThemeId) {
+      return true;
+    }
+    return themeUnlockRequirement(id).isMet(points: points, streak: streak);
   }
 
   /// Можно выбрать рамку [id].
@@ -96,6 +110,10 @@ class StyleUnlockAccess {
   String paletteUnlockHint(ChildPaletteId id) =>
       '«${ChildPalette.of(id).label}»: ${paletteUnlockRequirement(id).hintLabel()}';
 
+  /// Подсказка, как открыть тему.
+  String themeUnlockHint(ChildThemeId id) =>
+      '«${ChildThemeStyle.of(id).label}»: ${themeUnlockRequirement(id).hintLabel()}';
+
   /// Подсказка, как открыть рамку.
   String frameUnlockHint(AvatarFrameId id) =>
       '«${AvatarFrame.of(id).label}»: ${frameUnlockRequirement(id).hintLabel()}';
@@ -104,6 +122,10 @@ class StyleUnlockAccess {
 /// Условие unlock для палитры.
 StyleUnlockRequirement paletteUnlockRequirement(ChildPaletteId id) =>
     _paletteUnlocks[id] ?? const StyleUnlockRequirement();
+
+/// Условие unlock для темы.
+StyleUnlockRequirement themeUnlockRequirement(ChildThemeId id) =>
+    _themeUnlocks[id] ?? const StyleUnlockRequirement();
 
 /// Условие unlock для рамки.
 StyleUnlockRequirement frameUnlockRequirement(AvatarFrameId id) =>
@@ -115,6 +137,13 @@ const _paletteUnlocks = <ChildPaletteId, StyleUnlockRequirement>{
   ChildPaletteId.sand: StyleUnlockRequirement(minPoints: 50),
   ChildPaletteId.lavender: StyleUnlockRequirement(minPoints: 75, minStreak: 5),
   ChildPaletteId.rose: StyleUnlockRequirement(minPoints: 120, minStreak: 7),
+};
+
+const _themeUnlocks = <ChildThemeId, StyleUnlockRequirement>{
+  ChildThemeId.book: StyleUnlockRequirement(),
+  ChildThemeId.garden: StyleUnlockRequirement(minPoints: 20, minStreak: 2),
+  ChildThemeId.stars: StyleUnlockRequirement(minPoints: 45, minStreak: 4),
+  ChildThemeId.ornament: StyleUnlockRequirement(minPoints: 90, minStreak: 6),
 };
 
 const _frameUnlocks = <AvatarFrameId, StyleUnlockRequirement>{

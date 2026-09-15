@@ -162,7 +162,7 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
               fontFamily: 'Literata',
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.textPrimary,
               height: 1.2,
             ),
           ),

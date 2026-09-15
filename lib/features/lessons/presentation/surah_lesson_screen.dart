@@ -1,34 +1,41 @@
 import 'dart:async';
+import 'dart:math';
 
+import 'package:confetti/confetti.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
-import '../../../core/config/env.dart';
+import '../../../core/audio/lesson_audio_cache.dart';
 import '../../../core/feedback/audio_volume_binding.dart';
+import '../../../core/feedback/ui_feedback.dart';
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_view.dart';
-import '../../../shared/widgets/geometric_ornament.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
+import '../../../shared/widgets/lesson_text_scale.dart';
 import '../../../theme/kids_ui.dart';
+import '../../recitation/data/on_device_whisper_service.dart';
+import '../../recitation/data/recitation_audio_recorder.dart';
+import '../../recitation/data/recitation_providers.dart';
+import '../../recitation/data/recitation_repository.dart';
+import '../../recitation/domain/models/recitation_check_result.dart';
+import '../../recitation/domain/recitation_exceptions.dart';
+import '../../recitation/presentation/model_download_sheet.dart';
 import '../domain/models/ayah.dart';
 import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
 import 'providers/lesson_detail.dart';
 import 'quiz_screen.dart';
-
-/// Акценты урока суры — Warm Sand / страница мусхафа.
-abstract final class _SurahLessonColors {
-  static const Color accent = Color(0xFF8B6000);
-  static const Color accentSoft = Color(0xFFFDF3E0);
-  static const Color accentBorder = Color(0xFFF0D090);
-
-  /// Кремовая «страница» как в Picture Book.
-  static const Color page = Color(0xFFFBF8F3);
-}
+import 'widgets/listen_again_checkpoint.dart';
+import 'widgets/micro_quiz_prompt.dart';
+import 'widgets/surah_audio_dock.dart';
+import 'widgets/surah_ayah_card.dart';
+import 'widgets/surah_lesson_style.dart';
+import 'widgets/surah_star_progress.dart';
 
 String _ayahCountLabel(int count) {
   if (count <= 0) {
@@ -45,11 +52,11 @@ String _ayahCountLabel(int count) {
   return '$count аятов';
 }
 
-/// Экран прохождения урока модуля «Суры»: аяты в прокручиваемом списке.
+/// Экран изучения суры: караоке-карточки, эталонный чтец и проверка чтения.
 ///
-/// У каждого аята — своя кнопка аудио; общая кнопка снизу воспроизводит
-/// все аяты по очереди. Текущий аят подсвечивается и прокручивается в зону
-/// видимости.
+/// Воспроизведение — [just_audio] по клипам аятов. Чтение ребёнка пишется
+/// через [RecitationAudioRecorder], распознаётся [OnDeviceWhisperService]
+/// и сверяется с Laravel `POST /api/v1/recitation/check`.
 class SurahLessonScreen extends ConsumerStatefulWidget {
   /// Создаёт экран для урока [lessonId] профиля [childId].
   const SurahLessonScreen({
@@ -72,73 +79,99 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _ayahKeys = {};
+  late final ConfettiController _confetti;
+
   StreamSubscription<PlayerState>? _playerStateSub;
-  StreamSubscription<int?>? _currentIndexSub;
 
-  /// Индексы аятов в текущем плейлисте «прослушать всё».
-  List<int> _playlistAyahIndexes = const [];
+  /// Индекс текущего активного аята (караоке).
+  int _currentIndex = 0;
 
-  int? _highlightedIndex;
-  int _maxReachedIndex = 0;
-  String? _playingAyahId;
-  String? _loadedSingleAudioKey;
-  bool _isPlayingAll = false;
+  /// Эталонное аудио играет.
   bool _isPlaying = false;
-  bool _isSaving = false;
 
-  void _markReached(int index) {
-    if (index > _maxReachedIndex) {
-      _maxReachedIndex = index;
-    }
+  /// Зацикливать текущий аят вместо авто-перехода.
+  bool _isLooping = false;
+
+  /// Скорость эталона: 1.0 или 0.75.
+  double _playbackSpeed = 1.0;
+
+  /// Режим «Прятки»: скрывает текст неактивных аятов.
+  bool _isHideMode = false;
+
+  /// Индексы прослушанных или верно прочитанных аятов.
+  final Set<int> _learnedAyahs = <int>{};
+
+  /// Запись с микрофона.
+  bool _isRecording = false;
+
+  /// Локальный Whisper обрабатывает файл.
+  bool _isEvaluating = false;
+
+  /// Результаты проверки чтения по индексу аята.
+  final Map<int, RecitationCheckResult> _recitationResults = {};
+
+  /// Аят, с которым сейчас работает микрофон.
+  int? _activeMicIndex;
+
+  /// Удержание микрофона (не путать с коротким тапом).
+  bool _holdRecording = false;
+
+  /// Ждём [ProcessingState.completed], чтобы не обработать его дважды.
+  bool _awaitingCompletion = false;
+
+  String? _loadedSingleAudioKey;
+  bool _isSaving = false;
+  bool _microActionDone = false;
+
+  RecitationAudioRecorder get _recorder =>
+      ref.read(recitationAudioRecorderProvider);
+
+  OnDeviceWhisperService get _whisper =>
+      ref.read(onDeviceWhisperServiceProvider);
+
+  RecitationRepository get _repository =>
+      ref.read(recitationRepositoryProvider);
+
+  List<Ayah> get _ayahs {
+    final lesson = ref.read(lessonDetailProvider(widget.lessonId)).valueOrNull;
+    return lesson?.content.ayahs ?? const <Ayah>[];
   }
 
   @override
   void initState() {
     super.initState();
+    _confetti = ConfettiController(
+      duration: const Duration(milliseconds: 1200),
+    );
     bindAudioPlayerVolume(ref, _audioPlayer);
-    _playerStateSub = _audioPlayer.playerStateStream.listen((state) {
-      final playing =
-          state.playing &&
-          state.processingState != ProcessingState.completed &&
-          state.processingState != ProcessingState.idle;
-      if (!mounted) {
-        return;
-      }
-      if (playing != _isPlaying) {
-        setState(() {
-          _isPlaying = playing;
-          if (!playing) {
-            _highlightedIndex = null;
-            _playingAyahId = null;
-            _isPlayingAll = false;
-            _playlistAyahIndexes = const [];
-          }
-        });
-      }
-    });
-    _currentIndexSub = _audioPlayer.currentIndexStream.listen((playlistIndex) {
-      if (!_isPlayingAll || playlistIndex == null || !mounted) {
-        return;
-      }
-      if (playlistIndex < 0 || playlistIndex >= _playlistAyahIndexes.length) {
-        return;
-      }
-      final ayahIndex = _playlistAyahIndexes[playlistIndex];
-      if (ayahIndex != _highlightedIndex) {
-        setState(() {
-          _highlightedIndex = ayahIndex;
-          _playingAyahId = null;
-          _markReached(ayahIndex);
-        });
-        _scrollToAyah(ayahIndex);
-      }
-    });
+    _playerStateSub = _audioPlayer.playerStateStream.listen(_onPlayerState);
+  }
+
+  void _onPlayerState(PlayerState state) {
+    if (!mounted) {
+      return;
+    }
+    final playing =
+        state.playing &&
+        state.processingState != ProcessingState.completed &&
+        state.processingState != ProcessingState.idle;
+    if (playing != _isPlaying) {
+      setState(() => _isPlaying = playing);
+    }
+    if (_awaitingCompletion &&
+        state.processingState == ProcessingState.completed) {
+      _awaitingCompletion = false;
+      unawaited(_onPlaybackCompleted());
+    }
   }
 
   @override
   void dispose() {
     _playerStateSub?.cancel();
-    _currentIndexSub?.cancel();
+    if (_isRecording) {
+      unawaited(_recorder.cancel());
+    }
+    _confetti.dispose();
     _scrollController.dispose();
     _audioPlayer.dispose();
     super.dispose();
@@ -148,148 +181,297 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
     return _ayahKeys.putIfAbsent(index, GlobalKey.new);
   }
 
-  /// Прокручивает список так, чтобы аят [index] был виден.
+  /// Плавно прокручивает список к карточке [index].
   void _scrollToAyah(int index) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _ayahKeys[index]?.currentContext;
-      if (context == null || !mounted) {
+      final target = _ayahKeys[index]?.currentContext;
+      if (target == null || !mounted) {
         return;
       }
       Scrollable.ensureVisible(
-        context,
-        duration: const Duration(milliseconds: 350),
+        target,
+        duration: const Duration(milliseconds: 380),
         curve: Curves.easeOut,
-        alignment: 0.2,
+        alignment: 0.18,
       );
     });
   }
 
-  /// Собирает абсолютный URL аудио из относительного пути API.
-  String _audioUrl(String audioFile) {
-    if (audioFile.startsWith('http://') || audioFile.startsWith('https://')) {
-      return audioFile;
-    }
-    final path = audioFile.startsWith('/') ? audioFile.substring(1) : audioFile;
-    return '${Env.mediaBaseUrl}/$path';
-  }
-
-  /// Источник аудио аята: полный файл или клип по [Ayah.audioStartMs]/[Ayah.audioEndMs].
-  AudioSource _sourceForAyah(Ayah ayah) {
-    final uri = Uri.parse(_audioUrl(ayah.audioFile));
-    final child = AudioSource.uri(uri);
-    if (ayah.audioEndMs > ayah.audioStartMs) {
-      return ClippingAudioSource(
-        start: Duration(milliseconds: ayah.audioStartMs),
-        end: Duration(milliseconds: ayah.audioEndMs),
-        child: child,
-      );
-    }
-    return child;
+  Future<AudioSource> _sourceForAyah(Ayah ayah) {
+    return ref
+        .read(lessonAudioCacheProvider)
+        .sourceFor(
+          ayah.audioFile,
+          startMs: ayah.audioStartMs,
+          endMs: ayah.audioEndMs,
+        );
   }
 
   String _audioKeyForAyah(Ayah ayah) =>
-      '${_audioUrl(ayah.audioFile)}:${ayah.audioStartMs}:${ayah.audioEndMs}';
+      '${LessonAudioCache.resolveUrl(ayah.audioFile)}:${ayah.audioStartMs}:${ayah.audioEndMs}';
 
-  Future<void> _toggleAyahAudio(Ayah ayah, int index) async {
-    if (ayah.audioFile.isEmpty) {
+  void _markLearned(int index) {
+    if (_learnedAyahs.contains(index)) {
       return;
     }
-
-    if (_playingAyahId == ayah.id && !_isPlayingAll) {
-      await _stopAudio();
-      return;
-    }
-
-    try {
-      await _audioPlayer.stop();
-      setState(() {
-        _playingAyahId = ayah.id;
-        _highlightedIndex = index;
-        _isPlayingAll = false;
-        _playlistAyahIndexes = const [];
-        _markReached(index);
-      });
-      _scrollToAyah(index);
-      final audioKey = _audioKeyForAyah(ayah);
-      if (_loadedSingleAudioKey != audioKey) {
-        await _audioPlayer.setAudioSource(_sourceForAyah(ayah));
-        _loadedSingleAudioKey = audioKey;
-      } else {
-        await _audioPlayer.seek(Duration.zero);
-      }
-      await _audioPlayer.play();
-    } on Exception {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _playingAyahId = null;
-        _highlightedIndex = null;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Не удалось воспроизвести аудио')),
-      );
-    }
+    setState(() => _learnedAyahs.add(index));
   }
 
-  Future<void> _togglePlayAll(List<Ayah> ayahs) async {
-    if (_isPlayingAll) {
-      await _stopAudio();
+  void _selectAyah(int index, {bool playIfWasPlaying = false}) {
+    if (index < 0 || index >= _ayahs.length) {
       return;
     }
-
-    final withAudio = <({int index, Ayah ayah})>[];
-    for (var i = 0; i < ayahs.length; i++) {
-      if (ayahs[i].audioFile.isNotEmpty) {
-        withAudio.add((index: i, ayah: ayahs[i]));
-      }
-    }
-    if (withAudio.isEmpty) {
-      return;
-    }
-
-    try {
-      await _audioPlayer.stop();
-      setState(() {
-        _isPlayingAll = true;
-        _playingAyahId = null;
-        _highlightedIndex = withAudio.first.index;
-        _playlistAyahIndexes = withAudio.map((entry) => entry.index).toList();
-        _markReached(withAudio.first.index);
-      });
-      _scrollToAyah(withAudio.first.index);
-      _loadedSingleAudioKey = null;
-      await _audioPlayer.setAudioSource(
-        ConcatenatingAudioSource(
-          children: [for (final entry in withAudio) _sourceForAyah(entry.ayah)],
-        ),
-      );
-      await _audioPlayer.play();
-    } on Exception {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _isPlayingAll = false;
-        _highlightedIndex = null;
-        _playlistAyahIndexes = const [];
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Не удалось воспроизвести аудио')),
-      );
+    final wasPlaying = _isPlaying;
+    setState(() => _currentIndex = index);
+    _scrollToAyah(index);
+    if (playIfWasPlaying && wasPlaying) {
+      unawaited(_playAyahAt(index, fromStart: true));
     }
   }
 
   Future<void> _stopAudio() async {
-    await _audioPlayer.stop();
+    _awaitingCompletion = false;
+    try {
+      await _audioPlayer.stop();
+    } on Object {
+      // Плеер мог быть уже остановлен.
+    }
     if (mounted) {
+      setState(() => _isPlaying = false);
+    }
+  }
+
+  Future<void> _togglePlayPause() async {
+    if (_isRecording || _isEvaluating) {
+      return;
+    }
+    if (_isPlaying) {
+      _awaitingCompletion = false;
+      await _audioPlayer.pause();
+      return;
+    }
+    await _playAyahAt(_currentIndex, fromStart: false);
+  }
+
+  /// Воспроизводит эталон аята [index].
+  ///
+  /// [fromStart] = false позволяет продолжить с паузы, если клип уже загружен.
+  Future<void> _playAyahAt(int index, {required bool fromStart}) async {
+    final ayahs = _ayahs;
+    if (index < 0 || index >= ayahs.length) {
+      return;
+    }
+    final ayah = ayahs[index];
+    if (ayah.audioFile.isEmpty) {
+      setState(() => _currentIndex = index);
+      _scrollToAyah(index);
+      return;
+    }
+
+    try {
+      setState(() => _currentIndex = index);
+      _scrollToAyah(index);
+      await _audioPlayer.setSpeed(_playbackSpeed);
+      final audioKey = _audioKeyForAyah(ayah);
+      final sameClip = _loadedSingleAudioKey == audioKey;
+      final canResume =
+          !fromStart &&
+          sameClip &&
+          _audioPlayer.processingState != ProcessingState.completed &&
+          _audioPlayer.processingState != ProcessingState.idle;
+      if (canResume) {
+        _awaitingCompletion = true;
+        await _audioPlayer.play();
+        return;
+      }
+      if (!sameClip) {
+        await _audioPlayer.setAudioSource(await _sourceForAyah(ayah));
+        _loadedSingleAudioKey = audioKey;
+      } else {
+        await _audioPlayer.seek(Duration.zero);
+      }
+      _awaitingCompletion = true;
+      await _audioPlayer.play();
+    } on Exception {
+      _awaitingCompletion = false;
+      if (!mounted) {
+        return;
+      }
+      setState(() => _isPlaying = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось воспроизвести аудио')),
+      );
+    }
+  }
+
+  Future<void> _onPlaybackCompleted() async {
+    _markLearned(_currentIndex);
+    if (!mounted) {
+      return;
+    }
+    if (_isLooping) {
+      await _playAyahAt(_currentIndex, fromStart: true);
+      return;
+    }
+    final next = _currentIndex + 1;
+    if (next < _ayahs.length) {
+      await _playAyahAt(next, fromStart: true);
+      return;
+    }
+    if (mounted) {
+      setState(() => _isPlaying = false);
+    }
+  }
+
+  void _toggleLoop() {
+    ref.read(uiFeedbackProvider).buttonTap();
+    setState(() => _isLooping = !_isLooping);
+  }
+
+  void _toggleSpeed() {
+    ref.read(uiFeedbackProvider).buttonTap();
+    final next = _playbackSpeed == 1.0 ? 0.75 : 1.0;
+    setState(() => _playbackSpeed = next);
+    unawaited(_audioPlayer.setSpeed(next));
+  }
+
+  void _toggleHideMode() {
+    ref.read(uiFeedbackProvider).buttonTap();
+    setState(() => _isHideMode = !_isHideMode);
+  }
+
+  Future<void> _onMicTap(int index, Ayah ayah) async {
+    if (_isEvaluating) {
+      return;
+    }
+    if (_isRecording) {
+      if (_activeMicIndex == index && !_holdRecording) {
+        await _finishRecording(index, ayah);
+      }
+      return;
+    }
+    await _ensureModelAndStart(index);
+  }
+
+  Future<void> _onMicLongPressStart(int index, Ayah ayah) async {
+    if (_isEvaluating || _isRecording) {
+      return;
+    }
+    _holdRecording = true;
+    await _ensureModelAndStart(index);
+  }
+
+  Future<void> _onMicLongPressEnd(int index, Ayah ayah) async {
+    if (!_holdRecording) {
+      return;
+    }
+    _holdRecording = false;
+    if (_isRecording && _activeMicIndex == index) {
+      await _finishRecording(index, ayah);
+    }
+  }
+
+  Future<void> _ensureModelAndStart(int index) async {
+    if (kIsWeb) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Проверка чтения работает на телефоне, не в браузере'),
+        ),
+      );
+      return;
+    }
+
+    final ready = await ensureQuranModelDownloaded(context, ref);
+    if (!ready || !mounted) {
+      _holdRecording = false;
+      return;
+    }
+    await _startRecording(index);
+  }
+
+  Future<void> _startRecording(int index) async {
+    try {
+      await _stopAudio();
+      await _recorder.start();
+      if (!mounted) {
+        return;
+      }
       setState(() {
-        _isPlaying = false;
-        _isPlayingAll = false;
-        _playingAyahId = null;
-        _highlightedIndex = null;
-        _playlistAyahIndexes = const [];
+        _isRecording = true;
+        _activeMicIndex = index;
+        _currentIndex = index;
       });
+    } on RecitationException catch (error) {
+      _holdRecording = false;
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.userMessage)));
+    }
+  }
+
+  Future<void> _finishRecording(int index, Ayah ayah) async {
+    setState(() {
+      _isRecording = false;
+      _isEvaluating = true;
+      _activeMicIndex = index;
+    });
+    try {
+      final path = await _recorder.stop();
+      if (path == null || path.isEmpty) {
+        throw const RecitationException(RecitationFailureKind.emptyTranscript);
+      }
+      final transcript = await _whisper.transcribe(path);
+      final result = await _repository.check(
+        ayahId: ayah.id,
+        transcribedText: transcript,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _recitationResults[index] = result;
+        _isEvaluating = false;
+        _activeMicIndex = null;
+      });
+      if (result.overallCorrect) {
+        _markLearned(index);
+        _confetti.play();
+        unawaited(
+          ref.read(uiFeedbackProvider).quizAnswerSelected(isCorrect: true),
+        );
+      }
+    } on RecitationException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isEvaluating = false;
+        _activeMicIndex = null;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.userMessage)));
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isEvaluating = false;
+        _activeMicIndex = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            const RecitationException(RecitationFailureKind.api).userMessage,
+          ),
+        ),
+      );
     }
   }
 
@@ -301,17 +483,24 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
 
     setState(() => _isSaving = true);
     try {
-      await _audioPlayer.stop();
+      await _stopAudio();
       if (!mounted) {
         return;
       }
       final questions = lesson.content.quizQuestions ?? const <QuizQuestion>[];
+      final micro = _firstPlayableQuiz(lesson);
+      final endQuestions = micro != null && _microActionDone
+          ? questions.where((q) => q.id != micro.id).toList()
+          : questions;
       await completeLessonWithOptionalQuiz(
         context: context,
         ref: ref,
         childId: widget.childId,
         lessonId: widget.lessonId,
-        questions: questions,
+        questions: endQuestions,
+        hadMicroAction: _microActionDone,
+        moduleId: lesson.moduleId,
+        lessonTitle: lesson.title,
       );
     } catch (error) {
       if (!mounted) {
@@ -327,71 +516,149 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
     }
   }
 
+  QuizQuestion? _firstPlayableQuiz(Lesson lesson) {
+    final questions = lesson.content.quizQuestions ?? const <QuizQuestion>[];
+    for (final q in questions) {
+      if (q.isPlayable && !q.isDragMatch) {
+        return q;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final lessonAsync = ref.watch(lessonDetailProvider(widget.lessonId));
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: lessonAsync.when(
-        loading: () => const LessonContentSkeleton(),
-        error: (error, _) => ErrorView(
-          message: ErrorMessageMapper.map(error),
-          onRetry: () => ref
-              .read(lessonDetailProvider(widget.lessonId).notifier)
-              .refresh(),
-        ),
-        data: (lesson) {
-          final ayahs = lesson.content.ayahs ?? const <Ayah>[];
-          final hasPlaylist = ayahs.any((a) => a.audioFile.isNotEmpty);
+    return LessonTextScale(
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: lessonAsync.when(
+          loading: () => const LessonContentSkeleton(),
+          error: (error, _) => ErrorView(
+            message: ErrorMessageMapper.map(error),
+            onRetry: () => ref
+                .read(lessonDetailProvider(widget.lessonId).notifier)
+                .refresh(),
+          ),
+          data: (lesson) {
+            final ayahs = lesson.content.ayahs ?? const <Ayah>[];
+            final microQuiz = _firstPlayableQuiz(lesson);
+            final currentHasAudio =
+                ayahs.isNotEmpty &&
+                _currentIndex >= 0 &&
+                _currentIndex < ayahs.length &&
+                ayahs[_currentIndex].audioFile.isNotEmpty;
 
-          return Column(
-            children: [
-              LessonTopBar(
-                title: lesson.title,
-                subtitle: _ayahCountLabel(ayahs.length),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
+            return Stack(
+              children: [
+                Column(
                   children: [
+                    LessonTopBar(
+                      title: lesson.title,
+                      subtitle: _ayahCountLabel(ayahs.length),
+                      trailing: ayahs.isEmpty
+                          ? null
+                          : KidsIconButton(
+                              key: const ValueKey('hide_mode_toggle'),
+                              icon: _isHideMode
+                                  ? Icons.visibility_off_rounded
+                                  : Icons.visibility_rounded,
+                              onPressed: _toggleHideMode,
+                              size: 44,
+                              color: _isHideMode
+                                  ? SurahLessonColors.karaokeFill
+                                  : SurahLessonColors.accentSoft,
+                              iconColor: SurahLessonColors.accent,
+                              borderColor: _isHideMode
+                                  ? SurahLessonColors.karaokeBorder
+                                  : SurahLessonColors.accentBorder,
+                            ),
+                    ),
                     if (ayahs.isNotEmpty)
-                      KidsStepProgress(
-                        current: _maxReachedIndex + 1,
+                      SurahStarProgress(
+                        key: const ValueKey('surah_star_progress'),
                         total: ayahs.length,
-                        width: 72,
-                        height: 11,
-                        segmented: false,
-                        showLabel: false,
-                        activeColor: _SurahLessonColors.accent,
-                        trackColor: _SurahLessonColors.accentSoft,
+                        learnedAyahs: _learnedAyahs,
+                        currentIndex: _currentIndex,
                       ),
-                    if (hasPlaylist) ...[
-                      const SizedBox(width: 8),
-                      LessonAudioFab(
-                        size: 44,
-                        isPlaying: _isPlayingAll,
-                        icon: Icons.play_arrow_rounded,
-                        onPressed: () => _togglePlayAll(ayahs),
+                    Expanded(
+                      child: _SurahLessonBody(
+                        lesson: lesson,
+                        scrollController: _scrollController,
+                        ayahKeyBuilder: _keyForAyah,
+                        currentIndex: _currentIndex,
+                        isHideMode: _isHideMode,
+                        learnedAyahs: _learnedAyahs,
+                        recitationResults: _recitationResults,
+                        recordingIndex: _isRecording ? _activeMicIndex : null,
+                        evaluatingIndex: _isEvaluating ? _activeMicIndex : null,
+                        isSaving: _isSaving,
+                        microActionDone: _microActionDone,
+                        microQuiz: microQuiz,
+                        onSelectAyah: (index) => _selectAyah(index),
+                        onMicTap: _onMicTap,
+                        onMicLongPressStart: _onMicLongPressStart,
+                        onMicLongPressEnd: _onMicLongPressEnd,
+                        onPlayAgain: () {
+                          if (ayahs.isEmpty) {
+                            return;
+                          }
+                          unawaited(_playAyahAt(0, fromStart: true));
+                        },
+                        onMicroActionCompleted: () {
+                          setState(() => _microActionDone = true);
+                        },
+                        onComplete: () => _completeLesson(lesson),
                       ),
-                    ],
+                    ),
+                    if (ayahs.isNotEmpty)
+                      SurahAudioDock(
+                        isPlaying: _isPlaying,
+                        isLooping: _isLooping,
+                        playbackSpeed: _playbackSpeed,
+                        canPlay: currentHasAudio && !_isRecording,
+                        canGoPrevious: _currentIndex > 0,
+                        canGoNext: _currentIndex < ayahs.length - 1,
+                        onPrevious: () => _selectAyah(
+                          _currentIndex - 1,
+                          playIfWasPlaying: true,
+                        ),
+                        onNext: () => _selectAyah(
+                          _currentIndex + 1,
+                          playIfWasPlaying: true,
+                        ),
+                        onPlayPause: () => unawaited(_togglePlayPause()),
+                        onToggleLoop: _toggleLoop,
+                        onToggleSpeed: _toggleSpeed,
+                      ),
                   ],
                 ),
-              ),
-              Expanded(
-                child: _SurahLessonBody(
-                  lesson: lesson,
-                  scrollController: _scrollController,
-                  ayahKeyBuilder: _keyForAyah,
-                  highlightedIndex: _highlightedIndex,
-                  playingAyahId: _playingAyahId,
-                  isSaving: _isSaving,
-                  isPlayingAll: _isPlayingAll,
-                  onToggleAyah: (ayah, index) => _toggleAyahAudio(ayah, index),
-                  onComplete: () => _completeLesson(lesson),
+                IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConfettiWidget(
+                      confettiController: _confetti,
+                      blastDirection: -pi / 2,
+                      blastDirectionality: BlastDirectionality.explosive,
+                      emissionFrequency: 0.06,
+                      numberOfParticles: 16,
+                      maxBlastForce: 22,
+                      minBlastForce: 8,
+                      gravity: 0.22,
+                      colors: [
+                        AppColors.secondary,
+                        AppColors.success,
+                        SurahLessonColors.starGold,
+                        AppColors.primary,
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -402,22 +669,42 @@ class _SurahLessonBody extends StatelessWidget {
     required this.lesson,
     required this.scrollController,
     required this.ayahKeyBuilder,
-    required this.highlightedIndex,
-    required this.playingAyahId,
+    required this.currentIndex,
+    required this.isHideMode,
+    required this.learnedAyahs,
+    required this.recitationResults,
+    required this.recordingIndex,
+    required this.evaluatingIndex,
     required this.isSaving,
-    required this.isPlayingAll,
-    required this.onToggleAyah,
+    required this.microActionDone,
+    required this.microQuiz,
+    required this.onSelectAyah,
+    required this.onMicTap,
+    required this.onMicLongPressStart,
+    required this.onMicLongPressEnd,
+    required this.onPlayAgain,
+    required this.onMicroActionCompleted,
     required this.onComplete,
   });
 
   final Lesson lesson;
   final ScrollController scrollController;
   final GlobalKey Function(int index) ayahKeyBuilder;
-  final int? highlightedIndex;
-  final String? playingAyahId;
+  final int currentIndex;
+  final bool isHideMode;
+  final Set<int> learnedAyahs;
+  final Map<int, RecitationCheckResult> recitationResults;
+  final int? recordingIndex;
+  final int? evaluatingIndex;
   final bool isSaving;
-  final bool isPlayingAll;
-  final void Function(Ayah ayah, int index) onToggleAyah;
+  final bool microActionDone;
+  final QuizQuestion? microQuiz;
+  final ValueChanged<int> onSelectAyah;
+  final void Function(int index, Ayah ayah) onMicTap;
+  final void Function(int index, Ayah ayah) onMicLongPressStart;
+  final void Function(int index, Ayah ayah) onMicLongPressEnd;
+  final VoidCallback onPlayAgain;
+  final VoidCallback onMicroActionCompleted;
   final VoidCallback onComplete;
 
   static const _basmalah = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
@@ -439,44 +726,73 @@ class _SurahLessonBody extends StatelessWidget {
       );
     }
 
+    final hasAudio = ayahs.any((a) => a.audioFile.isNotEmpty);
+
     return ColoredBox(
-      color: _SurahLessonColors.page.withValues(alpha: 0.55),
+      color: SurahLessonColors.page.withValues(alpha: 0.55),
       child: Column(
         children: [
           Expanded(
             child: ListView.separated(
               controller: scrollController,
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
-              itemCount: ayahs.length + 1,
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+              itemCount: ayahs.length + 2,
               separatorBuilder: (_, index) =>
                   SizedBox(height: index == 0 ? 16 : 14),
               itemBuilder: (context, index) {
                 if (index == 0) {
-                  return _BasmalahBanner(text: _basmalah);
+                  return const _BasmalahBanner(text: _basmalah);
+                }
+                if (index == ayahs.length + 1) {
+                  if (microActionDone) {
+                    return const SizedBox.shrink();
+                  }
+                  if (microQuiz != null) {
+                    return MicroQuizPrompt(
+                      question: microQuiz!,
+                      title: 'О чём это',
+                      onCompleted: onMicroActionCompleted,
+                    );
+                  }
+                  return ListenAgainCheckpoint(
+                    hasAudio: hasAudio,
+                    onPlayAgain: onPlayAgain,
+                    onCompleted: onMicroActionCompleted,
+                  );
                 }
                 final ayahIndex = index - 1;
                 final ayah = ayahs[ayahIndex];
-                final isAyahPlaying =
-                    playingAyahId == ayah.id ||
-                    (isPlayingAll && highlightedIndex == ayahIndex);
                 return KeyedSubtree(
                   key: ayahKeyBuilder(ayahIndex),
-                  child: _AyahTile(
+                  child: SurahAyahCard(
                     ayah: ayah,
-                    isHighlighted: highlightedIndex == ayahIndex,
-                    isPlaying: isAyahPlaying,
-                    onToggleAudio: () => onToggleAyah(ayah, ayahIndex),
+                    isActive: currentIndex == ayahIndex,
+                    isHideMode: isHideMode,
+                    isRecording: recordingIndex == ayahIndex,
+                    isEvaluating: evaluatingIndex == ayahIndex,
+                    isLearned: learnedAyahs.contains(ayahIndex),
+                    recitationResult: recitationResults[ayahIndex],
+                    onSelect: () => onSelectAyah(ayahIndex),
+                    onMicTap: () => onMicTap(ayahIndex, ayah),
+                    onMicLongPressStart: () =>
+                        onMicLongPressStart(ayahIndex, ayah),
+                    onMicLongPressEnd: () => onMicLongPressEnd(ayahIndex, ayah),
                   ),
                 );
               },
             ),
           ),
-          LessonBottomAction(
-            label: 'Страница прочитана',
-            onPressed: isSaving ? null : onComplete,
-            isLoading: isSaving,
-            accentColor: _SurahLessonColors.accent,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+            child: KidsButton(
+              label: 'Страница прочитана',
+              onPressed: isSaving || !microActionDone ? null : onComplete,
+              isLoading: isSaving,
+              color: SurahLessonColors.accent,
+              height: 56,
+              fontSize: 17,
+            ),
           ),
         ],
       ),
@@ -495,12 +811,12 @@ class _BasmalahBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       decoration: BoxDecoration(
-        color: _SurahLessonColors.page,
+        color: SurahLessonColors.page,
         borderRadius: BorderRadius.circular(AppRadius.kidsCard),
-        border: Border.all(color: _SurahLessonColors.accentBorder),
+        border: Border.all(color: SurahLessonColors.accentBorder),
         boxShadow: [
           BoxShadow(
-            color: _SurahLessonColors.accent.withValues(alpha: 0.1),
+            color: SurahLessonColors.accent.withValues(alpha: 0.1),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -508,17 +824,17 @@ class _BasmalahBanner extends StatelessWidget {
       ),
       child: Column(
         children: [
-          GeometricOrnament(
-            size: 36,
-            strokeColor: _SurahLessonColors.accent,
-            backgroundOpacity: 0.35,
+          Icon(
+            Icons.menu_book_rounded,
+            size: 32,
+            color: SurahLessonColors.accent.withValues(alpha: 0.75),
           ),
           const SizedBox(height: 12),
           Text(
             text,
             style: arabicTextStyle(
               fontSize: 24,
-              color: _SurahLessonColors.accent,
+              color: SurahLessonColors.accent,
             ),
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
@@ -535,176 +851,6 @@ class _BasmalahBanner extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AyahTile extends StatelessWidget {
-  const _AyahTile({
-    required this.ayah,
-    required this.isHighlighted,
-    required this.isPlaying,
-    required this.onToggleAudio,
-  });
-
-  final Ayah ayah;
-  final bool isHighlighted;
-  final bool isPlaying;
-  final VoidCallback onToggleAudio;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasAudio = ayah.audioFile.isNotEmpty;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.fromLTRB(18, 20, 16, 20),
-      decoration: BoxDecoration(
-        color: isHighlighted
-            ? _SurahLessonColors.accentSoft
-            : _SurahLessonColors.page,
-        borderRadius: BorderRadius.circular(AppRadius.kidsCard),
-        border: Border.all(
-          color: isHighlighted
-              ? _SurahLessonColors.accentBorder
-              : const Color(0xFFE8DFD0),
-          width: isHighlighted ? 2 : 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: _SurahLessonColors.accent.withValues(
-              alpha: isHighlighted ? 0.12 : 0.06,
-            ),
-            blurRadius: isHighlighted ? 18 : 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            textDirection: TextDirection.rtl,
-            children: [
-              _AyahNumberBadge(
-                number: ayah.ayahNumber,
-                isActive: isHighlighted,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  ayah.arabicText,
-                  style: arabicTextStyle(
-                    fontSize: 24,
-                    color: AppColors.primary,
-                  ).copyWith(height: 1.9),
-                  textAlign: TextAlign.right,
-                  textDirection: TextDirection.rtl,
-                ),
-              ),
-              if (hasAudio) ...[
-                const SizedBox(width: 8),
-                _AyahAudioButton(
-                  isPlaying: isPlaying,
-                  onPressed: onToggleAudio,
-                ),
-              ],
-            ],
-          ),
-          if (ayah.transliteration.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Text(
-              ayah.transliteration,
-              style: TextStyle(
-                fontFamily: 'Fredoka',
-                fontSize: 14,
-                fontStyle: FontStyle.italic,
-                color: AppColors.textSecondary,
-                height: 1.5,
-              ),
-            ),
-          ],
-          if (ayah.translationRu.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              ayah.translationRu,
-              style: TextStyle(
-                fontFamily: 'Fredoka',
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textPrimary,
-                height: 1.55,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _AyahNumberBadge extends StatelessWidget {
-  const _AyahNumberBadge({required this.number, required this.isActive});
-
-  final int number;
-  final bool isActive;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isActive
-            ? _SurahLessonColors.accent
-            : _SurahLessonColors.accentSoft,
-        border: Border.all(
-          color: isActive
-              ? _SurahLessonColors.accent
-              : _SurahLessonColors.accentBorder,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '$number',
-        style: TextStyle(
-          fontFamily: 'Fredoka',
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          color: isActive ? AppColors.surface : _SurahLessonColors.accent,
-        ),
-      ),
-    );
-  }
-}
-
-class _AyahAudioButton extends StatelessWidget {
-  const _AyahAudioButton({required this.isPlaying, required this.onPressed});
-
-  final bool isPlaying;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isPlaying ? AppColors.secondary : _SurahLessonColors.accentSoft,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onPressed,
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(
-            isPlaying ? Icons.stop_rounded : Icons.volume_up_rounded,
-            size: 18,
-            color: isPlaying ? AppColors.primary : _SurahLessonColors.accent,
-          ),
-        ),
       ),
     );
   }

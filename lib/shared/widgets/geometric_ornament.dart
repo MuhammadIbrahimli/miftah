@@ -95,7 +95,7 @@ class _GeometricOrnamentState extends State<GeometricOrnament>
 class GeometricOrnamentPainter extends CustomPainter {
   /// Создаёт painter геометрического орнамента.
   const GeometricOrnamentPainter({
-    this.strokeColor = const Color(0xFF2F4F3E),
+    this.strokeColor = const Color(0xFF1B8A5C),
     this.backgroundOpacity = 0.2,
   }) : assert(backgroundOpacity >= 0 && backgroundOpacity <= 1);
 

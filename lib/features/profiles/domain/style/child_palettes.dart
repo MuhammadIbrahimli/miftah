@@ -63,7 +63,7 @@ class ChildPalette {
   /// Русское имя для UI.
   final String label;
 
-  /// Primary actions и заголовки.
+  /// CTA: кнопки, навигация и акцентные иконки (не цвет текста).
   final Color primary;
 
   /// Мягкий контейнер primary.
@@ -99,94 +99,94 @@ class ChildPalette {
   /// Фон soft-chip статистики.
   final Color softChip;
 
-  /// Олива — байт-в-байт текущий Soft Storybook.
+  /// Олива — лиственный CTA на тёплой бумаге.
   static const olive = ChildPalette(
     id: ChildPaletteId.olive,
     label: 'Олива',
-    primary: Color(0xFF2F4F3E),
-    primaryLight: Color(0xFFDBE7DC),
-    secondary: Color(0xFFD4A017),
-    background: Color(0xFFFAF7F2),
+    primary: Color(0xFF1B8A5C),
+    primaryLight: Color(0xFFC4F0D4),
+    secondary: Color(0xFFF0C01A),
+    background: Color(0xFFFFF9F2),
     surface: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF2F4F3E),
-    textSecondary: Color(0xFF8A8F84),
-    inputFill: Color(0xFFF3EFE7),
-    border: Color(0xFFE8E2D6),
-    starBadge: Color(0xFFF4E8C1),
-    streak: Color(0xFFB8834A),
-    softChip: Color(0xFFF3EFE7),
+    textPrimary: Color(0xFF1A3D2C),
+    textSecondary: Color(0xFF5C7364),
+    inputFill: Color(0xFFE8F6EE),
+    border: Color(0xFFD4E8D8),
+    starBadge: Color(0xFFFFE37A),
+    streak: Color(0xFFE8892A),
+    softChip: Color(0xFFE5F6EA),
   );
 
   /// Небо.
   static const sky = ChildPalette(
     id: ChildPaletteId.sky,
     label: 'Небо',
-    primary: Color(0xFF3D5A73),
-    primaryLight: Color(0xFFD9E6F0),
-    secondary: Color(0xFFD4A017),
-    background: Color(0xFFF5F8FB),
+    primary: Color(0xFF2B8FD4),
+    primaryLight: Color(0xFFC9E7FA),
+    secondary: Color(0xFFF0C01A),
+    background: Color(0xFFF0F7FD),
     surface: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF2C3E4E),
-    textSecondary: Color(0xFF7A8794),
-    inputFill: Color(0xFFEAF0F5),
-    border: Color(0xFFD8E2EA),
-    starBadge: Color(0xFFF4E8C1),
-    streak: Color(0xFFB8834A),
-    softChip: Color(0xFFEAF0F5),
+    textPrimary: Color(0xFF16344A),
+    textSecondary: Color(0xFF4E6E84),
+    inputFill: Color(0xFFE3F2FB),
+    border: Color(0xFFB7D4EA),
+    starBadge: Color(0xFFFFE37A),
+    streak: Color(0xFFE8892A),
+    softChip: Color(0xFFE3F2FB),
   );
 
   /// Песок.
   static const sand = ChildPalette(
     id: ChildPaletteId.sand,
     label: 'Песок',
-    primary: Color(0xFF6B5344),
-    primaryLight: Color(0xFFEDE3D8),
-    secondary: Color(0xFFC4922A),
-    background: Color(0xFFFBF6EF),
+    primary: Color(0xFFD4892A),
+    primaryLight: Color(0xFFFBE4C4),
+    secondary: Color(0xFFF0C01A),
+    background: Color(0xFFFFF6EB),
     surface: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF4A3B32),
-    textSecondary: Color(0xFF8F8378),
-    inputFill: Color(0xFFF3EBE1),
-    border: Color(0xFFE6D9CB),
-    starBadge: Color(0xFFF5E6C4),
-    streak: Color(0xFFA87A45),
-    softChip: Color(0xFFF3EBE1),
+    textPrimary: Color(0xFF3D2A18),
+    textSecondary: Color(0xFF7A6048),
+    inputFill: Color(0xFFF8E8D0),
+    border: Color(0xFFE8CFA8),
+    starBadge: Color(0xFFFFE37A),
+    streak: Color(0xFFE07020),
+    softChip: Color(0xFFF8E8D0),
   );
 
   /// Лаванда.
   static const lavender = ChildPalette(
     id: ChildPaletteId.lavender,
     label: 'Лаванда',
-    primary: Color(0xFF5A4E6D),
-    primaryLight: Color(0xFFE6E0EF),
-    secondary: Color(0xFFD4A017),
-    background: Color(0xFFF8F6FA),
+    primary: Color(0xFF7B5EC8),
+    primaryLight: Color(0xFFE6D9FA),
+    secondary: Color(0xFFF0C01A),
+    background: Color(0xFFF7F2FC),
     surface: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF3F384C),
-    textSecondary: Color(0xFF8A8496),
-    inputFill: Color(0xFFEEEAF3),
-    border: Color(0xFFDDD6E6),
-    starBadge: Color(0xFFF4E8C1),
-    streak: Color(0xFFB8834A),
-    softChip: Color(0xFFEEEAF3),
+    textPrimary: Color(0xFF2E2450),
+    textSecondary: Color(0xFF6B6088),
+    inputFill: Color(0xFFEEE4F8),
+    border: Color(0xFFD0C0E8),
+    starBadge: Color(0xFFFFE37A),
+    streak: Color(0xFFE8892A),
+    softChip: Color(0xFFEEE4F8),
   );
 
   /// Заря.
   static const rose = ChildPalette(
     id: ChildPaletteId.rose,
     label: 'Заря',
-    primary: Color(0xFF7A4E4E),
-    primaryLight: Color(0xFFF0E0E0),
-    secondary: Color(0xFFD4A017),
-    background: Color(0xFFFBF6F4),
+    primary: Color(0xFFD14B5C),
+    primaryLight: Color(0xFFFBD0D4),
+    secondary: Color(0xFFF0C01A),
+    background: Color(0xFFFFF4F2),
     surface: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF4E3838),
-    textSecondary: Color(0xFF92807E),
-    inputFill: Color(0xFFF3E9E7),
-    border: Color(0xFFE8D9D6),
-    starBadge: Color(0xFFF4E8C1),
-    streak: Color(0xFFB8834A),
-    softChip: Color(0xFFF3E9E7),
+    textPrimary: Color(0xFF4A2428),
+    textSecondary: Color(0xFF8A5E62),
+    inputFill: Color(0xFFFCE4E6),
+    border: Color(0xFFF0C8CC),
+    starBadge: Color(0xFFFFE37A),
+    streak: Color(0xFFE8892A),
+    softChip: Color(0xFFFCE4E6),
   );
 
   /// Все палитры MVP в порядке отображения.

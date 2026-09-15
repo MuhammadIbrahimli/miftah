@@ -77,7 +77,7 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
                         'Miftah',
                         style: TextStyle(
                           fontFamily: 'Literata',
-                          color: AppColors.primary,
+                          color: AppColors.textPrimary,
                           fontSize: 42,
                           fontWeight: FontWeight.w700,
                         ),
@@ -90,7 +90,7 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
                           fontFamily: 'Literata',
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
+                          color: AppColors.textPrimary,
                           height: 1.2,
                         ),
                       ),
@@ -102,7 +102,7 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
                         style: kidsUiTextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textSecondary,
+                          color: AppColors.textPrimary.withValues(alpha: 0.82),
                           height: 1.45,
                         ),
                       ),

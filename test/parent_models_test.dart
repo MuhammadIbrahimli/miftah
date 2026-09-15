@@ -39,6 +39,12 @@ void main() {
             },
           ],
           'today_used_seconds': '125',
+          'today_completed_lessons': [
+            {
+              'title': 'Буква Ба',
+              'module_id': 'alphabet',
+            },
+          ],
         },
       ],
     });
@@ -51,6 +57,10 @@ void main() {
     expect(dashboard.children.single.dailyLimitMinutes, 30);
     expect(dashboard.children.single.moduleProgress.single.progressPercent, 50);
     expect(dashboard.children.single.todayUsedSeconds, 125);
+    expect(
+      dashboard.children.single.todayCompletedLessons.single.title,
+      'Буква Ба',
+    );
 
     final roundTrip = ParentDashboard.fromJson(dashboard.toJson());
     expect(roundTrip.children.single.child.name, 'Ребёнок');

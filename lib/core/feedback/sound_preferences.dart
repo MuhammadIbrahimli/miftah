@@ -9,8 +9,14 @@ const kSoundEnabledStorageKey = 'ui_sound_enabled';
 /// Ключ громкости UI- и урок-звуков в secure storage.
 const kSoundVolumeStorageKey = 'ui_sound_volume';
 
+/// Ключ тумблера «Ритм (дафф)» — выключен по умолчанию, без ассета это no-op.
+const kRhythmEnabledStorageKey = 'ui_rhythm_enabled';
+
 /// Громкость по умолчанию (0.0–1.0).
 const kDefaultSoundVolume = 1.0;
+
+/// Перкуссия «дафф» не подключена: нет готового ассета, музыку не генерируем.
+const kRhythmAssetAvailable = false;
 
 /// Хранилище настройки «Звук вкл/выкл» и громкости.
 abstract interface class SoundPreferences {
@@ -25,6 +31,12 @@ abstract interface class SoundPreferences {
 
   /// Сохраняет громкость 0.0–1.0.
   Future<void> setVolume(double volume);
+
+  /// Возвращает `true`, если родитель включил «Ритм (дафф)» (по умолчанию — нет).
+  Future<bool> isRhythmEnabled();
+
+  /// Сохраняет тумблер «Ритм (дафф)».
+  Future<void> setRhythmEnabled(bool enabled);
 }
 
 /// Реализация [SoundPreferences] поверх [FlutterSecureStorage].
@@ -70,6 +82,23 @@ class SecureSoundPreferences implements SoundPreferences {
     return _storage.write(
       key: kSoundVolumeStorageKey,
       value: clamped.toStringAsFixed(2),
+    );
+  }
+
+  @override
+  Future<bool> isRhythmEnabled() async {
+    final value = await _storage.read(key: kRhythmEnabledStorageKey);
+    if (value == null) {
+      return false;
+    }
+    return value == 'true';
+  }
+
+  @override
+  Future<void> setRhythmEnabled(bool enabled) {
+    return _storage.write(
+      key: kRhythmEnabledStorageKey,
+      value: enabled ? 'true' : 'false',
     );
   }
 }
@@ -144,4 +173,39 @@ class SoundVolumeNotifier extends Notifier<double> {
 /// Провайдер громкости звуков.
 final soundVolumeProvider = NotifierProvider<SoundVolumeNotifier, double>(
   SoundVolumeNotifier.new,
+);
+
+/// Тумблер «Ритм (дафф)» — выключен по умолчанию, без ассета ничего не играет.
+class RhythmEnabledNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    Future<void>.microtask(_load);
+    return false;
+  }
+
+  Future<void> _load() async {
+    try {
+      final enabled = await ref
+          .read(soundPreferencesProvider)
+          .isRhythmEnabled();
+      state = enabled;
+    } on Object {
+      // В тестах / без платформенного канала оставляем выключенным.
+    }
+  }
+
+  /// Сохраняет выбор родителя. Воспроизведение — no-op, пока нет ассета.
+  Future<void> setEnabled(bool enabled) async {
+    state = enabled;
+    try {
+      await ref.read(soundPreferencesProvider).setRhythmEnabled(enabled);
+    } on Object {
+      // Игнорируем сбои записи в тестах.
+    }
+  }
+}
+
+/// Провайдер тумблера «Ритм (дафф)».
+final rhythmEnabledProvider = NotifierProvider<RhythmEnabledNotifier, bool>(
+  RhythmEnabledNotifier.new,
 );

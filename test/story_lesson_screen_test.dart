@@ -1,19 +1,26 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:miftah/core/database/app_database.dart';
+import 'package:miftah/core/feedback/ui_feedback.dart';
 import 'package:miftah/core/network/api_client.dart';
 import 'package:miftah/features/lessons/data/chapter_progress_store.dart';
+import 'package:miftah/features/lessons/data/srs_queue_store.dart';
 import 'package:miftah/features/lessons/domain/models/lesson.dart';
 import 'package:miftah/features/lessons/domain/models/lesson_content.dart';
 import 'package:miftah/features/lessons/domain/models/story_block.dart';
 import 'package:miftah/features/lessons/domain/models/story_chapter.dart';
 import 'package:miftah/features/lessons/presentation/providers/lesson_detail.dart';
 import 'package:miftah/features/lessons/presentation/story_lesson_screen.dart';
+import 'package:miftah/features/lessons/presentation/widgets/story_book/story_book_audio.dart';
 import 'package:miftah/features/progress/data/progress_repository.dart';
 import 'package:miftah/features/progress/domain/models/progress.dart';
 import 'package:miftah/features/progress/domain/models/progress_lesson.dart';
 import 'package:miftah/features/progress/domain/models/save_progress_result.dart';
+import 'package:miftah/theme/kids_ui.dart';
 
 void main() {
   final sampleLesson = Lesson(
@@ -69,6 +76,7 @@ void main() {
   }
 
   List<Override> overrides({ProgressRepository? progressRepository}) {
+    final db = AppDatabase.forExecutor(NativeDatabase.memory());
     return [
       lessonDetailProvider(
         'nuh-ark',
@@ -76,6 +84,8 @@ void main() {
       chapterProgressStoreProvider.overrideWithValue(
         _FakeChapterProgressStore({}),
       ),
+      uiFeedbackProvider.overrideWithValue(UiFeedback(soundEnabled: false)),
+      srsQueueStoreProvider.overrideWithValue(SrsQueueStore(db)),
       readChaptersProvider((
         childId: 'child-1',
         lessonId: 'nuh-ark',
@@ -83,6 +93,19 @@ void main() {
       if (progressRepository != null)
         progressRepositoryProvider.overrideWithValue(progressRepository),
     ];
+  }
+
+  Future<void> goToNextChapterViaDots(WidgetTester tester) async {
+    final dots = find.byType(KidsPageDots);
+    final detectors = find.descendant(
+      of: dots,
+      matching: find.byType(GestureDetector),
+    );
+    expect(detectors, findsAtLeastNWidgets(2));
+    await tester.tap(detectors.at(1));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('StoryLessonScreen открывает первую главу как страницу книги', (
@@ -102,11 +125,12 @@ void main() {
     expect(find.text('Нух и ковчег'), findsOneWidget);
     expect(find.text('Глава 1'), findsOneWidget);
     expect(find.text('Нух мир ему строил ковчег.'), findsOneWidget);
-    expect(find.text('Далее'), findsOneWidget);
-    expect(find.text('Главы истории'), findsNothing);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('Далее'), findsNothing);
+    expect(find.byType(KidsPageDots), findsOneWidget);
   });
 
-  testWidgets('StoryLessonScreen на последней главе показывает Завершить', (
+  testWidgets('StoryLessonScreen перелистывание открывает следующую главу', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -119,12 +143,12 @@ void main() {
     );
 
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Далее'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await goToNextChapterViaDots(tester);
+    await tester.pumpAndSettle();
 
     expect(find.text('Глава 2'), findsOneWidget);
     expect(find.text('Животные вошли в ковчег попарно.'), findsOneWidget);
+    expect(find.text('2/2'), findsOneWidget);
     expect(find.text('Завершить историю'), findsOneWidget);
   });
 
@@ -143,9 +167,8 @@ void main() {
     );
 
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Далее'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await goToNextChapterViaDots(tester);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Завершить историю'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -153,7 +176,7 @@ void main() {
     expect(fakeProgress.calls, 1);
     expect(fakeProgress.lastChildId, 'child-1');
     expect(fakeProgress.lastLessonId, 'nuh-ark');
-    expect(fakeProgress.lastStars, 3);
+    expect(fakeProgress.lastStars, 1);
     expect(find.text('Страница открыта!'), findsOneWidget);
   });
 
@@ -194,7 +217,7 @@ void main() {
     expect(find.text('В этом уроке пока нет глав'), findsOneWidget);
   });
 
-  testWidgets('StoryLessonScreen показывает один мини-плеер при audioFile', (
+  testWidgets('StoryLessonScreen показывает компактное Послушать', (
     tester,
   ) async {
     final withAudio = Lesson(
@@ -247,81 +270,162 @@ void main() {
 
     await tester.pumpAndSettle();
 
+    expect(find.text('Послушать'), findsOneWidget);
     expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
-    expect(find.byType(Slider), findsOneWidget);
-    expect(find.text('Послушать страницу'), findsNothing);
-    expect(find.byTooltip('Скрыть озвучку'), findsOneWidget);
+    expect(find.byType(Slider), findsNothing);
+    expect(find.text('Показать озвучку'), findsNothing);
   });
 
-  testWidgets('StoryLessonScreen скрывает и снова показывает озвучку', (
+  testWidgets('StoryBookAudioControl скрывает озвучку по крестику', (
     tester,
   ) async {
-    final withAudio = Lesson(
-      id: 'nuh-ark',
-      moduleId: 'prophets',
-      title: 'Нух и ковчег',
-      order: 1,
-      status: 'approved',
-      content: LessonContent(
-        storyChapters: [
-          StoryChapter(
-            id: 'nuh-1',
-            lessonId: 'nuh-ark',
-            title: 'Глава 1',
-            order: 1,
-            audioFile: 'https://example.com/stub.mp3',
-            blocks: const [
-              StoryBlock(
-                id: 'nuh-1-txt',
-                chapterId: 'nuh-1',
-                order: 1,
-                blockType: StoryBlockType.text,
-                textContent: 'Нух мир ему строил ковчег.',
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+    final player = AudioPlayer();
+    addTearDown(player.dispose);
+
+    var started = true;
+    var dismissed = false;
 
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          lessonDetailProvider(
-            'nuh-ark',
-          ).overrideWith(() => _FakeLessonDetail(withAudio)),
-          chapterProgressStoreProvider.overrideWithValue(
-            _FakeChapterProgressStore({}),
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              return StoryBookAudioControl(
+                isPlaying: false,
+                hasStarted: started,
+                audioPlayer: player,
+                onToggle: () {},
+                onDismiss: () => setState(() {
+                  started = false;
+                  dismissed = true;
+                }),
+              );
+            },
           ),
-          readChaptersProvider((
-            childId: 'child-1',
-            lessonId: 'nuh-ark',
-          )).overrideWith((ref) async => <String>{}),
-        ],
-        child: app(
-          const StoryLessonScreen(childId: 'child-1', lessonId: 'nuh-ark'),
         ),
       ),
     );
 
-    await tester.pumpAndSettle();
-
     expect(find.byType(Slider), findsOneWidget);
-
     await tester.tap(find.byTooltip('Скрыть озвучку'));
     await tester.pumpAndSettle();
 
+    expect(dismissed, isTrue);
+    expect(find.text('Послушать'), findsOneWidget);
     expect(find.byType(Slider), findsNothing);
-    expect(find.text('Показать озвучку'), findsOneWidget);
-    expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
+  });
 
-    await tester.tap(find.text('Показать озвучку'));
+  testWidgets('короткий текст позволяет свайп после layout', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overrides(),
+        child: app(
+          const StoryLessonScreen(childId: 'child-1', lessonId: 'nuh-ark'),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.byType(Slider), findsOneWidget);
-    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
-    expect(find.text('Показать озвучку'), findsNothing);
+    await goToNextChapterViaDots(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Глава 2'), findsOneWidget);
   });
+
+  testWidgets(
+    'длинный текст с аудио: свайп после долистывания без озвучки',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final longLesson = Lesson(
+        id: 'nuh-ark',
+        moduleId: 'prophets',
+        title: 'Нух и ковчег',
+        order: 1,
+        status: 'approved',
+        content: LessonContent(
+          storyChapters: [
+            StoryChapter(
+              id: 'nuh-1',
+              lessonId: 'nuh-ark',
+              title: 'Глава 1',
+              order: 1,
+              audioFile: 'https://example.com/stub.mp3',
+              blocks: [
+                StoryBlock(
+                  id: 'nuh-1-txt',
+                  chapterId: 'nuh-1',
+                  order: 1,
+                  blockType: StoryBlockType.text,
+                  textContent: List.filled(
+                    40,
+                    'Длинная строка истории. ',
+                  ).join(),
+                ),
+              ],
+            ),
+            StoryChapter(
+              id: 'nuh-2',
+              lessonId: 'nuh-ark',
+              title: 'Глава 2',
+              order: 2,
+              blocks: const [
+                StoryBlock(
+                  id: 'nuh-2-txt',
+                  chapterId: 'nuh-2',
+                  order: 1,
+                  blockType: StoryBlockType.text,
+                  textContent: 'Конец.',
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      final db = AppDatabase.forExecutor(NativeDatabase.memory());
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            lessonDetailProvider(
+              'nuh-ark',
+            ).overrideWith(() => _FakeLessonDetail(longLesson)),
+            chapterProgressStoreProvider.overrideWithValue(
+              _FakeChapterProgressStore({}),
+            ),
+            uiFeedbackProvider.overrideWithValue(
+              UiFeedback(soundEnabled: false),
+            ),
+            srsQueueStoreProvider.overrideWithValue(SrsQueueStore(db)),
+            readChaptersProvider((
+              childId: 'child-1',
+              lessonId: 'nuh-ark',
+            )).overrideWith((ref) async => <String>{}),
+          ],
+          child: app(
+            const StoryLessonScreen(childId: 'child-1', lessonId: 'nuh-ark'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await goToNextChapterViaDots(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Глава 1'), findsOneWidget);
+
+      await tester.drag(
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, -2500),
+      );
+      await tester.pumpAndSettle();
+
+      await goToNextChapterViaDots(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Глава 2'), findsOneWidget);
+    },
+  );
 }
 
 class _FakeLessonDetail extends LessonDetail {

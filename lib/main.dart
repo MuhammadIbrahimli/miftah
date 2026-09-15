@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/notifications/daily_open_reminder.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/onboarding/presentation/pending_onboarding_resume.dart';
@@ -24,11 +25,13 @@ class MiftahApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
     final palette = ref.watch(activeAppPaletteProvider);
 
-    return PendingOnboardingResume(
-      child: MaterialApp.router(
-        title: 'Miftah',
-        theme: buildAppTheme(palette: palette),
-        routerConfig: router,
+    return DailyOpenReminderBinder(
+      child: PendingOnboardingResume(
+        child: MaterialApp.router(
+          title: 'Miftah',
+          theme: buildAppTheme(palette: palette),
+          routerConfig: router,
+        ),
       ),
     );
   }

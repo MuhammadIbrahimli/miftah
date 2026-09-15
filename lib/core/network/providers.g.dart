@@ -6,7 +6,7 @@ part of 'providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$secureStorageHash() => r'1803ee54eebc4038de1cd19ff9f0850676721a7f';
+String _$secureStorageHash() => r'e00793167c0ce16bacab44fb9d8c251339e1343e';
 
 /// Провайдер защищённого хранилища (токен и др.).
 ///

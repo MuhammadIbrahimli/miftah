@@ -7,6 +7,7 @@ import '../../features/auth/presentation/auth_choice_screen.dart';
 import '../../features/auth/presentation/auth_screen.dart';
 import '../../features/auth/presentation/providers/auth_state.dart';
 import '../../features/lessons/presentation/dua_lesson_screen.dart';
+import '../../features/lessons/presentation/god_names_lesson_screen.dart';
 import '../../features/lessons/presentation/letter_lesson_screen.dart';
 import '../../features/lessons/presentation/module_lessons_screen.dart';
 import '../../features/lessons/presentation/modules_screen.dart';
@@ -170,6 +171,15 @@ GoRouter appRouter(AppRouterRef ref) {
           final childId = state.pathParameters['childId']!;
           final lessonId = state.pathParameters['lessonId']!;
           return DuaLessonScreen(childId: childId, lessonId: lessonId);
+        },
+      ),
+      GoRoute(
+        path: '/god-names-lesson/:childId/:lessonId',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final childId = state.pathParameters['childId']!;
+          final lessonId = state.pathParameters['lessonId']!;
+          return GodNamesLessonScreen(childId: childId, lessonId: lessonId);
         },
       ),
       // :childId на родителе — ветки shell без параметров (требование go_router).

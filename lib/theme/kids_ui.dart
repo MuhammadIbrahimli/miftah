@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/feedback/ui_feedback.dart';
 import '../core/theme/app_radius.dart';
 import '../core/theme/app_theme.dart';
+import '../shared/widgets/presentation_scope.dart';
 
 /// Толщина «подошвы» 3D-кнопки.
 const double _kKidsButtonDepth = 5;
@@ -14,10 +15,18 @@ const double kKidsButtonRadius = AppRadius.kidsButton;
 /// Радиус скругления [KidsCard] (= [AppRadius.kidsCard]).
 const double kKidsCardRadius = AppRadius.kidsCard;
 
-/// Мягкая объёмная тень для [KidsCard].
-const List<BoxShadow> kKidsCardShadows = [
-  BoxShadow(color: Color(0x1A2F4F3E), blurRadius: 18, offset: Offset(0, 10)),
-  BoxShadow(color: Color(0x122F4F3E), blurRadius: 6, offset: Offset(0, 3)),
+/// Мягкая объёмная тень для [KidsCard] из активной палитры.
+List<BoxShadow> kidsCardShadows() => [
+  BoxShadow(
+    color: AppColors.primary.withValues(alpha: 0.10),
+    blurRadius: 18,
+    offset: const Offset(0, 10),
+  ),
+  BoxShadow(
+    color: AppColors.primary.withValues(alpha: 0.07),
+    blurRadius: 6,
+    offset: const Offset(0, 3),
+  ),
 ];
 
 /// Визуальный вариант [KidsButton].
@@ -178,21 +187,23 @@ class _KidsButtonState extends ConsumerState<KidsButton> {
           face: face,
           fg: widget.foregroundColor ?? AppColors.surface,
           border: widget.borderColor ?? Colors.white,
-          shadow: Color.lerp(face, Colors.black, 0.32)!,
+          shadow: Color.lerp(face, Colors.black, 0.28)!,
         );
       case KidsButtonVariant.soft:
         return (
-          face: widget.color ?? const Color(0xFFF3EFE7),
+          face: widget.color ?? AppColors.primaryLight,
           fg: widget.foregroundColor ?? AppColors.primary,
-          border: widget.borderColor ?? const Color(0xFFE0D8C8),
-          shadow: const Color(0xFFC9C0B0),
+          border:
+              widget.borderColor ??
+              Color.lerp(AppColors.primary, Colors.white, 0.55)!,
+          shadow: Color.lerp(AppColors.primary, Colors.white, 0.35)!,
         );
       case KidsButtonVariant.outline:
         return (
           face: widget.color ?? AppColors.surface,
           fg: widget.foregroundColor ?? AppColors.primary,
           border: widget.borderColor ?? AppColors.primary,
-          shadow: const Color(0xFFD5D0C6),
+          shadow: Color.lerp(AppColors.primary, Colors.white, 0.72)!,
         );
       case KidsButtonVariant.danger:
         final face = widget.color ?? AppColors.error;
@@ -222,7 +233,10 @@ class _KidsButtonState extends ConsumerState<KidsButton> {
 
   @override
   Widget build(BuildContext context) {
-    final faceOffset = _pressed && _enabled ? _kKidsButtonDepth : 0.0;
+    final depth =
+        PresentationScope.maybeOf(context)?.density.buttonDepth ??
+        _kKidsButtonDepth;
+    final faceOffset = _pressed && _enabled ? depth : 0.0;
     final hug = widget.width == null && !widget.expand;
     final palette = _palette;
 
@@ -276,7 +290,7 @@ class _KidsButtonState extends ConsumerState<KidsButton> {
 
     Widget stack = SizedBox(
       width: widget.width ?? (widget.expand ? double.infinity : null),
-      height: widget.height + _kKidsButtonDepth,
+      height: widget.height + depth,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -294,7 +308,7 @@ class _KidsButtonState extends ConsumerState<KidsButton> {
           Positioned(
             left: 0,
             right: 0,
-            top: _kKidsButtonDepth,
+            top: depth,
             child: Container(
               height: widget.height,
               decoration: BoxDecoration(
@@ -509,7 +523,7 @@ class KidsCard extends StatelessWidget {
     this.height,
     this.border,
     this.clipBehavior = Clip.none,
-    this.shadows = kKidsCardShadows,
+    this.shadows,
     super.key,
   });
 
@@ -537,8 +551,8 @@ class KidsCard extends StatelessWidget {
   /// Обрезка содержимого по скруглению.
   final Clip clipBehavior;
 
-  /// Тень; пустой список — без тени.
-  final List<BoxShadow> shadows;
+  /// Тень; `null` — [kidsCardShadows], пустой список — без тени.
+  final List<BoxShadow>? shadows;
 
   @override
   Widget build(BuildContext context) {
@@ -562,14 +576,18 @@ class KidsCard extends StatelessWidget {
       ),
     );
 
-    if (shadows.isEmpty) {
+    final resolvedShadows = shadows ?? kidsCardShadows();
+    if (resolvedShadows.isEmpty) {
       return body;
     }
 
     return Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(borderRadius: radius, boxShadow: shadows),
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: resolvedShadows,
+      ),
       child: body,
     );
   }

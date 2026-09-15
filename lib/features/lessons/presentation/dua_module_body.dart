@@ -7,9 +7,9 @@ import '../domain/models/module.dart';
 import 'widgets/lesson_path_map.dart';
 import 'widgets/module_path_palette.dart';
 
-/// Тропинка уроков модуля «Дуа» (общий шаблон + декор дуа).
+/// Тропинка уроков модуля «Азкары» (общий шаблон + декор азкар).
 class DuaModuleBody extends StatelessWidget {
-  /// Создаёт экран дуа для [childId].
+  /// Создаёт экран азкар для [childId].
   const DuaModuleBody({
     required this.childId,
     required this.module,
@@ -22,7 +22,7 @@ class DuaModuleBody extends StatelessWidget {
   /// Идентификатор профиля ребёнка.
   final String childId;
 
-  /// Модуль дуа с уроками.
+  /// Модуль азкар с уроками.
   final Module module;
 
   /// Прогресс по lessonId.
@@ -49,7 +49,7 @@ class DuaModuleBody extends StatelessWidget {
     );
 
     return LessonPathMap(
-      title: 'Дуа',
+      title: 'Азкары',
       moduleId: module.id,
       nodes: nodes,
       totalPoints: totalPoints,
@@ -67,7 +67,14 @@ class DuaModuleBody extends StatelessWidget {
 
   static String _lessonSubtitle(Lesson lesson) {
     final title = lesson.title;
-    for (final prefix in ['Дуа ', 'Ду‘а ', 'Молитва ']) {
+    for (final prefix in [
+      'Азкар ',
+      'Азкары ',
+      'Дуа ',
+      'Ду‘а ',
+      'Молитва ',
+      'Зикр ',
+    ]) {
       if (title.startsWith(prefix) && title.length > prefix.length) {
         return title.substring(prefix.length);
       }

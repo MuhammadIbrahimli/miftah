@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:miftah/core/theme/app_theme.dart';
 import 'package:miftah/features/auth/presentation/auth_screen.dart';
 import 'package:miftah/shared/widgets/miftah_logo.dart';
 
@@ -16,6 +17,10 @@ void main() {
     expect(find.text('Пароль'), findsOneWidget);
     expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
     expect(find.text('Исламское обучение для детей'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Исламское обучение для детей')).style?.color,
+      AppColors.textPrimary.withValues(alpha: 0.82),
+    );
   });
 
   testWidgets('AuthScreen показывает форму регистрации', (tester) async {

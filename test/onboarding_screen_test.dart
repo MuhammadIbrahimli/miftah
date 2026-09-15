@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:miftah/core/network/api_client.dart';
+import 'package:miftah/core/theme/app_theme.dart';
 import 'package:miftah/features/auth/presentation/providers/auth_state.dart';
 import 'package:miftah/features/onboarding/data/child_learning_preferences.dart';
 import 'package:miftah/features/onboarding/data/onboarding_preferences.dart';
@@ -80,6 +81,17 @@ void main() {
       find.text('Обучение Исламу, которое действительно нравится детям'),
       findsOneWidget,
     );
+    expect(
+      tester
+          .widget<Text>(
+            find.text(
+              'Обучение Исламу, которое действительно нравится детям',
+            ),
+          )
+          .style
+          ?.color,
+      AppColors.textPrimary,
+    );
 
     await tester.tap(find.text('Начать'));
     await tester.pumpAndSettle();
@@ -149,6 +161,15 @@ class _FakeLearningPreferences implements ChildLearningPreferences {
 
   @override
   Future<bool> isAgeBannerDismissed(String childId) async => false;
+
+  @override
+  Future<void> markParentShareCardShown(String childId, {DateTime? now}) async {}
+
+  @override
+  Future<bool> wasParentShareCardShownToday(
+    String childId, {
+    DateTime? now,
+  }) async => false;
 }
 
 class _LoggedInAuthState extends AuthState {

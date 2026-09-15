@@ -238,11 +238,11 @@ class _StatChip extends StatelessWidget {
         color: face,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: Colors.white, width: 2),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x332F4F3E),
+            color: AppColors.primary.withValues(alpha: 0.2),
             blurRadius: 0,
-            offset: Offset(0, 3),
+            offset: const Offset(0, 3),
           ),
         ],
       ),

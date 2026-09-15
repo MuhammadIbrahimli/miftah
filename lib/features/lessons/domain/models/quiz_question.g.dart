@@ -20,6 +20,7 @@ _$QuizQuestionImpl _$$QuizQuestionImplFromJson(Map<String, dynamic> json) =>
       id: json['id'] as String,
       lessonId: json['lesson_id'] as String,
       questionText: json['question_text'] as String,
+      questionAudio: json['question_audio'] as String? ?? '',
       questionType: json['question_type'] as String,
       correctAnswer: json['correct_answer'] as String? ?? '',
       wrongAnswers:
@@ -40,6 +41,7 @@ Map<String, dynamic> _$$QuizQuestionImplToJson(_$QuizQuestionImpl instance) =>
       'id': instance.id,
       'lesson_id': instance.lessonId,
       'question_text': instance.questionText,
+      'question_audio': instance.questionAudio,
       'question_type': instance.questionType,
       'correct_answer': instance.correctAnswer,
       'wrong_answers': instance.wrongAnswers,

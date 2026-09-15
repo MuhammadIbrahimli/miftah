@@ -43,12 +43,26 @@ class UiFeedback {
     await _play(UiSoundAssets.click);
   }
 
-  /// Выбор ответа в квизе: лёгкий haptic; при правильном — «дзынь».
+  /// Выбор ответа в квизе: при правильном — «дзынь»; при ошибке — без баззера.
   Future<void> quizAnswerSelected({required bool isCorrect}) async {
-    await HapticFeedback.lightImpact();
     if (isCorrect) {
+      await HapticFeedback.lightImpact();
       await _play(UiSoundAssets.correct);
+      return;
     }
+    await quizAnswerWrong();
+  }
+
+  /// Неверный ответ: лёгкий haptic, без fail-jingle и без гармонии.
+  Future<void> quizAnswerWrong() async {
+    await HapticFeedback.lightImpact();
+  }
+
+  /// Заглушка озвучки вопроса квиза, если нет `question_audio` и TTS.
+  ///
+  /// Короткий UI-клик; аяты через TTS не произносим.
+  Future<void> questionPrompt() async {
+    await _play(UiSoundAssets.click);
   }
 
   /// Переход между главами / блоками истории.

@@ -6,7 +6,7 @@ part of 'parent_dashboard.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$parentDashboardHash() => r'keep-alive-parent-dashboard';
+String _$parentDashboardHash() => r'7d2520fea0437c536bdc6d679511a4dfadd6d8dd';
 
 /// Состояние данных родительской панели.
 ///
@@ -24,7 +24,7 @@ final parentDashboardProvider =
     );
 
 typedef _$ParentDashboard = AsyncNotifier<models.ParentDashboard>;
-String _$parentSettingsHash() => r'keep-alive-parent-settings';
+String _$parentSettingsHash() => r'818fb5c4e5f42d7861aa32764a9a12699a17ef33';
 
 /// Состояние настроек родительского аккаунта.
 ///

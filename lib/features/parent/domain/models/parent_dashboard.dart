@@ -129,6 +129,32 @@ class ModuleProgress {
   };
 }
 
+/// Урок, завершённый сегодня (из `GET /parent/dashboard`).
+class TodayCompletedLesson {
+  const TodayCompletedLesson({
+    required this.title,
+    required this.moduleId,
+  });
+
+  final String title;
+  final String moduleId;
+
+  factory TodayCompletedLesson.fromJson(Map<String, dynamic> json) {
+    return TodayCompletedLesson(
+      title: _requiredString(json['title'], 'today_completed_lessons.title'),
+      moduleId: _requiredString(
+        json['module_id'],
+        'today_completed_lessons.module_id',
+      ),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'module_id': moduleId,
+  };
+}
+
 /// Ребёнок с данными родительской панели.
 class DashboardChild {
   const DashboardChild({
@@ -136,12 +162,14 @@ class DashboardChild {
     required this.dailyLimitMinutes,
     required this.moduleProgress,
     required this.todayUsedSeconds,
+    this.todayCompletedLessons = const [],
   });
 
   final Child child;
   final int? dailyLimitMinutes;
   final List<ModuleProgress> moduleProgress;
   final int todayUsedSeconds;
+  final List<TodayCompletedLesson> todayCompletedLessons;
 
   factory DashboardChild.fromJson(Map<String, dynamic> json) {
     return DashboardChild(
@@ -158,6 +186,12 @@ class DashboardChild {
         json['today_used_seconds'],
         'child.today_used_seconds',
       ),
+      todayCompletedLessons: json['today_completed_lessons'] == null
+          ? const []
+          : _mapList(
+              json['today_completed_lessons'],
+              'child.today_completed_lessons',
+            ).map(TodayCompletedLesson.fromJson).toList(growable: false),
     );
   }
 
@@ -166,6 +200,7 @@ class DashboardChild {
     Object? dailyLimitMinutes = _unset,
     List<ModuleProgress>? moduleProgress,
     int? todayUsedSeconds,
+    List<TodayCompletedLesson>? todayCompletedLessons,
   }) {
     return DashboardChild(
       child: child ?? this.child,
@@ -174,6 +209,8 @@ class DashboardChild {
           : dailyLimitMinutes as int?,
       moduleProgress: moduleProgress ?? this.moduleProgress,
       todayUsedSeconds: todayUsedSeconds ?? this.todayUsedSeconds,
+      todayCompletedLessons:
+          todayCompletedLessons ?? this.todayCompletedLessons,
     );
   }
 
@@ -182,6 +219,9 @@ class DashboardChild {
     'daily_limit_minutes': dailyLimitMinutes,
     'module_progress': moduleProgress.map((item) => item.toJson()).toList(),
     'today_used_seconds': todayUsedSeconds,
+    'today_completed_lessons': todayCompletedLessons
+        .map((item) => item.toJson())
+        .toList(),
   };
 }
 

@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../../../core/audio/lesson_audio_cache.dart';
 import '../../../core/feedback/audio_volume_binding.dart';
-import '../../../core/config/env.dart';
 import '../../../core/network/error_message_mapper.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/error_view.dart';
+import '../../../shared/widgets/lesson_text_scale.dart';
 import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
 import '../../../theme/kids_ui.dart';
@@ -18,6 +19,7 @@ import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
 import 'providers/lesson_detail.dart';
 import 'quiz_screen.dart';
+import 'widgets/letter_find_match_action.dart';
 
 /// Экран прохождения урока модуля «Алфавит»: буквы по одной в [PageView].
 class LetterLessonScreen extends ConsumerStatefulWidget {
@@ -41,6 +43,7 @@ class LetterLessonScreen extends ConsumerStatefulWidget {
 class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
   final PageController _pageController = PageController();
   final AudioPlayer _audioPlayer = AudioPlayer();
+  final Set<String> _completedLetterIds = {};
   int _currentIndex = 0;
   bool _isSaving = false;
   bool _isPlaying = false;
@@ -70,24 +73,18 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
     super.dispose();
   }
 
-  /// Собирает абсолютный URL аудио из относительного пути API.
-  String _audioUrl(String audioFile) {
-    if (audioFile.startsWith('http://') || audioFile.startsWith('https://')) {
-      return audioFile;
-    }
-    final path = audioFile.startsWith('/') ? audioFile.substring(1) : audioFile;
-    return '${Env.mediaBaseUrl}/$path';
-  }
-
   Future<void> _playAudio(String audioFile) async {
     if (audioFile.isEmpty) {
       return;
     }
     try {
-      final url = _audioUrl(audioFile);
+      final url = LessonAudioCache.resolveUrl(audioFile);
       await _audioPlayer.stop();
       if (_loadedAudioUrl != url) {
-        await _audioPlayer.setUrl(url);
+        final source = await ref
+            .read(lessonAudioCacheProvider)
+            .sourceFor(audioFile);
+        await _audioPlayer.setAudioSource(source);
         _loadedAudioUrl = url;
       } else {
         await _audioPlayer.seek(Duration.zero);
@@ -103,7 +100,18 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
     }
   }
 
+  bool _canAdvance(List<Letter> letters) {
+    if (letters.isEmpty || _currentIndex >= letters.length) {
+      return true;
+    }
+    return _completedLetterIds.contains(letters[_currentIndex].id);
+  }
+
   Future<void> _goNext(Lesson lesson, int letterCount) async {
+    final letters = lesson.content.letters ?? const <Letter>[];
+    if (!_canAdvance(letters)) {
+      return;
+    }
     if (_currentIndex >= letterCount - 1) {
       await _completeLesson(lesson);
       return;
@@ -129,6 +137,9 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
         childId: widget.childId,
         lessonId: widget.lessonId,
         questions: questions,
+        hadMicroAction: _completedLetterIds.isNotEmpty,
+        moduleId: lesson.moduleId,
+        lessonTitle: lesson.title,
       );
     } catch (error) {
       if (!mounted) {
@@ -148,59 +159,71 @@ class _LetterLessonScreenState extends ConsumerState<LetterLessonScreen> {
   Widget build(BuildContext context) {
     final lessonAsync = ref.watch(lessonDetailProvider(widget.lessonId));
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: lessonAsync.when(
-        loading: () => const LessonContentSkeleton(),
-        error: (error, _) => ErrorView(
-          message: ErrorMessageMapper.map(error),
-          onRetry: () => ref
-              .read(lessonDetailProvider(widget.lessonId).notifier)
-              .refresh(),
-        ),
-        data: (lesson) {
-          final letters = lesson.content.letters ?? const <Letter>[];
-          final letterCount = letters.length;
+    return LessonTextScale(
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: lessonAsync.when(
+          loading: () => const LessonContentSkeleton(),
+          error: (error, _) => ErrorView(
+            message: ErrorMessageMapper.map(error),
+            onRetry: () => ref
+                .read(lessonDetailProvider(widget.lessonId).notifier)
+                .refresh(),
+          ),
+          data: (lesson) {
+            final letters = lesson.content.letters ?? const <Letter>[];
+            final letterCount = letters.length;
+            final canAdvance = _canAdvance(letters);
 
-          return Column(
-            children: [
-              LessonTopBar(
-                title: letters.isNotEmpty && _currentIndex < letters.length
-                    ? 'Буква ${letters[_currentIndex].nameRu}'
-                    : lesson.title,
-                subtitle: letterCount > 0
-                    ? '${_currentIndex + 1} из $letterCount'
-                    : null,
-                trailing: letterCount > 0
-                    ? KidsPageDots(
-                        count: letterCount,
-                        currentIndex: _currentIndex,
-                        onDotTap: (index) {
-                          _pageController.animateToPage(
-                            index,
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut,
-                          );
-                        },
-                      )
-                    : null,
-              ),
-              Expanded(
-                child: _LetterLessonBody(
-                  lesson: lesson,
-                  pageController: _pageController,
-                  currentIndex: _currentIndex,
-                  isSaving: _isSaving,
-                  isPlaying: _isPlaying,
-                  onPageChanged: (index) =>
-                      setState(() => _currentIndex = index),
-                  onPlayAudio: _playAudio,
-                  onNext: () => _goNext(lesson, letterCount),
+            return Column(
+              children: [
+                LessonTopBar(
+                  title: letters.isNotEmpty && _currentIndex < letters.length
+                      ? 'Буква ${letters[_currentIndex].nameRu}'
+                      : lesson.title,
+                  subtitle: letterCount > 0
+                      ? '${_currentIndex + 1} из $letterCount'
+                      : null,
+                  trailing: letterCount > 0
+                      ? KidsPageDots(
+                          count: letterCount,
+                          currentIndex: _currentIndex,
+                          onDotTap: (index) {
+                            // Нельзя перепрыгнуть вперёд без микро-действия.
+                            if (index > _currentIndex && !canAdvance) {
+                              return;
+                            }
+                            _pageController.animateToPage(
+                              index,
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                            );
+                          },
+                        )
+                      : null,
                 ),
-              ),
-            ],
-          );
-        },
+                Expanded(
+                  child: _LetterLessonBody(
+                    lesson: lesson,
+                    pageController: _pageController,
+                    currentIndex: _currentIndex,
+                    isSaving: _isSaving,
+                    isPlaying: _isPlaying,
+                    canAdvance: canAdvance,
+                    completedLetterIds: _completedLetterIds,
+                    onPageChanged: (index) =>
+                        setState(() => _currentIndex = index),
+                    onPlayAudio: _playAudio,
+                    onMicroActionCompleted: (letterId) {
+                      setState(() => _completedLetterIds.add(letterId));
+                    },
+                    onNext: () => _goNext(lesson, letterCount),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -213,8 +236,11 @@ class _LetterLessonBody extends StatelessWidget {
     required this.currentIndex,
     required this.isSaving,
     required this.isPlaying,
+    required this.canAdvance,
+    required this.completedLetterIds,
     required this.onPageChanged,
     required this.onPlayAudio,
+    required this.onMicroActionCompleted,
     required this.onNext,
   });
 
@@ -223,8 +249,11 @@ class _LetterLessonBody extends StatelessWidget {
   final int currentIndex;
   final bool isSaving;
   final bool isPlaying;
+  final bool canAdvance;
+  final Set<String> completedLetterIds;
   final ValueChanged<int> onPageChanged;
   final Future<void> Function(String audioFile) onPlayAudio;
+  final ValueChanged<String> onMicroActionCompleted;
   final VoidCallback onNext;
 
   @override
@@ -253,18 +282,26 @@ class _LetterLessonBody extends StatelessWidget {
             controller: pageController,
             itemCount: letters.length,
             onPageChanged: onPageChanged,
+            // Блокируем свайп вперёд до микро-действия.
+            physics: canAdvance
+                ? const BouncingScrollPhysics()
+                : const NeverScrollableScrollPhysics(),
             itemBuilder: (context, index) {
               return _LetterPage(
                 letter: letters[index],
+                allLetters: letters,
                 isPlaying: isPlaying && currentIndex == index,
+                microActionDone: completedLetterIds.contains(letters[index].id),
                 onPlayAudio: onPlayAudio,
+                onMicroActionCompleted: () =>
+                    onMicroActionCompleted(letters[index].id),
               );
             },
           ),
         ),
         LessonBottomAction(
           label: isLast ? 'Завершить урок' : 'Далее',
-          onPressed: isSaving ? null : onNext,
+          onPressed: isSaving || !canAdvance ? null : onNext,
           isLoading: isSaving && isLast,
         ),
       ],
@@ -275,13 +312,19 @@ class _LetterLessonBody extends StatelessWidget {
 class _LetterPage extends StatelessWidget {
   const _LetterPage({
     required this.letter,
+    required this.allLetters,
     required this.isPlaying,
+    required this.microActionDone,
     required this.onPlayAudio,
+    required this.onMicroActionCompleted,
   });
 
   final Letter letter;
+  final List<Letter> allLetters;
   final bool isPlaying;
+  final bool microActionDone;
   final Future<void> Function(String audioFile) onPlayAudio;
+  final VoidCallback onMicroActionCompleted;
 
   static const _formLabels = [
     ('Отдельная', 'formIsolated'),
@@ -334,14 +377,18 @@ class _LetterPage extends StatelessWidget {
                     color: AppColors.primaryLight,
                     borderRadius: BorderRadius.circular(AppRadius.cardLarge),
                   ),
-                  child: Text(
-                    mainLetter,
-                    textAlign: TextAlign.center,
-                    style: arabicLargeTextStyle(
-                      fontSize: 112,
-                      color: AppColors.primary,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      mainLetter,
+                      textAlign: TextAlign.center,
+                      style: arabicLargeTextStyle(
+                        fontSize: 112,
+                        color: AppColors.primary,
+                      ),
+                      textScaler: LessonTextScale.arabicLargeOf(context),
+                      textDirection: TextDirection.rtl,
                     ),
-                    textDirection: TextDirection.rtl,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -375,6 +422,35 @@ class _LetterPage extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 22),
+          if (microActionDone)
+            Container(
+              key: const ValueKey('letter_find_match_done'),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.success.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+                border: Border.all(
+                  color: AppColors.success.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Text(
+                'Буква найдена — можно дальше',
+                style: kidsUiTextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            LetterFindMatchAction(
+              key: ValueKey('find_match_${letter.id}'),
+              target: letter,
+              allLetters: allLetters,
+              onCompleted: onMicroActionCompleted,
+            ),
           const SizedBox(height: 22),
           Text(
             'Формы написания',
@@ -430,14 +506,18 @@ class _FormCard extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            display,
-            style: arabicLargeTextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w400,
-              color: AppColors.primary,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              display,
+              style: arabicLargeTextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.w400,
+                color: AppColors.primary,
+              ),
+              textScaler: LessonTextScale.arabicLargeOf(context),
+              textDirection: TextDirection.rtl,
             ),
-            textDirection: TextDirection.rtl,
           ),
           const SizedBox(height: 6),
           Text(
@@ -447,6 +527,9 @@ class _FormCard extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: AppColors.textSecondary,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
           ),
         ],
       ),

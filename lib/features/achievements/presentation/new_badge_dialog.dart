@@ -150,7 +150,7 @@ class _NewBadgeDialogState extends State<_NewBadgeDialog>
                 ),
                 const SizedBox(height: AppSpacing.l),
                 KidsButton(
-                  label: 'Машаллах!',
+                  label: 'МашаЛлах!',
                   onPressed: widget.onDone,
                   height: 52,
                   fontSize: 16,

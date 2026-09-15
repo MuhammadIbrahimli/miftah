@@ -28,7 +28,9 @@ class SealKeyIcon extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+          cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+              .ceil()
+              .clamp(1, 4096),
           filterQuality: FilterQuality.low,
           semanticLabel: semanticLabel,
           errorBuilder: (_, _, _) => Icon(

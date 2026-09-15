@@ -287,6 +287,8 @@ class ModulePathPainter extends CustomPainter {
         _paintProphetsDecor(canvas, size);
       case ModulePathTheme.dua:
         _paintDuaDecor(canvas, size);
+      case ModulePathTheme.godNames:
+        _paintGodNamesDecor(canvas, size);
     }
   }
 
@@ -655,7 +657,7 @@ class ModulePathPainter extends CustomPainter {
     );
   }
 
-  // —— Дуа ——
+  // —— Азкары ——
 
   void _paintDuaDecor(Canvas canvas, Size size) {
     if (tileIndex.isEven) {
@@ -669,6 +671,36 @@ class ModulePathPainter extends CustomPainter {
       _drawBeads(canvas, Offset(size.width * 0.86, size.height * 0.64));
       _drawHands(canvas, Offset(size.width * 0.14, size.height * 0.74));
     }
+  }
+
+  void _paintGodNamesDecor(Canvas canvas, Size size) {
+    if (tileIndex.isEven) {
+      _drawLantern(canvas, Offset(size.width * 0.86, size.height * 0.16));
+      _drawStar(canvas, Offset(size.width * 0.14, size.height * 0.24), 10);
+      _drawStar(canvas, Offset(size.width * 0.88, size.height * 0.58), 7);
+      _drawStar(canvas, Offset(size.width * 0.12, size.height * 0.72), 8);
+    } else {
+      _drawLantern(canvas, Offset(size.width * 0.14, size.height * 0.18));
+      _drawStar(canvas, Offset(size.width * 0.86, size.height * 0.26), 10);
+      _drawStar(canvas, Offset(size.width * 0.12, size.height * 0.56), 7);
+      _drawStar(canvas, Offset(size.width * 0.88, size.height * 0.74), 8);
+    }
+  }
+
+  void _drawStar(Canvas canvas, Offset c, double radius) {
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final angle = -math.pi / 2 + i * math.pi / 5;
+      final r = i.isEven ? radius : radius * 0.42;
+      final point = Offset(c.dx + math.cos(angle) * r, c.dy + math.sin(angle) * r);
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = ModulePathPalette.decorGold);
   }
 
   void _drawBeads(Canvas canvas, Offset c) {

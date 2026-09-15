@@ -21,10 +21,11 @@ class QuizResult {
 
 /// Считает звёзды по доле правильных ответов.
 ///
-/// 100% → 3, 60–99% → 2, иначе → 1. Без вопросов → 3.
+/// 100% → 3, 60–99% → 2, иначе → 1.
+/// Без вопросов → 1 (бесплатные 3★ за пролистывание запрещены).
 int starsFromQuizScore({required int correctCount, required int totalCount}) {
   if (totalCount <= 0) {
-    return 3;
+    return 1;
   }
   final ratio = correctCount / totalCount;
   if (ratio >= 1.0) {

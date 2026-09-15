@@ -19,7 +19,7 @@ abstract final class AppColors {
   /// Текущая привязанная палитра.
   static ChildPalette get palette => _palette;
 
-  /// Глубокий primary — actions и заголовки.
+  /// Яркий CTA — кнопки, навигация и акцентные иконки.
   static Color get primary => _palette.primary;
 
   /// Мягкий контейнер primary.
@@ -56,13 +56,13 @@ abstract final class AppColors {
   static Color get softChip => _palette.softChip;
 
   /// Успех — общий для всех палитр на MVP.
-  static const Color success = Color(0xFF5A9E78);
+  static const Color success = Color(0xFF22A85A);
 
   /// Ошибка — общая для всех палитр на MVP.
-  static const Color error = Color(0xFFC47A5A);
+  static const Color error = Color(0xFFE05C48);
 
   /// Приглушённый цвет заблокированных букв — общий на MVP.
-  static const Color letterLocked = Color(0xFFC5C9C0);
+  static const Color letterLocked = Color(0xFFC4B8A4);
 }
 
 /// ThemeExtension с токенами Miftah (удобно читать через [BuildContext]).
@@ -449,9 +449,9 @@ ThemeData buildAppTheme({ChildPalette palette = ChildPalette.olive}) {
   return theme;
 }
 
-/// [TextStyle] для арабских текстов аятов и дуа (шрифт Amiri).
+/// [TextStyle] для арабских текстов аятов и азкар (шрифт Amiri).
 ///
-/// Используй для отображения аятов Корана и текстов дуа.
+/// Используй для отображения аятов Корана и текстов азкар.
 TextStyle arabicTextStyle({
   double fontSize = 24,
   FontWeight fontWeight = FontWeight.w400,

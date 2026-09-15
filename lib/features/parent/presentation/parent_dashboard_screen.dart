@@ -15,6 +15,7 @@ import '../../profiles/presentation/widgets/avatar_with_frame.dart';
 import '../data/reminder_scheduler.dart';
 import '../domain/models/parent_dashboard.dart';
 import '../domain/time_limit.dart';
+import '../domain/today_engagement.dart';
 import 'providers/parent_dashboard.dart' hide ParentDashboard, ParentSettings;
 import 'providers/parent_services.dart';
 
@@ -216,13 +217,16 @@ class _ParentDashboardScreenState extends ConsumerState<ParentDashboardScreen> {
   }
 }
 
-class _FamilySection extends StatelessWidget {
+class _FamilySection extends ConsumerWidget {
   const _FamilySection(this.dashboard);
 
   final ParentDashboard dashboard;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(appClockProvider).now();
+    final familyGoal = buildFamilyTodayGoal(dashboard.children, now);
+
     return Column(
       children: [
         ParentCard(
@@ -264,7 +268,18 @@ class _FamilySection extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        if (dashboard.children.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _TodaySuccessCard(children: dashboard.children, now: now),
+          const SizedBox(height: 14),
+          if (familyGoal != null)
+            _FamilyGoalCard(goal: familyGoal)
+          else if (dashboard.children.length == 1)
+            _PersonalChapterGoalCard(child: dashboard.children.first, now: now),
+          if (familyGoal != null || dashboard.children.length == 1)
+            const SizedBox(height: 14),
+        ] else
+          const SizedBox(height: 14),
         ParentCard(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Column(
@@ -292,6 +307,288 @@ class _FamilySection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Карточка «сегодняшний успех» — чем похвалить ребёнка.
+class _TodaySuccessCard extends StatelessWidget {
+  const _TodaySuccessCard({required this.children, required this.now});
+
+  final List<DashboardChild> children;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final anyStudied = children.any((child) => childStudiedToday(child, now));
+
+    return ParentCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Сегодняшний успех',
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: ParentColors.accent,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            anyStudied
+                ? 'Можно похвалить вслух / обнять'
+                : 'Когда зайдут учиться — будет повод сказать «молодец»',
+            style: parentTextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: ParentColors.muted,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            _TodaySuccessChildRow(child: children[i], now: now),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TodaySuccessChildRow extends StatelessWidget {
+  const _TodaySuccessChildRow({required this.child, required this.now});
+
+  final DashboardChild child;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final studied = childStudiedToday(child, now);
+    final todayLessons = child.todayCompletedLessons;
+    final modulesWithProgress = todayLessons.isEmpty
+        ? child.moduleProgress
+              .where((m) => m.completedLessons > 0)
+              .toList(growable: false)
+        : const <ModuleProgress>[];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            AvatarWithFrame(
+              initial: child.child.name.isEmpty
+                  ? '?'
+                  : String.fromCharCode(child.child.name.runes.first),
+              avatarUrl: resolveAvatarUrl(child.child.avatarId),
+              frameId: resolveAvatarFrameId(child.child.avatarFrameId),
+              size: 40,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    child.child.name,
+                    style: parentTextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    todaySuccessSummary(child, now),
+                    style: parentTextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: ParentColors.muted,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              studied ? Icons.favorite_rounded : Icons.nightlight_round,
+              size: 18,
+              color: studied
+                  ? ParentColors.accent
+                  : ParentColors.muted.withValues(alpha: 0.7),
+            ),
+          ],
+        ),
+        if (studied && todayLessons.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final lesson in todayLessons)
+                _LessonChip(title: lesson.title),
+            ],
+          ),
+        ] else if (studied && modulesWithProgress.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final module in modulesWithProgress)
+                _ModuleChip(progress: module),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Семейная цель без рейтинга: все сегодня заходили учиться.
+class _FamilyGoalCard extends StatelessWidget {
+  const _FamilyGoalCard({required this.goal});
+
+  final FamilyTodayGoal goal;
+
+  @override
+  Widget build(BuildContext context) {
+    return ParentCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Семейная цель',
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: ParentColors.accent,
+                  ),
+                ),
+              ),
+              Text(
+                goal.isComplete
+                    ? 'Готово'
+                    : '${goal.doneCount} из ${goal.total}',
+                style: parentTextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: goal.isComplete
+                      ? ParentColors.accent
+                      : ParentColors.muted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            goal.isComplete
+                ? 'Все сегодня заходили учиться. МашаАллах.'
+                : 'Все дети сегодня заходили учиться',
+            style: parentTextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: ParentColors.muted,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final entry in goal.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    entry.done
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 20,
+                    color: entry.done
+                        ? ParentColors.accent
+                        : ParentColors.muted.withValues(alpha: 0.75),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      entry.name,
+                      style: parentTextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Личная «глава сегодня» при одном ребёнке.
+class _PersonalChapterGoalCard extends StatelessWidget {
+  const _PersonalChapterGoalCard({required this.child, required this.now});
+
+  final DashboardChild child;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = personalChapterGoalDone(child, now);
+
+    return ParentCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      child: Row(
+        children: [
+          Icon(
+            done
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            size: 22,
+            color: done
+                ? ParentColors.accent
+                : ParentColors.muted.withValues(alpha: 0.75),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Глава сегодня',
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: ParentColors.accent,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  done
+                      ? '${child.child.name} сегодня заходил учиться'
+                      : 'Пусть ${child.child.name} сегодня зайдёт учиться',
+                  style: parentTextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: ParentColors.muted,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -369,7 +666,7 @@ class _ChildProgressTile extends StatelessWidget {
             child: LinearProgressIndicator(
               value: percent / 100,
               minHeight: 8,
-              backgroundColor: AppColors.primaryLight,
+              backgroundColor: ParentColors.accentLight,
               color: ParentColors.accent,
             ),
           ),
@@ -398,11 +695,36 @@ class _ModuleChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primaryLight.withValues(alpha: 0.65),
+        color: ParentColors.accentLight.withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         '${progress.title} ${progress.progressPercent}%',
+        style: parentTextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: ParentColors.accent,
+        ),
+      ),
+    );
+  }
+}
+
+class _LessonChip extends StatelessWidget {
+  const _LessonChip({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: ParentColors.accentLight.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        title,
         style: parentTextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,

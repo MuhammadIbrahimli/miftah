@@ -22,6 +22,7 @@ import 'providers/avatars_catalog.dart';
 import 'providers/children_list.dart';
 import 'widgets/avatar_with_frame.dart';
 import 'widgets/child_chrome_background.dart';
+import 'widgets/style_unlock_dialog.dart';
 
 /// Экран детской персонализации «Мой стиль».
 class MyStyleScreen extends ConsumerStatefulWidget {
@@ -38,19 +39,15 @@ class MyStyleScreen extends ConsumerStatefulWidget {
 class _MyStyleScreenState extends ConsumerState<MyStyleScreen> {
   bool _saving = false;
 
-  void _showUnlockHint(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: kidsUiTextStyle(fontSize: 14, color: AppColors.surface),
-          ),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(milliseconds: 2200),
-        ),
-      );
+  Future<void> _showUnlockDialog({
+    required String itemLabel,
+    required String requirementHint,
+  }) {
+    return showStyleUnlockDialog(
+      context: context,
+      itemLabel: itemLabel,
+      requirementHint: requirementHint,
+    );
   }
 
   Future<void> _save({
@@ -175,16 +172,32 @@ class _MyStyleScreenState extends ConsumerState<MyStyleScreen> {
             onPalette: (id) {
               final access = StyleUnlockAccess.fromChild(child);
               if (!access.canSelectPalette(id)) {
-                _showUnlockHint(access.paletteUnlockHint(id));
+                _showUnlockDialog(
+                  itemLabel: ChildPalette.of(id).label,
+                  requirementHint: paletteUnlockRequirement(id).hintLabel(),
+                );
                 return;
               }
               _save(paletteId: id.apiId);
             },
-            onTheme: (id) => _save(themeId: id.apiId),
+            onTheme: (id) {
+              final access = StyleUnlockAccess.fromChild(child);
+              if (!access.canSelectTheme(id)) {
+                _showUnlockDialog(
+                  itemLabel: ChildThemeStyle.of(id).label,
+                  requirementHint: themeUnlockRequirement(id).hintLabel(),
+                );
+                return;
+              }
+              _save(themeId: id.apiId);
+            },
             onFrame: (id) {
               final access = StyleUnlockAccess.fromChild(child);
               if (!access.canSelectFrame(id)) {
-                _showUnlockHint(access.frameUnlockHint(id));
+                _showUnlockDialog(
+                  itemLabel: AvatarFrame.of(id).label,
+                  requirementHint: frameUnlockRequirement(id).hintLabel(),
+                );
                 return;
               }
               _save(avatarFrameId: id.apiId);
@@ -311,6 +324,10 @@ class _MyStyleBody extends StatelessWidget {
                         _ThemeCard(
                           theme: theme,
                           selected: prefs.themeId == theme.id,
+                          locked: !unlockAccess.canSelectTheme(theme.id),
+                          unlockHint: unlockAccess.canSelectTheme(theme.id)
+                              ? null
+                              : themeUnlockRequirement(theme.id).hintLabel(),
                           enabled: !saving,
                           onTap: () => onTheme(theme.id),
                         ),
@@ -592,12 +609,16 @@ class _ThemeCard extends StatelessWidget {
   const _ThemeCard({
     required this.theme,
     required this.selected,
+    required this.locked,
+    this.unlockHint,
     required this.enabled,
     required this.onTap,
   });
 
   final ChildThemeStyle theme;
   final bool selected;
+  final bool locked;
+  final String? unlockHint;
   final bool enabled;
   final VoidCallback onTap;
 
@@ -613,7 +634,9 @@ class _ThemeCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${theme.label}. ${theme.description}',
+      label: locked
+          ? '${theme.label}. Закрыто. ${unlockHint ?? ''}'
+          : '${theme.label}. ${theme.description}',
       child: Opacity(
         opacity: enabled ? 1 : 0.55,
         child: GestureDetector(
@@ -692,6 +715,24 @@ class _ThemeCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                        if (locked)
+                          Positioned(
+                            top: 7,
+                            right: 7,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Icon(
+                                Icons.lock_rounded,
+                                size: 14,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -712,7 +753,9 @@ class _ThemeCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(3, 0, 3, 3),
                   child: Text(
-                    theme.description,
+                    locked && unlockHint != null
+                        ? unlockHint!
+                        : theme.description,
                     style: kidsUiTextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,

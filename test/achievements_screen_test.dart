@@ -12,6 +12,7 @@ import 'package:miftah/features/profiles/presentation/providers/children_list.da
 import 'package:miftah/features/progress/domain/models/progress.dart' as models;
 import 'package:miftah/features/progress/domain/models/progress_lesson.dart';
 import 'package:miftah/features/progress/presentation/providers/progress.dart';
+import 'package:miftah/shared/widgets/streak_calendar_strip.dart';
 
 void main() {
   test('новые печати используют собственные иконки', () {
@@ -178,6 +179,7 @@ void main() {
     expect(find.text('5'), findsWidgets);
     expect(find.text('5 дней подряд'), findsOneWidget);
     expect(find.text('Цепочка дней'), findsOneWidget);
+    expect(find.byKey(kStreakCalendarStripKey), findsOneWidget);
     expect(find.byIcon(Icons.auto_stories_rounded), findsWidgets);
     expect(find.text('25%'), findsOneWidget);
     expect(find.textContaining('2 уроков'), findsOneWidget);
@@ -194,8 +196,10 @@ void main() {
     expect(find.text('Печати книги'), findsOneWidget);
     expect(find.text('Первый шаг'), findsOneWidget);
     expect(find.text('01.01.2026'), findsOneWidget);
+    expect(find.byIcon(Icons.directions_walk_rounded), findsWidgets);
+    expect(find.byType(ErrorWidget), findsNothing);
     expect(find.text('Знаток алфавита'), findsOneWidget);
-    expect(find.text('Ещё не получено'), findsWidgets);
+    expect(find.text('Ещё не открыта'), findsWidgets);
     expect(find.byIcon(Icons.lock_rounded), findsWidgets);
 
     // SliverGrid создаёт дальние карточки лениво — проверяем последнюю после

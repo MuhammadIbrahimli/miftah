@@ -31,6 +31,7 @@ class SoundSettingsControls extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(soundEnabledProvider);
     final volume = ref.watch(soundVolumeProvider);
+    final rhythmEnabled = ref.watch(rhythmEnabledProvider);
 
     return switch (variant) {
       SoundSettingsVariant.child => _ChildSoundControls(
@@ -46,11 +47,15 @@ class SoundSettingsControls extends ConsumerWidget {
       SoundSettingsVariant.parent => _ParentSoundControls(
         enabled: enabled,
         volume: volume,
+        rhythmEnabled: rhythmEnabled,
         onEnabledChanged: (value) {
           ref.read(soundEnabledProvider.notifier).setEnabled(value);
         },
         onVolumeChanged: (value) {
           ref.read(soundVolumeProvider.notifier).setVolume(value);
+        },
+        onRhythmChanged: (value) {
+          ref.read(rhythmEnabledProvider.notifier).setEnabled(value);
         },
       ),
     };
@@ -135,14 +140,18 @@ class _ParentSoundControls extends StatelessWidget {
   const _ParentSoundControls({
     required this.enabled,
     required this.volume,
+    required this.rhythmEnabled,
     required this.onEnabledChanged,
     required this.onVolumeChanged,
+    required this.onRhythmChanged,
   });
 
   final bool enabled;
   final double volume;
+  final bool rhythmEnabled;
   final ValueChanged<bool> onEnabledChanged;
   final ValueChanged<double> onVolumeChanged;
+  final ValueChanged<bool> onRhythmChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -212,6 +221,59 @@ class _ParentSoundControls extends StatelessWidget {
               ),
             ),
           ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.music_off_rounded,
+                  size: 17,
+                  color: ParentColors.accent,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ритм (дафф)',
+                      style: parentTextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      kRhythmAssetAvailable
+                          ? 'Короткий ритм без мелодии в уроке.'
+                          : 'Выключен по умолчанию. Сейчас нет звука — без мелодии.',
+                      style: parentTextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: ParentColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: rhythmEnabled,
+                activeThumbColor: ParentColors.surface,
+                activeTrackColor: ParentColors.accent,
+                onChanged: onRhythmChanged,
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

@@ -3,10 +3,10 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'dua.freezed.dart';
 part 'dua.g.dart';
 
-/// Дуа в контенте урока.
+/// Азкар (дуа или зикр) в контенте урока.
 @freezed
 class Dua with _$Dua {
-  /// Создаёт модель дуа.
+  /// Создаёт модель азкара.
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory Dua({
     required String id,

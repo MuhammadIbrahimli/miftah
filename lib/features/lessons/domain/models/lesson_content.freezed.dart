@@ -25,6 +25,7 @@ mixin _$LessonContent {
   List<Ayah>? get ayahs => throw _privateConstructorUsedError;
   List<StoryChapter>? get storyChapters => throw _privateConstructorUsedError;
   List<Dua>? get dua => throw _privateConstructorUsedError;
+  List<GodName>? get godNames => throw _privateConstructorUsedError;
   List<QuizQuestion>? get quizQuestions => throw _privateConstructorUsedError;
 
   /// Serializes this LessonContent to a JSON map.
@@ -49,6 +50,7 @@ abstract class $LessonContentCopyWith<$Res> {
     List<Ayah>? ayahs,
     List<StoryChapter>? storyChapters,
     List<Dua>? dua,
+    List<GodName>? godNames,
     List<QuizQuestion>? quizQuestions,
   });
 }
@@ -72,6 +74,7 @@ class _$LessonContentCopyWithImpl<$Res, $Val extends LessonContent>
     Object? ayahs = freezed,
     Object? storyChapters = freezed,
     Object? dua = freezed,
+    Object? godNames = freezed,
     Object? quizQuestions = freezed,
   }) {
     return _then(
@@ -92,6 +95,10 @@ class _$LessonContentCopyWithImpl<$Res, $Val extends LessonContent>
                 ? _value.dua
                 : dua // ignore: cast_nullable_to_non_nullable
                       as List<Dua>?,
+            godNames: freezed == godNames
+                ? _value.godNames
+                : godNames // ignore: cast_nullable_to_non_nullable
+                      as List<GodName>?,
             quizQuestions: freezed == quizQuestions
                 ? _value.quizQuestions
                 : quizQuestions // ignore: cast_nullable_to_non_nullable
@@ -116,6 +123,7 @@ abstract class _$$LessonContentImplCopyWith<$Res>
     List<Ayah>? ayahs,
     List<StoryChapter>? storyChapters,
     List<Dua>? dua,
+    List<GodName>? godNames,
     List<QuizQuestion>? quizQuestions,
   });
 }
@@ -138,6 +146,7 @@ class __$$LessonContentImplCopyWithImpl<$Res>
     Object? ayahs = freezed,
     Object? storyChapters = freezed,
     Object? dua = freezed,
+    Object? godNames = freezed,
     Object? quizQuestions = freezed,
   }) {
     return _then(
@@ -158,6 +167,10 @@ class __$$LessonContentImplCopyWithImpl<$Res>
             ? _value._dua
             : dua // ignore: cast_nullable_to_non_nullable
                   as List<Dua>?,
+        godNames: freezed == godNames
+            ? _value._godNames
+            : godNames // ignore: cast_nullable_to_non_nullable
+                  as List<GodName>?,
         quizQuestions: freezed == quizQuestions
             ? _value._quizQuestions
             : quizQuestions // ignore: cast_nullable_to_non_nullable
@@ -176,11 +189,13 @@ class _$LessonContentImpl implements _LessonContent {
     final List<Ayah>? ayahs,
     final List<StoryChapter>? storyChapters,
     final List<Dua>? dua,
+    final List<GodName>? godNames,
     final List<QuizQuestion>? quizQuestions,
   }) : _letters = letters,
        _ayahs = ayahs,
        _storyChapters = storyChapters,
        _dua = dua,
+       _godNames = godNames,
        _quizQuestions = quizQuestions;
 
   factory _$LessonContentImpl.fromJson(Map<String, dynamic> json) =>
@@ -226,6 +241,16 @@ class _$LessonContentImpl implements _LessonContent {
     return EqualUnmodifiableListView(value);
   }
 
+  final List<GodName>? _godNames;
+  @override
+  List<GodName>? get godNames {
+    final value = _godNames;
+    if (value == null) return null;
+    if (_godNames is EqualUnmodifiableListView) return _godNames;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
   final List<QuizQuestion>? _quizQuestions;
   @override
   List<QuizQuestion>? get quizQuestions {
@@ -238,7 +263,7 @@ class _$LessonContentImpl implements _LessonContent {
 
   @override
   String toString() {
-    return 'LessonContent(letters: $letters, ayahs: $ayahs, storyChapters: $storyChapters, dua: $dua, quizQuestions: $quizQuestions)';
+    return 'LessonContent(letters: $letters, ayahs: $ayahs, storyChapters: $storyChapters, dua: $dua, godNames: $godNames, quizQuestions: $quizQuestions)';
   }
 
   @override
@@ -253,6 +278,7 @@ class _$LessonContentImpl implements _LessonContent {
               _storyChapters,
             ) &&
             const DeepCollectionEquality().equals(other._dua, _dua) &&
+            const DeepCollectionEquality().equals(other._godNames, _godNames) &&
             const DeepCollectionEquality().equals(
               other._quizQuestions,
               _quizQuestions,
@@ -267,6 +293,7 @@ class _$LessonContentImpl implements _LessonContent {
     const DeepCollectionEquality().hash(_ayahs),
     const DeepCollectionEquality().hash(_storyChapters),
     const DeepCollectionEquality().hash(_dua),
+    const DeepCollectionEquality().hash(_godNames),
     const DeepCollectionEquality().hash(_quizQuestions),
   );
 
@@ -290,6 +317,7 @@ abstract class _LessonContent implements LessonContent {
     final List<Ayah>? ayahs,
     final List<StoryChapter>? storyChapters,
     final List<Dua>? dua,
+    final List<GodName>? godNames,
     final List<QuizQuestion>? quizQuestions,
   }) = _$LessonContentImpl;
 
@@ -304,6 +332,8 @@ abstract class _LessonContent implements LessonContent {
   List<StoryChapter>? get storyChapters;
   @override
   List<Dua>? get dua;
+  @override
+  List<GodName>? get godNames;
   @override
   List<QuizQuestion>? get quizQuestions;
 

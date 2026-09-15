@@ -19,6 +19,7 @@ import '../../progress/presentation/providers/progress.dart'
 import '../domain/models/module.dart';
 import 'alphabet_module_body.dart';
 import 'dua_module_body.dart';
+import 'god_names_module_body.dart';
 import 'prophets_module_body.dart';
 import 'providers/lessons.dart';
 import 'surahs_module_body.dart';
@@ -123,6 +124,16 @@ class ModuleLessonsScreen extends ConsumerWidget {
 
           if (module.id == 'dua') {
             return DuaModuleBody(
+              childId: childId,
+              module: module,
+              progressByLessonId: progressByLessonId,
+              totalPoints: totalPoints,
+              avatarUrl: avatarUrl,
+            );
+          }
+
+          if (module.id == 'god_names') {
+            return GodNamesModuleBody(
               childId: childId,
               module: module,
               progressByLessonId: progressByLessonId,
@@ -346,6 +357,7 @@ String? _lessonRoute(String moduleId, String childId, String lessonId) {
     'surahs' => '/surah-lesson/$childId/$lessonId',
     'prophets' => '/story-lesson/$childId/$lessonId',
     'dua' => '/dua-lesson/$childId/$lessonId',
+    'god_names' => '/god-names-lesson/$childId/$lessonId',
     _ => null,
   };
 }

@@ -70,18 +70,18 @@ class WelcomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const DecoratedBox(
+              DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color(0x33000000),
-                      Color(0x00000000),
-                      Color(0xCCFAF7F2),
-                      Color(0xFFFAF7F2),
+                      const Color(0x33000000),
+                      const Color(0x00000000),
+                      AppColors.background.withValues(alpha: 0.72),
+                      AppColors.background,
                     ],
-                    stops: [0, 0.35, 0.68, 1],
+                    stops: const [0, 0.28, 0.56, 1],
                   ),
                 ),
               ),
@@ -102,7 +102,7 @@ class WelcomeScreen extends StatelessWidget {
                               fontFamily: 'Literata',
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: AppColors.textPrimary,
                               height: 1.2,
                             ),
                           ),
@@ -115,7 +115,9 @@ class WelcomeScreen extends StatelessWidget {
                               fontFamily: 'Fredoka',
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary,
+                              color: AppColors.textPrimary.withValues(
+                                alpha: 0.82,
+                              ),
                               height: 1.45,
                             ),
                           ),

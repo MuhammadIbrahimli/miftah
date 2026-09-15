@@ -5,29 +5,48 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:just_audio/just_audio.dart';
 
+import '../../../core/audio/lesson_audio_cache.dart';
+import '../../../core/feedback/audio_volume_binding.dart';
 import '../../../core/feedback/ui_feedback.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
+import '../../../shared/widgets/lesson_text_scale.dart';
+import '../../../shared/widgets/mascot_speech_bubble.dart';
+import '../../../shared/widgets/presentation_scope.dart';
+import '../../../shared/utils/child_age.dart';
 import '../../../theme/kids_ui.dart';
 import '../../achievements/presentation/new_badge_dialog.dart';
 import '../../achievements/presentation/providers/badges.dart';
+import '../../onboarding/data/child_learning_preferences.dart';
+import '../../profiles/domain/child_presentation_mode.dart';
+import '../../profiles/domain/models/child.dart';
+import '../../profiles/presentation/providers/active_child_session.dart';
 import '../../profiles/presentation/providers/children_list.dart';
+import '../../profiles/presentation/providers/presentation_mode.dart';
 import '../../progress/data/progress_repository.dart';
 import '../../progress/presentation/providers/progress.dart';
+import '../data/srs_queue_store.dart';
 import '../domain/models/quiz_question.dart';
+import '../domain/parent_share_card.dart';
 import 'drag_match_quiz_widget.dart';
+import 'modules_greeting.dart';
+import 'parent_share_card.dart';
+import 'providers/daily_goal.dart';
 import 'quiz_result.dart';
-
 /// Экран квиза после основного контента урока: один вопрос за раз.
 class QuizScreen extends ConsumerStatefulWidget {
   /// Создаёт экран квиза для списка [questions].
-  const QuizScreen({required this.questions, super.key});
+  const QuizScreen({required this.questions, this.childId, super.key});
 
   /// Вопросы квиза (непустой список).
   final List<QuizQuestion> questions;
+
+  /// Профиль ребёнка: из него выводится [presentationModeProvider].
+  final String? childId;
 
   @override
   ConsumerState<QuizScreen> createState() => _QuizScreenState();
@@ -35,15 +54,25 @@ class QuizScreen extends ConsumerStatefulWidget {
 
 class _QuizScreenState extends ConsumerState<QuizScreen> {
   static const int _maxAttempts = 3;
+  static const Duration _correctNextDelay = Duration(milliseconds: 550);
+  static const Duration _retryDelay = Duration(milliseconds: 1100);
 
   late final List<QuizQuestion> _questions;
   late List<String> _options;
+  final AudioPlayer _questionAudioPlayer = AudioPlayer();
   int _index = 0;
   int _correctCount = 0;
   int _attemptsLeft = _maxAttempts;
+  int _optionEpoch = 0;
   String? _selectedAnswer;
   bool _answered = false;
   bool _showNext = false;
+  bool _revealCorrect = false;
+  bool _lastWasCorrect = false;
+  bool _isSpeaking = false;
+  String? _loadedQuestionAudioUrl;
+  MascotPose? _mascotPose;
+  String? _mascotLine;
   Timer? _revealTimer;
 
   QuizQuestion get _current => _questions[_index];
@@ -51,16 +80,23 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   @override
   void initState() {
     super.initState();
+    bindAudioPlayerVolume(ref, _questionAudioPlayer);
     _questions = List<QuizQuestion>.from(widget.questions)
       ..sort((a, b) => a.order.compareTo(b.order));
     _options = _current.isDragMatch
         ? const <String>[]
         : shuffledAnswersFor(_current);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _maybeAutoSpeak();
+      }
+    });
   }
 
   @override
   void dispose() {
     _revealTimer?.cancel();
+    _questionAudioPlayer.dispose();
     super.dispose();
   }
 
@@ -83,23 +119,74 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   }
 
   void _markAnswered({required bool isCorrect, String? selectedAnswer}) {
+    _revealTimer?.cancel();
+
+    if (isCorrect) {
+      setState(() {
+        _selectedAnswer = selectedAnswer;
+        _answered = true;
+        _lastWasCorrect = true;
+        _revealCorrect = true;
+        _correctCount++;
+        _showNext = false;
+        _mascotPose = MascotPose.happy;
+        _mascotLine = MascotLines.correct;
+      });
+      _revealTimer = Timer(_correctNextDelay, () {
+        if (!mounted) {
+          return;
+        }
+        setState(() => _showNext = true);
+      });
+      return;
+    }
+
+    final remaining = _attemptsLeft > 0 ? _attemptsLeft - 1 : 0;
+    final exhausted = remaining <= 0;
+
     setState(() {
       _selectedAnswer = selectedAnswer;
       _answered = true;
-      if (isCorrect) {
-        _correctCount++;
-      } else if (_attemptsLeft > 0) {
-        // Мягкий счётчик: не блокируем квиз при 0 попыток.
-        _attemptsLeft--;
+      _lastWasCorrect = false;
+      _attemptsLeft = remaining;
+      _revealCorrect = exhausted;
+      _showNext = false;
+      if (exhausted) {
+        _mascotPose = null;
+        _mascotLine = null;
+      } else {
+        _mascotPose = MascotPose.thinking;
+        _mascotLine = MascotLines.tryAgain;
       }
     });
 
-    _revealTimer?.cancel();
-    _revealTimer = Timer(const Duration(milliseconds: 550), () {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _showNext = true);
+    if (exhausted) {
+      _revealTimer = Timer(_correctNextDelay, () {
+        if (!mounted) {
+          return;
+        }
+        setState(() => _showNext = true);
+      });
+      return;
+    }
+
+    _revealTimer = Timer(_retryDelay, _retryCurrentQuestion);
+  }
+
+  void _retryCurrentQuestion() {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _options = shuffledAnswersFor(_current);
+      _selectedAnswer = null;
+      _answered = false;
+      _showNext = false;
+      _revealCorrect = false;
+      _lastWasCorrect = false;
+      _mascotPose = null;
+      _mascotLine = null;
+      _optionEpoch++;
     });
   }
 
@@ -119,6 +206,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       return;
     }
 
+    unawaited(_questionAudioPlayer.stop());
     setState(() {
       _index++;
       _options = _current.isDragMatch
@@ -127,108 +215,224 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       _selectedAnswer = null;
       _answered = false;
       _showNext = false;
+      _revealCorrect = false;
+      _lastWasCorrect = false;
+      _mascotPose = null;
+      _mascotLine = null;
+      _optionEpoch++;
+      _loadedQuestionAudioUrl = null;
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _maybeAutoSpeak();
+      }
+    });
+  }
+
+  ChildPresentationMode _modeOf(WidgetRef ref) {
+    final id = widget.childId ?? ref.watch(activeChildIdProvider);
+    if (id == null) {
+      return presentationModeFromAge(kChildAgeDefault);
+    }
+    return ref.watch(presentationModeProvider(id));
+  }
+
+  void _maybeAutoSpeak() {
+    final id = widget.childId ?? ref.read(activeChildIdProvider);
+    final mode = id == null
+        ? presentationModeFromAge(kChildAgeDefault)
+        : ref.read(presentationModeProvider(id));
+    if (!PresentationDensity.of(mode).autoSpeakQuestion) {
+      return;
+    }
+    _speakQuestion();
+  }
+
+  void _speakQuestion() {
+    unawaited(_speakQuestionAsync());
+  }
+
+  /// Озвучка: `question_audio` с сервера, иначе короткий UI-клик (без TTS аятов).
+  Future<void> _speakQuestionAsync() async {
+    if (_isSpeaking) {
+      return;
+    }
+    final audio = _current.questionAudio.trim();
+    if (audio.isEmpty) {
+      await ref.read(uiFeedbackProvider).questionPrompt();
+      return;
+    }
+
+    setState(() => _isSpeaking = true);
+    try {
+      final url = LessonAudioCache.resolveUrl(audio);
+      await _questionAudioPlayer.stop();
+      if (_loadedQuestionAudioUrl != url) {
+        final source = await ref
+            .read(lessonAudioCacheProvider)
+            .sourceFor(audio);
+        await _questionAudioPlayer.setAudioSource(source);
+        _loadedQuestionAudioUrl = url;
+      } else {
+        await _questionAudioPlayer.seek(Duration.zero);
+      }
+      await _questionAudioPlayer.play();
+    } on Exception {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось воспроизвести аудио')),
+      );
+      await ref.read(uiFeedbackProvider).questionPrompt();
+    } finally {
+      if (mounted) {
+        setState(() => _isSpeaking = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final total = _questions.length;
     final isLast = _index >= total - 1;
+    final mode = _modeOf(ref);
+    final density = PresentationDensity.of(mode);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Column(
-        children: [
-          LessonTopBar(
-            title: 'Проверим знания',
-            subtitle: 'Страница ${_index + 1} из $total',
-            trailing: _QuizAttemptsBadge(
-              attemptsLeft: _attemptsLeft,
-              maxAttempts: _maxAttempts,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
-            child: KidsStepProgress(
-              current: _index + 1,
-              total: total,
-              width: null,
-              height: 14,
-              segmented: false,
-              showLabel: false,
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  KidsCard(
-                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.starBadge,
-                            borderRadius: BorderRadius.circular(AppRadius.card),
-                            border: Border.all(color: Colors.white, width: 1.5),
-                          ),
-                          child: Text(
-                            'Вопрос ${_index + 1}',
-                            style: kidsUiTextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
+    return PresentationScope(
+      mode: mode,
+      child: LessonTextScale(
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: Column(
+            children: [
+              LessonTopBar(
+                title: 'Проверим знания',
+                subtitle: density.showQuizAuxiliaryText
+                    ? 'Страница ${_index + 1} из $total'
+                    : null,
+                trailing: _QuizAttemptsBadge(
+                  attemptsLeft: _attemptsLeft,
+                  maxAttempts: _maxAttempts,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
+                child: KidsStepProgress(
+                  current: _index + 1,
+                  total: total,
+                  width: null,
+                  height: 14,
+                  segmented: false,
+                  showLabel: false,
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      KidsCard(
+                        padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
+                        child: Column(
+                          children: [
+                            if (density.showQuizAuxiliaryText) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.starBadge,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.card,
+                                  ),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Вопрос ${_index + 1}',
+                                  style: kidsUiTextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            Text(
+                              _current.questionText,
+                              style: TextStyle(
+                                fontFamily: 'Literata',
+                                fontSize: density.quizQuestionFontSize,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                                height: 1.35,
+                              ),
+                              textAlign: TextAlign.center,
                             ),
-                          ),
+                            if (mode.isJunior) ...[
+                              const SizedBox(height: 18),
+                              KidsButton.soft(
+                                key: const ValueKey('quiz_listen_question'),
+                                label: 'Послушать вопрос',
+                                icon: Icons.volume_up_rounded,
+                                onPressed: _speakQuestion,
+                                height: 48,
+                                fontSize: 15,
+                                expand: true,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (_mascotPose != null && _mascotLine != null) ...[
+                        MascotSpeechBubble(
+                          pose: _mascotPose!,
+                          text: _mascotLine!,
+                          mascotSize: 64,
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          _current.questionText,
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                            height: 1.35,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  if (_current.isDragMatch)
-                    DragMatchQuizWidget(
-                      key: ValueKey(_current.id),
-                      pairs: _current.matchPairs,
-                      onCompleted: _onDragMatchCompleted,
-                    )
-                  else
-                    for (final option in _options) ...[
-                      _QuizOptionCard(
-                        label: option,
-                        state: _optionState(option),
-                        onTap: _answered ? null : () => _selectAnswer(option),
-                      ),
-                      const SizedBox(height: 10),
+                      if (_current.isDragMatch)
+                        DragMatchQuizWidget(
+                          key: ValueKey(_current.id),
+                          pairs: _current.matchPairs,
+                          onCompleted: _onDragMatchCompleted,
+                        )
+                      else
+                        for (var i = 0; i < _options.length; i++) ...[
+                          _QuizOptionCard(
+                            key: ValueKey('${_current.id}-$i-$_optionEpoch'),
+                            label: _options[i],
+                            state: _optionState(_options[i]),
+                            fontSize: density.quizOptionFontSize,
+                            verticalPadding: density.quizOptionVerticalPadding,
+                            bouncePeak: density.quizCorrectBounce,
+                            onTap: _answered
+                                ? null
+                                : () => _selectAnswer(_options[i]),
+                          ),
+                          SizedBox(height: mode.isJunior ? 14 : 10),
+                        ],
                     ],
-                ],
+                  ),
+                ),
               ),
-            ),
+              if (_showNext)
+                LessonBottomAction(
+                  label: isLast ? 'Узнать результат' : 'Далее',
+                  onPressed: _goNext,
+                ),
+            ],
           ),
-          if (_showNext)
-            LessonBottomAction(
-              label: isLast ? 'Узнать результат' : 'Далее',
-              onPressed: _goNext,
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -237,13 +441,16 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     if (!_answered) {
       return _QuizOptionState.idle;
     }
-    if (option == _current.correctAnswer) {
-      return _QuizOptionState.correct;
-    }
-    if (option == _selectedAnswer) {
+    if (option == _selectedAnswer && !_lastWasCorrect) {
       return _QuizOptionState.wrong;
     }
-    return _QuizOptionState.muted;
+    if (_revealCorrect && option == _current.correctAnswer) {
+      return _QuizOptionState.correct;
+    }
+    if (_lastWasCorrect || _revealCorrect) {
+      return _QuizOptionState.muted;
+    }
+    return _QuizOptionState.idle;
   }
 }
 
@@ -293,11 +500,18 @@ class _QuizOptionCard extends StatefulWidget {
     required this.label,
     required this.state,
     required this.onTap,
+    this.fontSize = 17,
+    this.verticalPadding = 18,
+    this.bouncePeak = 1.06,
+    super.key,
   });
 
   final String label;
   final _QuizOptionState state;
   final VoidCallback? onTap;
+  final double fontSize;
+  final double verticalPadding;
+  final double bouncePeak;
 
   @override
   State<_QuizOptionCard> createState() => _QuizOptionCardState();
@@ -325,8 +539,14 @@ class _QuizOptionCardState extends State<_QuizOptionCard>
       TweenSequenceItem(tween: Tween(begin: 3, end: 0), weight: 1),
     ]).animate(_controller);
     _bounce = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1, end: 1.06), weight: 40),
-      TweenSequenceItem(tween: Tween(begin: 1.06, end: 0.99), weight: 25),
+      TweenSequenceItem(
+        tween: Tween(begin: 1, end: widget.bouncePeak),
+        weight: 40,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: widget.bouncePeak, end: 0.99),
+        weight: 25,
+      ),
       TweenSequenceItem(tween: Tween(begin: 0.99, end: 1), weight: 35),
     ]).animate(_controller);
   }
@@ -390,18 +610,23 @@ class _QuizOptionCardState extends State<_QuizOptionCard>
                 ? 2.5
                 : 1.5,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: widget.verticalPadding,
+          ),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   widget.label,
                   style: kidsUiTextStyle(
-                    fontSize: 17,
+                    fontSize: widget.fontSize,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
                   ),
                   textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (widget.state == _QuizOptionState.correct)
@@ -427,6 +652,9 @@ class _QuizOptionCardState extends State<_QuizOptionCard>
 /// Завершает урок: при наличии вопросов показывает [QuizScreen], затем
 /// сохраняет прогресс и диалог результата.
 ///
+/// Без playable-квиза нельзя получить 3★: максимум 1★, даже если
+/// [hadMicroAction] = true. Без квиза и без микро-действия — тоже 1★.
+///
 /// Возвращает `false`, если пользователь вышел из квиза без завершения.
 Future<bool> completeLessonWithOptionalQuiz({
   required BuildContext context,
@@ -434,17 +662,32 @@ Future<bool> completeLessonWithOptionalQuiz({
   required String childId,
   required String lessonId,
   required List<QuizQuestion> questions,
+  bool hadMicroAction = false,
+  String? moduleId,
+  String? lessonTitle,
 }) async {
-  var stars = 3;
+  // Без квиза — не больше 1★ (пролистывание больше не даёт 3★).
+  var stars = 1;
 
-  if (questions.isNotEmpty) {
+  final goalBefore = ref.read(dailyGoalProvider(childId));
+  final prefs = ref.read(childLearningPreferencesProvider);
+
+  final playable = questions.where((q) => q.isPlayable).toList();
+  if (playable.isNotEmpty) {
+    // TODO(engagement): квиз открывается через Navigator.push, не go_router.
+    // Перевод на маршрут не обязателен для удержания и может задеть completion-flow.
     final result = await Navigator.of(context).push<QuizResult>(
-      MaterialPageRoute(builder: (_) => QuizScreen(questions: questions)),
+      MaterialPageRoute(
+        builder: (_) => QuizScreen(questions: playable, childId: childId),
+      ),
     );
     if (result == null) {
       return false;
     }
     stars = result.stars;
+  } else if (!hadMicroAction) {
+    // Нет квиза и нет микро-действия — всё равно не 3★.
+    stars = 1;
   }
 
   final saveResult = await ref
@@ -454,6 +697,24 @@ Future<bool> completeLessonWithOptionalQuiz({
   ref.invalidate(childrenListProvider);
   if (saveResult.newlyAwardedBadges.isNotEmpty) {
     ref.invalidate(badgesProvider(childId));
+  }
+
+  final resolvedModuleId = moduleId ?? saveResult.progress.lesson.moduleId;
+  final resolvedTitle =
+      (lessonTitle != null && lessonTitle.isNotEmpty)
+      ? lessonTitle
+      : saveResult.progress.lesson.title;
+  if (resolvedModuleId.isNotEmpty) {
+    await ref
+        .read(srsQueueStoreProvider)
+        .enqueueAfterLesson(
+          childId: childId,
+          lessonId: lessonId,
+          moduleId: resolvedModuleId,
+          title: resolvedTitle,
+          stars: stars,
+        );
+    ref.invalidate(dueSrsCardProvider(childId));
   }
 
   if (!context.mounted) {
@@ -475,10 +736,54 @@ Future<bool> completeLessonWithOptionalQuiz({
     badges: saveResult.newlyAwardedBadges,
   );
 
+  final goalJustCompleted = doesLessonCompleteDailyGoal(
+    goalBefore: goalBefore,
+    completedModuleId: resolvedModuleId,
+  );
+  final alreadyShown = await prefs.wasParentShareCardShownToday(childId);
+  if (shouldShowParentShareCard(
+    goalJustCompleted: goalJustCompleted,
+    alreadyShownToday: alreadyShown,
+  )) {
+    if (!context.mounted) {
+      return true;
+    }
+    final child = _childFromList(
+      ref.read(childrenListProvider).valueOrNull,
+      childId,
+    );
+    final moduleLabel = modulesGoalTitle(resolvedModuleId);
+    final achievedTitle = resolvedTitle.isNotEmpty
+        ? resolvedTitle
+        : (moduleLabel.isNotEmpty ? moduleLabel : 'глава');
+    await prefs.markParentShareCardShown(childId);
+    if (!context.mounted) {
+      return true;
+    }
+    await showParentShareCard(
+      context: context,
+      childName: child?.name,
+      achievedTitle: achievedTitle,
+      currentStreak: child?.currentStreak ?? 0,
+    );
+  }
+
   if (context.mounted) {
     context.pop();
   }
   return true;
+}
+
+Child? _childFromList(List<Child>? children, String childId) {
+  if (children == null) {
+    return null;
+  }
+  for (final item in children) {
+    if (item.id == childId) {
+      return item;
+    }
+  }
+  return null;
 }
 
 /// Диалог «Страница открыта!» со звёздами и мягкой sunlight-пылью при 3★.
@@ -569,9 +874,30 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
     };
   }
 
-  String get _mascotAsset => widget.stars >= 2
-      ? 'assets/images/mascot/mascot_celebrate.png'
-      : 'assets/images/mascot/mascot_happy.png';
+  Widget get _mascot {
+    if (widget.stars >= 2) {
+      return MascotSpeechBubble(
+        pose: MascotPose.celebrate,
+        text: MascotLines.lessonCelebrate,
+        mascotSize: 100,
+      );
+    }
+    return Image.asset(
+      MascotAssets.happy,
+      width: 140,
+      height: 140,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => Icon(
+        Icons.auto_stories_rounded,
+        size: 72,
+        color: AppColors.secondary,
+      ),
+    );
+  }
+
+  String get _encourageLabel => widget.stars >= 2
+      ? 'Продолжай открывать книгу'
+      : 'МашAллах! Продолжай открывать книгу';
 
   @override
   Widget build(BuildContext context) {
@@ -586,20 +912,7 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ScaleTransition(
-                  scale: _mascotScale,
-                  child: Image.asset(
-                    _mascotAsset,
-                    width: 140,
-                    height: 140,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.auto_stories_rounded,
-                      size: 72,
-                      color: AppColors.secondary,
-                    ),
-                  ),
-                ),
+                ScaleTransition(scale: _mascotScale, child: _mascot),
                 const SizedBox(height: 12),
                 Text(
                   'Страница открыта!',
@@ -634,7 +947,7 @@ class _LessonCompletedDialogState extends State<_LessonCompletedDialog>
                 ),
                 const SizedBox(height: AppSpacing.s),
                 Text(
-                  'Машаллах! Продолжай открывать книгу',
+                  _encourageLabel,
                   textAlign: TextAlign.center,
                   style: kidsUiTextStyle(
                     fontSize: 13,

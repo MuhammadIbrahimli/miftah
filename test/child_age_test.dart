@@ -30,4 +30,12 @@ void main() {
       expect(ageLabel(1), '1 год');
     });
   });
+
+  group('isAgeContentAvailable', () {
+    test('только группа 6–9', () {
+      expect(isAgeContentAvailable(4), isFalse);
+      expect(isAgeContentAvailable(7), isTrue);
+      expect(isAgeContentAvailable(12), isFalse);
+    });
+  });
 }

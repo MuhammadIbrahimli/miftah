@@ -6,11 +6,12 @@ part of 'auth_state.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$authStateHash() => r'4484ddcb00257a7d026ec5b985c6d322958a8b0d';
+String _$authStateHash() => r'aa5bc54ed2074ea5be9091edb615b3a6b7875d0f';
 
 /// Состояние аутентификации: залогинен ли пользователь.
 ///
 /// При старте читает наличие токена из secure storage.
+/// В debug при [DevAutoLogin.isActive] выполняет вход без UI.
 ///
 /// Copied from [AuthState].
 @ProviderFor(AuthState)

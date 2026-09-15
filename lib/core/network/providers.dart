@@ -8,7 +8,9 @@ part 'providers.g.dart';
 /// Провайдер защищённого хранилища (токен и др.).
 @Riverpod(keepAlive: true)
 FlutterSecureStorage secureStorage(SecureStorageRef ref) {
-  return const FlutterSecureStorage();
+  return const FlutterSecureStorage(
+    aOptions: AndroidOptions(resetOnError: true),
+  );
 }
 
 /// Провайдер HTTP-клиента приложения.

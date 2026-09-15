@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/error_message_mapper.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../theme/parent_ui.dart';
 import '../domain/models/parent_dashboard.dart';
 import '../domain/time_limit.dart';
@@ -171,7 +170,7 @@ class _LimitChip extends StatelessWidget {
       selected: selected,
       label: label,
       child: Material(
-        color: selected ? ParentColors.accent : AppColors.primaryLight,
+        color: selected ? ParentColors.accent : ParentColors.accentLight,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: onTap,

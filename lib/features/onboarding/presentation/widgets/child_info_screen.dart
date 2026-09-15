@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/env.dart';
+import '../../../../core/dev/agent_debug_log.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/lesson_chrome.dart';
@@ -71,7 +73,7 @@ class ChildInfoScreen extends ConsumerWidget {
               fontFamily: 'Literata',
               fontSize: 26,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.textPrimary,
               height: 1.2,
             ),
           ),
@@ -202,14 +204,27 @@ class ChildInfoScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              error: (_, _) => Text(
-                'Не удалось загрузить аватары',
-                style: TextStyle(
-                  fontFamily: 'Fredoka',
-                  fontSize: 13,
-                  color: AppColors.error,
-                ),
-              ),
+              error: (error, _) {
+                // #region agent log
+                agentDebugLog(
+                  location: 'child_info_screen.dart:avatarsError',
+                  message: 'avatars UI error branch',
+                  hypothesisId: 'B',
+                  data: {
+                    'apiBaseUrl': Env.apiBaseUrl,
+                    'error': error.toString(),
+                  },
+                );
+                // #endregion
+                return Text(
+                  'Не удалось загрузить аватары\n${Env.apiBaseUrl}\n$error',
+                  style: TextStyle(
+                    fontFamily: 'Fredoka',
+                    fontSize: 13,
+                    color: AppColors.error,
+                  ),
+                );
+              },
               data: (avatars) {
                 final genderKey = childGender == ChildGender.boy
                     ? 'boy'

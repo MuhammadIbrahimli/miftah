@@ -75,7 +75,7 @@ class _ParentPinScreenState extends ConsumerState<ParentPinScreen> {
               fontFamily: 'Literata',
               fontSize: 26,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.textPrimary,
               height: 1.2,
             ),
           ),
