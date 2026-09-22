@@ -5,6 +5,7 @@ import '../../progress/domain/models/progress.dart';
 import '../domain/models/letter.dart';
 import '../domain/models/lesson.dart';
 import '../domain/models/module.dart';
+import 'alphabet_guardian_encounter.dart';
 import 'widgets/lesson_path_map.dart';
 import 'widgets/module_path_palette.dart';
 
@@ -57,9 +58,26 @@ class AlphabetModuleBody extends StatelessWidget {
       avatarUrl: avatarUrl,
       theme: ModulePathTheme.alphabet,
       onStartLesson: (node) async {
+        if (_needsGuardianEncounter(node)) {
+          final passed = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              fullscreenDialog: true,
+              builder: (_) => AlphabetGuardianEncounterScreen(childId: childId),
+            ),
+          );
+          if (passed != true || !context.mounted) return;
+        }
+        if (!context.mounted) return;
         await context.push('/letter-lesson/$childId/${node.lesson.id}');
       },
     );
+  }
+
+  bool _needsGuardianEncounter(LessonPathNode node) {
+    // Встреча срабатывает только перед четвёртым уроком;
+    // никаких отметок на карте до касания ребёнком следующего островка нет.
+    return node.lesson.order == 4 &&
+        node.status == LessonIslandStatus.current;
   }
 
   static String _lessonGlyph(Lesson lesson) {

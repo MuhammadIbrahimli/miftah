@@ -6,7 +6,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_linux
   flutter_secure_storage_linux
   real_page_flip
-  record_linux
   sqlite3_flutter_libs
 )
 

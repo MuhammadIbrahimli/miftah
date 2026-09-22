@@ -16,6 +16,8 @@ import 'package:miftah/features/progress/data/progress_repository.dart';
 import 'package:miftah/features/progress/domain/models/progress.dart';
 import 'package:miftah/features/progress/domain/models/progress_lesson.dart';
 import 'package:miftah/features/progress/domain/models/save_progress_result.dart';
+import 'package:miftah/features/progress/presentation/providers/progress.dart'
+    as providers;
 
 void main() {
   final sampleLesson = Lesson(
@@ -33,6 +35,8 @@ void main() {
           arabicText: 'الرَّحْمَٰنُ',
           transliteration: 'Ar-Rahman',
           translationRu: 'Милостивый',
+          literalTranslationRu: 'Милостивый',
+          explanationRu: 'Аллах проявляет милость ко всем Своим творениям.',
           audioFile: 'audio/name-1.mp3',
           translationAudioFile: 'audio/name-1-ru.mp3',
         ),
@@ -43,6 +47,8 @@ void main() {
           arabicText: 'الرَّحِيمُ',
           transliteration: 'Ar-Rahim',
           translationRu: 'Милосердный',
+          literalTranslationRu: 'Милосердный',
+          explanationRu: 'Аллах милостив к Своим творениям.',
           audioFile: 'audio/name-2.mp3',
         ),
       ],
@@ -67,16 +73,30 @@ void main() {
       ).overrideWith(() => _FakeLessonDetail(sampleLesson)),
       uiFeedbackProvider.overrideWithValue(UiFeedback(soundEnabled: false)),
       srsQueueStoreProvider.overrideWithValue(SrsQueueStore(db)),
+      providers
+          .progressProvider('child-1')
+          .overrideWith(() => _FakeLessonProgress()),
       if (progressRepository != null)
         progressRepositoryProvider.overrideWithValue(progressRepository),
     ];
   }
 
+  Future<void> openRecap(WidgetTester tester) async {
+    await tester.tap(find.text('Открыть объяснение'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Следующая страница'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Открыть объяснение'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Следующая страница'));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> completeListenCheckpoint(WidgetTester tester) async {
-    await tester.scrollUntilVisible(
+    await openRecap(tester);
+    expect(
       find.byKey(const ValueKey('listen_again_checkpoint')),
-      120,
-      scrollable: find.byType(Scrollable).first,
+      findsOneWidget,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Послушать'));
@@ -86,7 +106,7 @@ void main() {
   }
 
   testWidgets(
-    'GodNamesLessonScreen показывает имена и две озвучки',
+    'GodNamesLessonScreen требует открыть объяснение на первом прохождении',
     (tester) async {
       tester.view.physicalSize = const Size(400, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -107,31 +127,41 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Первые имена'), findsOneWidget);
-      expect(find.text('2 имени'), findsOneWidget);
+      expect(find.text('Страница 1 из 2'), findsOneWidget);
       expect(find.text('Ар-Рахман'), findsOneWidget);
       expect(find.text('الرَّحْمَٰنُ'), findsOneWidget);
-      expect(find.text('Ar-Rahman'), findsOneWidget);
       expect(find.text('Милостивый'), findsOneWidget);
       expect(find.byKey(const ValueKey('god-name-audio-name-1')), findsOneWidget);
+      expect(find.text('Открыть объяснение'), findsOneWidget);
+      expect(
+        find.text('Открой объяснение, чтобы продолжить'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Открыть объяснение'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Аллах проявляет милость ко всем Своим творениям.'),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('god-name-translation-audio-name-1')),
         findsOneWidget,
       );
-      expect(find.text('Страница прочитана'), findsOneWidget);
-      expect(find.text('Прослушай ещё раз'), findsOneWidget);
 
-      await tester.dragUntilVisible(
-        find.text('Ар-Рахим'),
-        find.byType(Scrollable).first,
-        const Offset(0, -120),
-      );
-      await tester.pump();
+      await tester.tap(find.text('Следующая страница'));
+      await tester.pumpAndSettle();
       expect(find.text('Ар-Рахим'), findsOneWidget);
       expect(find.byIcon(Icons.volume_up_rounded), findsWidgets);
+
+      await tester.tap(find.text('Следующая страница'));
+      await tester.pumpAndSettle();
+      expect(find.text('Разворот главы'), findsWidgets);
+      expect(find.text('Прослушай ещё раз'), findsOneWidget);
     },
   );
 
-  testWidgets('GodNamesLessonScreen без квиза сохраняет максимум 1★', (
+  testWidgets('GodNamesLessonScreen завершает главу после спокойного повторения', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 1600);
@@ -150,7 +180,7 @@ void main() {
 
     await tester.pumpAndSettle();
     await completeListenCheckpoint(tester);
-    await tester.tap(find.text('Страница прочитана'));
+    await tester.tap(find.text('Завершить главу'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
     await tester.pump(const Duration(milliseconds: 400));
@@ -202,6 +232,11 @@ class _FakeLessonDetail extends LessonDetail {
 
   @override
   Future<Lesson> build(String lessonId) async => lesson;
+}
+
+class _FakeLessonProgress extends providers.Progress {
+  @override
+  Future<List<Progress>> build(String childId) async => const [];
 }
 
 class _FakeProgressRepository extends ProgressRepository {

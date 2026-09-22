@@ -28,6 +28,8 @@ mixin _$GodName {
   String get arabicText => throw _privateConstructorUsedError;
   String get transliteration => throw _privateConstructorUsedError;
   String get translationRu => throw _privateConstructorUsedError;
+  String get literalTranslationRu => throw _privateConstructorUsedError;
+  String get explanationRu => throw _privateConstructorUsedError;
   String get audioFile => throw _privateConstructorUsedError;
   String get translationAudioFile => throw _privateConstructorUsedError;
 
@@ -53,6 +55,8 @@ abstract class $GodNameCopyWith<$Res> {
     String arabicText,
     String transliteration,
     String translationRu,
+    String literalTranslationRu,
+    String explanationRu,
     String audioFile,
     String translationAudioFile,
   });
@@ -80,6 +84,8 @@ class _$GodNameCopyWithImpl<$Res, $Val extends GodName>
     Object? arabicText = null,
     Object? transliteration = null,
     Object? translationRu = null,
+    Object? literalTranslationRu = null,
+    Object? explanationRu = null,
     Object? audioFile = null,
     Object? translationAudioFile = null,
   }) {
@@ -113,6 +119,14 @@ class _$GodNameCopyWithImpl<$Res, $Val extends GodName>
                 ? _value.translationRu
                 : translationRu // ignore: cast_nullable_to_non_nullable
                       as String,
+            literalTranslationRu: null == literalTranslationRu
+                ? _value.literalTranslationRu
+                : literalTranslationRu // ignore: cast_nullable_to_non_nullable
+                      as String,
+            explanationRu: null == explanationRu
+                ? _value.explanationRu
+                : explanationRu // ignore: cast_nullable_to_non_nullable
+                      as String,
             audioFile: null == audioFile
                 ? _value.audioFile
                 : audioFile // ignore: cast_nullable_to_non_nullable
@@ -143,6 +157,8 @@ abstract class _$$GodNameImplCopyWith<$Res> implements $GodNameCopyWith<$Res> {
     String arabicText,
     String transliteration,
     String translationRu,
+    String literalTranslationRu,
+    String explanationRu,
     String audioFile,
     String translationAudioFile,
   });
@@ -169,6 +185,8 @@ class __$$GodNameImplCopyWithImpl<$Res>
     Object? arabicText = null,
     Object? transliteration = null,
     Object? translationRu = null,
+    Object? literalTranslationRu = null,
+    Object? explanationRu = null,
     Object? audioFile = null,
     Object? translationAudioFile = null,
   }) {
@@ -202,6 +220,14 @@ class __$$GodNameImplCopyWithImpl<$Res>
             ? _value.translationRu
             : translationRu // ignore: cast_nullable_to_non_nullable
                   as String,
+        literalTranslationRu: null == literalTranslationRu
+            ? _value.literalTranslationRu
+            : literalTranslationRu // ignore: cast_nullable_to_non_nullable
+                  as String,
+        explanationRu: null == explanationRu
+            ? _value.explanationRu
+            : explanationRu // ignore: cast_nullable_to_non_nullable
+                  as String,
         audioFile: null == audioFile
             ? _value.audioFile
             : audioFile // ignore: cast_nullable_to_non_nullable
@@ -227,6 +253,8 @@ class _$GodNameImpl implements _GodName {
     this.arabicText = '',
     this.transliteration = '',
     this.translationRu = '',
+    this.literalTranslationRu = '',
+    this.explanationRu = '',
     this.audioFile = '',
     this.translationAudioFile = '',
   });
@@ -254,6 +282,12 @@ class _$GodNameImpl implements _GodName {
   final String translationRu;
   @override
   @JsonKey()
+  final String literalTranslationRu;
+  @override
+  @JsonKey()
+  final String explanationRu;
+  @override
+  @JsonKey()
   final String audioFile;
   @override
   @JsonKey()
@@ -261,7 +295,7 @@ class _$GodNameImpl implements _GodName {
 
   @override
   String toString() {
-    return 'GodName(id: $id, lessonId: $lessonId, title: $title, order: $order, arabicText: $arabicText, transliteration: $transliteration, translationRu: $translationRu, audioFile: $audioFile, translationAudioFile: $translationAudioFile)';
+    return 'GodName(id: $id, lessonId: $lessonId, title: $title, order: $order, arabicText: $arabicText, transliteration: $transliteration, translationRu: $translationRu, literalTranslationRu: $literalTranslationRu, explanationRu: $explanationRu, audioFile: $audioFile, translationAudioFile: $translationAudioFile)';
   }
 
   @override
@@ -280,6 +314,10 @@ class _$GodNameImpl implements _GodName {
                 other.transliteration == transliteration) &&
             (identical(other.translationRu, translationRu) ||
                 other.translationRu == translationRu) &&
+            (identical(other.literalTranslationRu, literalTranslationRu) ||
+                other.literalTranslationRu == literalTranslationRu) &&
+            (identical(other.explanationRu, explanationRu) ||
+                other.explanationRu == explanationRu) &&
             (identical(other.audioFile, audioFile) ||
                 other.audioFile == audioFile) &&
             (identical(other.translationAudioFile, translationAudioFile) ||
@@ -297,6 +335,8 @@ class _$GodNameImpl implements _GodName {
     arabicText,
     transliteration,
     translationRu,
+    literalTranslationRu,
+    explanationRu,
     audioFile,
     translationAudioFile,
   );
@@ -324,6 +364,8 @@ abstract class _GodName implements GodName {
     final String arabicText,
     final String transliteration,
     final String translationRu,
+    final String literalTranslationRu,
+    final String explanationRu,
     final String audioFile,
     final String translationAudioFile,
   }) = _$GodNameImpl;
@@ -344,6 +386,10 @@ abstract class _GodName implements GodName {
   String get transliteration;
   @override
   String get translationRu;
+  @override
+  String get literalTranslationRu;
+  @override
+  String get explanationRu;
   @override
   String get audioFile;
   @override

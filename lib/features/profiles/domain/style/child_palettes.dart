@@ -99,22 +99,22 @@ class ChildPalette {
   /// Фон soft-chip статистики.
   final Color softChip;
 
-  /// Олива — лиственный CTA на тёплой бумаге.
+  /// Олива — спокойный sage на тёплой бумаге.
   static const olive = ChildPalette(
     id: ChildPaletteId.olive,
     label: 'Олива',
-    primary: Color(0xFF1B8A5C),
-    primaryLight: Color(0xFFC4F0D4),
-    secondary: Color(0xFFF0C01A),
-    background: Color(0xFFFFF9F2),
-    surface: Color(0xFFFFFFFF),
-    textPrimary: Color(0xFF1A3D2C),
-    textSecondary: Color(0xFF5C7364),
-    inputFill: Color(0xFFE8F6EE),
-    border: Color(0xFFD4E8D8),
-    starBadge: Color(0xFFFFE37A),
-    streak: Color(0xFFE8892A),
-    softChip: Color(0xFFE5F6EA),
+    primary: Color(0xFF61734A),
+    primaryLight: Color(0xFFDCE6CF),
+    secondary: Color(0xFFC69C50),
+    background: Color(0xFFFAF7EF),
+    surface: Color(0xFFFFFDF8),
+    textPrimary: Color(0xFF334128),
+    textSecondary: Color(0xFF6B735C),
+    inputFill: Color(0xFFF0F3E9),
+    border: Color(0xFFCDD7BF),
+    starBadge: Color(0xFFF2E4B8),
+    streak: Color(0xFFC78B4B),
+    softChip: Color(0xFFE7EDE0),
   );
 
   /// Небо.

@@ -72,4 +72,39 @@ void main() {
 
     expect(find.text('Пока нет доступных модулей'), findsOneWidget);
   });
+
+  testWidgets('нижняя CTA продолжает рекомендованный остров', (tester) async {
+    const island = MapIsland(
+      id: 'alphabet',
+      title: 'Остров Букв',
+      subtitle: 'Алфавит',
+      accentColor: Color(0xFF2F8F6B),
+      totalStars: 3,
+      earnedStars: 1,
+      isLocked: false,
+      positionOffset: -0.78,
+    );
+    String? continued;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ModulesMapScreen(
+            islands: const [island],
+            onIslandTap: (_) {},
+            continueIsland: island,
+            onContinue: (value) => continued = value.id,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Продолжить'), findsOneWidget);
+    expect(find.text('Остров Букв'), findsNWidgets(2));
+
+    await tester.tap(find.text('Продолжить'));
+    await tester.pump();
+
+    expect(continued, 'alphabet');
+  });
 }

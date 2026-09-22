@@ -12,9 +12,9 @@ void main() {
 
   test('AppColors.bind переключает bridge на sky и обратно на olive', () {
     AppColors.bind(ChildPalette.olive);
-    expect(AppColors.primary, const Color(0xFF1B8A5C));
-    expect(AppColors.textPrimary, const Color(0xFF1A3D2C));
-    expect(AppColors.background, const Color(0xFFFFF9F2));
+    expect(AppColors.primary, const Color(0xFF61734A));
+    expect(AppColors.textPrimary, const Color(0xFF334128));
+    expect(AppColors.background, const Color(0xFFFAF7EF));
 
     AppColors.bind(ChildPalette.sky);
     expect(AppColors.primary, ChildPalette.sky.primary);

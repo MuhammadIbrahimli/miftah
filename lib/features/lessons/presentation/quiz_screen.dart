@@ -40,13 +40,25 @@ import 'quiz_result.dart';
 /// Экран квиза после основного контента урока: один вопрос за раз.
 class QuizScreen extends ConsumerStatefulWidget {
   /// Создаёт экран квиза для списка [questions].
-  const QuizScreen({required this.questions, this.childId, super.key});
+  const QuizScreen({
+    required this.questions,
+    this.childId,
+    this.title = 'Проверим знания',
+    this.subtitle,
+    super.key,
+  });
 
   /// Вопросы квиза (непустой список).
   final List<QuizQuestion> questions;
 
   /// Профиль ребёнка: из него выводится [presentationModeProvider].
   final String? childId;
+
+  /// Сюжетный заголовок для повторения знаний вне обычного урока.
+  final String title;
+
+  /// Необязательная короткая подводка под заголовком.
+  final String? subtitle;
 
   @override
   ConsumerState<QuizScreen> createState() => _QuizScreenState();
@@ -307,10 +319,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
           body: Column(
             children: [
               LessonTopBar(
-                title: 'Проверим знания',
-                subtitle: density.showQuizAuxiliaryText
-                    ? 'Страница ${_index + 1} из $total'
-                    : null,
+                title: widget.title,
+                subtitle: widget.subtitle ??
+                    (density.showQuizAuxiliaryText
+                        ? 'Страница ${_index + 1} из $total'
+                        : null),
                 trailing: _QuizAttemptsBadge(
                   attemptsLeft: _attemptsLeft,
                   maxAttempts: _maxAttempts,

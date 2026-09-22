@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/module_colors.dart';
 import '../../../../shared/widgets/module_icons.dart';
 import '../../../../theme/kids_ui.dart';
 import 'onboarding_hero_image.dart';
@@ -13,7 +12,6 @@ typedef GoalOption = ({
   String label,
   IconData icon,
   String? iconAsset,
-  Color color,
 });
 
 /// Экран выбора первого модуля: выбор с bounce + check, затем переход.
@@ -30,35 +28,30 @@ class GoalQuestionScreen extends StatefulWidget {
       label: 'Арабский алфавит',
       icon: ModuleIcons.fallbackIconFor('alphabet'),
       iconAsset: ModuleIcons.assetFor('alphabet'),
-      color: ModuleIcons.accentColorFor('alphabet'),
     ),
     (
       moduleId: 'surahs',
       label: 'Суры',
       icon: ModuleIcons.fallbackIconFor('surahs'),
       iconAsset: ModuleIcons.assetFor('surahs'),
-      color: ModuleIcons.accentColorFor('surahs'),
     ),
     (
       moduleId: 'dua',
       label: 'Азкары и адабы',
       icon: ModuleIcons.fallbackIconFor('dua'),
       iconAsset: ModuleIcons.assetFor('dua'),
-      color: ModuleIcons.accentColorFor('dua'),
     ),
     (
       moduleId: 'god_names',
       label: 'Имена Аллаха',
       icon: ModuleIcons.fallbackIconFor('god_names'),
       iconAsset: ModuleIcons.assetFor('god_names'),
-      color: ModuleIcons.accentColorFor('god_names'),
     ),
     (
       moduleId: null,
       label: 'Всё по шагам',
       icon: Icons.auto_stories_rounded,
       iconAsset: null,
-      color: ModuleColors.storiesAccent,
     ),
   ];
 
@@ -115,7 +108,6 @@ class _GoalQuestionScreenState extends State<GoalQuestionScreen> {
               label: GoalQuestionScreen.options[i].label,
               icon: GoalQuestionScreen.options[i].icon,
               iconAsset: GoalQuestionScreen.options[i].iconAsset,
-              color: GoalQuestionScreen.options[i].color,
               selected: _selectedIndex == i,
               onTap: () => _pick(i),
             ),
@@ -131,7 +123,6 @@ class _GoalCard extends StatelessWidget {
   const _GoalCard({
     required this.label,
     required this.icon,
-    required this.color,
     required this.selected,
     required this.onTap,
     this.iconAsset,
@@ -140,12 +131,13 @@ class _GoalCard extends StatelessWidget {
   final String label;
   final IconData icon;
   final String? iconAsset;
-  final Color color;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final color = AppColors.primary;
+
     return AnimatedScale(
       scale: selected ? 1.04 : 1,
       duration: const Duration(milliseconds: 220),

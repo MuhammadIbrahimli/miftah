@@ -52,17 +52,17 @@ abstract final class ModuleColors {
   /// Обводка карточки азкар.
   static const Color duaBorder = Color(0xFF6FD4B4);
 
-  /// Имена Бога: тёплый фиолетовый.
-  static const Color godNamesAccent = Color(0xFF7A4CC8);
+  /// Имена Аллаха: спокойная олива и старинная книга.
+  static const Color godNamesAccent = Color(0xFF526D3A);
 
-  /// Текст имён на сиреневой подложке.
-  static const Color godNamesText = Color(0xFF4C2A86);
+  /// Текст имён на оливковой подложке.
+  static const Color godNamesText = Color(0xFF354A24);
 
   /// Фон карточки имён.
-  static const Color godNamesBg = Color(0xFFE8D9FF);
+  static const Color godNamesBg = Color(0xFFEDF1D9);
 
   /// Обводка карточки имён.
-  static const Color godNamesBorder = Color(0xFFC4A6F2);
+  static const Color godNamesBorder = Color(0xFFB9C991);
 
   /// Акцент модуля для иконок, прогресса и островов.
   static Color accentFor(String moduleId) {

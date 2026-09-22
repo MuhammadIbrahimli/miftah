@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:confetti/confetti.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
@@ -18,13 +17,6 @@ import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
 import '../../../shared/widgets/lesson_text_scale.dart';
 import '../../../theme/kids_ui.dart';
-import '../../recitation/data/on_device_whisper_service.dart';
-import '../../recitation/data/recitation_audio_recorder.dart';
-import '../../recitation/data/recitation_providers.dart';
-import '../../recitation/data/recitation_repository.dart';
-import '../../recitation/domain/models/recitation_check_result.dart';
-import '../../recitation/domain/recitation_exceptions.dart';
-import '../../recitation/presentation/model_download_sheet.dart';
 import '../domain/models/ayah.dart';
 import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
@@ -52,11 +44,7 @@ String _ayahCountLabel(int count) {
   return '$count аятов';
 }
 
-/// Экран изучения суры: караоке-карточки, эталонный чтец и проверка чтения.
-///
-/// Воспроизведение — [just_audio] по клипам аятов. Чтение ребёнка пишется
-/// через [RecitationAudioRecorder], распознаётся [OnDeviceWhisperService]
-/// и сверяется с Laravel `POST /api/v1/recitation/check`.
+/// Экран изучения суры: караоке-карточки и эталонный чтец.
 class SurahLessonScreen extends ConsumerStatefulWidget {
   /// Создаёт экран для урока [lessonId] профиля [childId].
   const SurahLessonScreen({
@@ -101,36 +89,19 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
   /// Индексы прослушанных или верно прочитанных аятов.
   final Set<int> _learnedAyahs = <int>{};
 
-  /// Запись с микрофона.
-  bool _isRecording = false;
-
-  /// Локальный Whisper обрабатывает файл.
-  bool _isEvaluating = false;
-
-  /// Результаты проверки чтения по индексу аята.
-  final Map<int, RecitationCheckResult> _recitationResults = {};
-
-  /// Аят, с которым сейчас работает микрофон.
-  int? _activeMicIndex;
-
-  /// Удержание микрофона (не путать с коротким тапом).
-  bool _holdRecording = false;
-
   /// Ждём [ProcessingState.completed], чтобы не обработать его дважды.
   bool _awaitingCompletion = false;
+
+  /// После окончания клипа нижний плеер может перейти к следующему аяту.
+  /// Карточка «Слушать этот аят» намеренно отключает этот сценарий.
+  bool _advanceAfterPlayback = true;
+
+  /// Учитывать ли режим повтора для текущего запуска аудио.
+  bool _honorsLoopForPlayback = true;
 
   String? _loadedSingleAudioKey;
   bool _isSaving = false;
   bool _microActionDone = false;
-
-  RecitationAudioRecorder get _recorder =>
-      ref.read(recitationAudioRecorderProvider);
-
-  OnDeviceWhisperService get _whisper =>
-      ref.read(onDeviceWhisperServiceProvider);
-
-  RecitationRepository get _repository =>
-      ref.read(recitationRepositoryProvider);
 
   List<Ayah> get _ayahs {
     final lesson = ref.read(lessonDetailProvider(widget.lessonId)).valueOrNull;
@@ -168,9 +139,6 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
   @override
   void dispose() {
     _playerStateSub?.cancel();
-    if (_isRecording) {
-      unawaited(_recorder.cancel());
-    }
     _confetti.dispose();
     _scrollController.dispose();
     _audioPlayer.dispose();
@@ -242,9 +210,6 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
   }
 
   Future<void> _togglePlayPause() async {
-    if (_isRecording || _isEvaluating) {
-      return;
-    }
     if (_isPlaying) {
       _awaitingCompletion = false;
       await _audioPlayer.pause();
@@ -256,7 +221,12 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
   /// Воспроизводит эталон аята [index].
   ///
   /// [fromStart] = false позволяет продолжить с паузы, если клип уже загружен.
-  Future<void> _playAyahAt(int index, {required bool fromStart}) async {
+  Future<void> _playAyahAt(
+    int index, {
+    required bool fromStart,
+    bool advanceAfterPlayback = true,
+    bool honorsLoop = true,
+  }) async {
     final ayahs = _ayahs;
     if (index < 0 || index >= ayahs.length) {
       return;
@@ -271,6 +241,8 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
     try {
       setState(() => _currentIndex = index);
       _scrollToAyah(index);
+      _advanceAfterPlayback = advanceAfterPlayback;
+      _honorsLoopForPlayback = honorsLoop;
       await _audioPlayer.setSpeed(_playbackSpeed);
       final audioKey = _audioKeyForAyah(ayah);
       final sameClip = _loadedSingleAudioKey == audioKey;
@@ -309,8 +281,12 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
     if (!mounted) {
       return;
     }
-    if (_isLooping) {
+    if (_honorsLoopForPlayback && _isLooping) {
       await _playAyahAt(_currentIndex, fromStart: true);
+      return;
+    }
+    if (!_advanceAfterPlayback) {
+      setState(() => _isPlaying = false);
       return;
     }
     final next = _currentIndex + 1;
@@ -338,141 +314,6 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
   void _toggleHideMode() {
     ref.read(uiFeedbackProvider).buttonTap();
     setState(() => _isHideMode = !_isHideMode);
-  }
-
-  Future<void> _onMicTap(int index, Ayah ayah) async {
-    if (_isEvaluating) {
-      return;
-    }
-    if (_isRecording) {
-      if (_activeMicIndex == index && !_holdRecording) {
-        await _finishRecording(index, ayah);
-      }
-      return;
-    }
-    await _ensureModelAndStart(index);
-  }
-
-  Future<void> _onMicLongPressStart(int index, Ayah ayah) async {
-    if (_isEvaluating || _isRecording) {
-      return;
-    }
-    _holdRecording = true;
-    await _ensureModelAndStart(index);
-  }
-
-  Future<void> _onMicLongPressEnd(int index, Ayah ayah) async {
-    if (!_holdRecording) {
-      return;
-    }
-    _holdRecording = false;
-    if (_isRecording && _activeMicIndex == index) {
-      await _finishRecording(index, ayah);
-    }
-  }
-
-  Future<void> _ensureModelAndStart(int index) async {
-    if (kIsWeb) {
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Проверка чтения работает на телефоне, не в браузере'),
-        ),
-      );
-      return;
-    }
-
-    final ready = await ensureQuranModelDownloaded(context, ref);
-    if (!ready || !mounted) {
-      _holdRecording = false;
-      return;
-    }
-    await _startRecording(index);
-  }
-
-  Future<void> _startRecording(int index) async {
-    try {
-      await _stopAudio();
-      await _recorder.start();
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _isRecording = true;
-        _activeMicIndex = index;
-        _currentIndex = index;
-      });
-    } on RecitationException catch (error) {
-      _holdRecording = false;
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.userMessage)));
-    }
-  }
-
-  Future<void> _finishRecording(int index, Ayah ayah) async {
-    setState(() {
-      _isRecording = false;
-      _isEvaluating = true;
-      _activeMicIndex = index;
-    });
-    try {
-      final path = await _recorder.stop();
-      if (path == null || path.isEmpty) {
-        throw const RecitationException(RecitationFailureKind.emptyTranscript);
-      }
-      final transcript = await _whisper.transcribe(path);
-      final result = await _repository.check(
-        ayahId: ayah.id,
-        transcribedText: transcript,
-      );
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _recitationResults[index] = result;
-        _isEvaluating = false;
-        _activeMicIndex = null;
-      });
-      if (result.overallCorrect) {
-        _markLearned(index);
-        _confetti.play();
-        unawaited(
-          ref.read(uiFeedbackProvider).quizAnswerSelected(isCorrect: true),
-        );
-      }
-    } on RecitationException catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _isEvaluating = false;
-        _activeMicIndex = null;
-      });
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.userMessage)));
-    } on Object {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _isEvaluating = false;
-        _activeMicIndex = null;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            const RecitationException(RecitationFailureKind.api).userMessage,
-          ),
-        ),
-      );
-    }
   }
 
   /// Сохраняет прогресс (со звёздами по квизу) и показывает диалог результата.
@@ -590,16 +431,18 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
                         currentIndex: _currentIndex,
                         isHideMode: _isHideMode,
                         learnedAyahs: _learnedAyahs,
-                        recitationResults: _recitationResults,
-                        recordingIndex: _isRecording ? _activeMicIndex : null,
-                        evaluatingIndex: _isEvaluating ? _activeMicIndex : null,
                         isSaving: _isSaving,
                         microActionDone: _microActionDone,
                         microQuiz: microQuiz,
                         onSelectAyah: (index) => _selectAyah(index),
-                        onMicTap: _onMicTap,
-                        onMicLongPressStart: _onMicLongPressStart,
-                        onMicLongPressEnd: _onMicLongPressEnd,
+                        onListenAyah: (index) => unawaited(
+                          _playAyahAt(
+                            index,
+                            fromStart: true,
+                            advanceAfterPlayback: false,
+                            honorsLoop: false,
+                          ),
+                        ),
                         onPlayAgain: () {
                           if (ayahs.isEmpty) {
                             return;
@@ -617,7 +460,7 @@ class _SurahLessonScreenState extends ConsumerState<SurahLessonScreen> {
                         isPlaying: _isPlaying,
                         isLooping: _isLooping,
                         playbackSpeed: _playbackSpeed,
-                        canPlay: currentHasAudio && !_isRecording,
+                        canPlay: currentHasAudio,
                         canGoPrevious: _currentIndex > 0,
                         canGoNext: _currentIndex < ayahs.length - 1,
                         onPrevious: () => _selectAyah(
@@ -672,16 +515,11 @@ class _SurahLessonBody extends StatelessWidget {
     required this.currentIndex,
     required this.isHideMode,
     required this.learnedAyahs,
-    required this.recitationResults,
-    required this.recordingIndex,
-    required this.evaluatingIndex,
     required this.isSaving,
     required this.microActionDone,
     required this.microQuiz,
     required this.onSelectAyah,
-    required this.onMicTap,
-    required this.onMicLongPressStart,
-    required this.onMicLongPressEnd,
+    required this.onListenAyah,
     required this.onPlayAgain,
     required this.onMicroActionCompleted,
     required this.onComplete,
@@ -693,16 +531,11 @@ class _SurahLessonBody extends StatelessWidget {
   final int currentIndex;
   final bool isHideMode;
   final Set<int> learnedAyahs;
-  final Map<int, RecitationCheckResult> recitationResults;
-  final int? recordingIndex;
-  final int? evaluatingIndex;
   final bool isSaving;
   final bool microActionDone;
   final QuizQuestion? microQuiz;
   final ValueChanged<int> onSelectAyah;
-  final void Function(int index, Ayah ayah) onMicTap;
-  final void Function(int index, Ayah ayah) onMicLongPressStart;
-  final void Function(int index, Ayah ayah) onMicLongPressEnd;
+  final ValueChanged<int> onListenAyah;
   final VoidCallback onPlayAgain;
   final VoidCallback onMicroActionCompleted;
   final VoidCallback onComplete;
@@ -736,13 +569,19 @@ class _SurahLessonBody extends StatelessWidget {
             child: ListView.separated(
               controller: scrollController,
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
               itemCount: ayahs.length + 2,
               separatorBuilder: (_, index) =>
                   SizedBox(height: index == 0 ? 16 : 14),
               itemBuilder: (context, index) {
                 if (index == 0) {
-                  return const _BasmalahBanner(text: _basmalah);
+                  return _SurahLessonHero(
+                    title: lesson.title,
+                    ayahCount: ayahs.length,
+                    currentAyah: currentIndex + 1,
+                    learnedCount: learnedAyahs.length,
+                    basmalah: _basmalah,
+                  );
                 }
                 if (index == ayahs.length + 1) {
                   if (microActionDone) {
@@ -769,30 +608,21 @@ class _SurahLessonBody extends StatelessWidget {
                     ayah: ayah,
                     isActive: currentIndex == ayahIndex,
                     isHideMode: isHideMode,
-                    isRecording: recordingIndex == ayahIndex,
-                    isEvaluating: evaluatingIndex == ayahIndex,
                     isLearned: learnedAyahs.contains(ayahIndex),
-                    recitationResult: recitationResults[ayahIndex],
                     onSelect: () => onSelectAyah(ayahIndex),
-                    onMicTap: () => onMicTap(ayahIndex, ayah),
-                    onMicLongPressStart: () =>
-                        onMicLongPressStart(ayahIndex, ayah),
-                    onMicLongPressEnd: () => onMicLongPressEnd(ayahIndex, ayah),
+                    onListen: ayah.audioFile.isEmpty
+                        ? null
+                        : () => onListenAyah(ayahIndex),
                   ),
                 );
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-            child: KidsButton(
-              label: 'Страница прочитана',
-              onPressed: isSaving || !microActionDone ? null : onComplete,
-              isLoading: isSaving,
-              color: SurahLessonColors.accent,
-              height: 56,
-              fontSize: 17,
-            ),
+          LessonBottomAction(
+            label: 'Страница прочитана',
+            onPressed: isSaving || !microActionDone ? null : onComplete,
+            isLoading: isSaving,
+            accentColor: SurahLessonColors.accent,
           ),
         ],
       ),
@@ -800,18 +630,35 @@ class _SurahLessonBody extends StatelessWidget {
   }
 }
 
-/// Открывающая «страница» с басмалой.
-class _BasmalahBanner extends StatelessWidget {
-  const _BasmalahBanner({required this.text});
+/// Открывающая карточка превращает урок в короткое понятное путешествие.
+class _SurahLessonHero extends StatelessWidget {
+  const _SurahLessonHero({
+    required this.title,
+    required this.ayahCount,
+    required this.currentAyah,
+    required this.learnedCount,
+    required this.basmalah,
+  });
 
-  final String text;
+  final String title;
+  final int ayahCount;
+  final int currentAyah;
+  final int learnedCount;
+  final String basmalah;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       decoration: BoxDecoration(
-        color: SurahLessonColors.page,
+        gradient: LinearGradient(
+          colors: [
+            SurahLessonColors.accentSoft,
+            SurahLessonColors.page,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(AppRadius.kidsCard),
         border: Border.all(color: SurahLessonColors.accentBorder),
         boxShadow: [
@@ -824,14 +671,60 @@ class _BasmalahBanner extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.menu_book_rounded,
-            size: 32,
-            color: SurahLessonColors.accent.withValues(alpha: 0.75),
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: SurahLessonColors.page,
+                  border: Border.all(color: SurahLessonColors.accentBorder),
+                ),
+                child: Icon(
+                  Icons.auto_stories_rounded,
+                  color: SurahLessonColors.accent,
+                  size: 23,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Слушай и повторяй',
+                      style: TextStyle(
+                        fontFamily: 'Fredoka',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$title · аят $currentAyah из $ayahCount',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Fredoka',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _HeroProgressBadge(
+                learnedCount: learnedCount,
+                ayahCount: ayahCount,
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Text(
-            text,
+            basmalah,
             style: arabicTextStyle(
               fontSize: 24,
               color: SurahLessonColors.accent,
@@ -841,7 +734,7 @@ class _BasmalahBanner extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Открой страницу спокойно и внимательно',
+            'Выбери аят, послушай его и повтори в своём темпе',
             style: TextStyle(
               fontFamily: 'Fredoka',
               fontSize: 13,
@@ -849,6 +742,45 @@ class _BasmalahBanner extends StatelessWidget {
               color: AppColors.textSecondary,
             ),
             textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroProgressBadge extends StatelessWidget {
+  const _HeroProgressBadge({required this.learnedCount, required this.ayahCount});
+
+  final int learnedCount;
+  final int ayahCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: SurahLessonColors.page,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: SurahLessonColors.accentBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.star_rounded,
+            size: 16,
+            color: SurahLessonColors.starGold,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            '$learnedCount/$ayahCount',
+            style: TextStyle(
+              fontFamily: 'Fredoka',
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: SurahLessonColors.accent,
+            ),
           ),
         ],
       ),

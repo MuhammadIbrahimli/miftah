@@ -41,7 +41,7 @@ import 'providers/daily_goal.dart';
 import 'providers/modules.dart';
 import 'providers/modules_screen_hints.dart';
 import 'widgets/daily_goal_picker_sheet.dart';
-import 'widgets/module_path_palette.dart';
+import 'widgets/modules_map/modules_map_palette.dart';
 import 'widgets/srs_review_strip.dart';
 
 /// Ключ CTA «Открыть сегодняшнюю главу» на главной.
@@ -108,7 +108,7 @@ class ModulesScreen extends ConsumerWidget {
                 right: 0,
                 bottom: 0,
                 height: 280,
-                child: ColoredBox(color: ModulePathPalette.groundDeep),
+                child: ColoredBox(color: ModulesMapPalette.oceanDeep),
               ),
             modulesAsync.when(
               skipLoadingOnReload: true,
@@ -143,6 +143,7 @@ class ModulesScreen extends ConsumerWidget {
                   preferredModuleId: preferredModule,
                   dailyGoalComplete: dailyGoal.isComplete,
                 );
+                final continueIsland = _continueIsland(islands);
 
                 return ModulesMapScreen(
                   islands: islands,
@@ -164,6 +165,12 @@ class ModulesScreen extends ConsumerWidget {
                   ),
                   onIslandTap: (island) =>
                       context.push('/child/$childId/learn/module/${island.id}'),
+                  continueIsland: continueIsland,
+                  onContinue: continueIsland == null
+                      ? null
+                      : (island) => context.push(
+                          '/child/$childId/learn/module/${island.id}',
+                        ),
                   onIslandLongPress: (island) async {
                     await setDailyGoalModule(
                       ref,
@@ -196,6 +203,20 @@ class ModulesScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  MapIsland? _continueIsland(List<MapIsland> islands) {
+    for (final island in islands) {
+      if (island.isRecommended && !island.isLocked) {
+        return island;
+      }
+    }
+    for (final island in islands) {
+      if (!island.isLocked) {
+        return island;
+      }
+    }
+    return null;
   }
 
   Widget _buildHeader({
@@ -903,8 +924,8 @@ class _ModulesMapSkeleton extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       AppColors.background,
-                      ModulePathPalette.groundLight,
-                      ModulePathPalette.groundMid,
+                      ModulesMapPalette.horizon,
+                      ModulesMapPalette.oceanSurface,
                     ],
                     stops: const [0, 0.14, 1],
                   ),

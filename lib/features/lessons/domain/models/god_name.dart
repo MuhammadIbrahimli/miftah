@@ -16,6 +16,8 @@ class GodName with _$GodName {
     @Default('') String arabicText,
     @Default('') String transliteration,
     @Default('') String translationRu,
+    @Default('') String literalTranslationRu,
+    @Default('') String explanationRu,
     @Default('') String audioFile,
     @Default('') String translationAudioFile,
   }) = _GodName;

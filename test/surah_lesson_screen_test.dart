@@ -16,14 +16,6 @@ import 'package:miftah/features/progress/data/progress_repository.dart';
 import 'package:miftah/features/progress/domain/models/progress.dart';
 import 'package:miftah/features/progress/domain/models/progress_lesson.dart';
 import 'package:miftah/features/progress/domain/models/save_progress_result.dart';
-import 'package:miftah/features/recitation/data/on_device_whisper_service.dart';
-import 'package:miftah/features/recitation/data/quran_model_manager.dart';
-import 'package:miftah/features/recitation/data/recitation_audio_recorder.dart';
-import 'package:miftah/features/recitation/data/recitation_providers.dart';
-import 'package:miftah/features/recitation/data/recitation_repository.dart';
-import 'package:miftah/features/recitation/domain/models/recitation_check_result.dart';
-import 'package:miftah/features/recitation/domain/models/recitation_word.dart';
-import 'package:miftah/features/recitation/presentation/widgets/recitation_highlighted_text.dart';
 
 void main() {
   final sampleLesson = Lesson(
@@ -129,11 +121,13 @@ void main() {
     expect(find.text('Страница прочитана'), findsOneWidget);
     expect(find.text('Прослушай ещё раз'), findsOneWidget);
     expect(find.byIcon(Icons.play_arrow_rounded), findsWidgets);
-    expect(find.byIcon(Icons.mic_rounded), findsNWidgets(2));
+    expect(find.byIcon(Icons.mic_rounded), findsNothing);
     expect(find.byIcon(Icons.visibility_rounded), findsOneWidget);
     expect(find.byKey(const ValueKey('surah_star_progress')), findsOneWidget);
     expect(find.byKey(const ValueKey('surah_loop_button')), findsOneWidget);
     expect(find.byKey(const ValueKey('surah_speed_button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('surah_listen_ayah')), findsOneWidget);
+    expect(find.text('Слушай и повторяй'), findsOneWidget);
     expect(find.text('1.0×'), findsOneWidget);
   });
 
@@ -191,29 +185,16 @@ void main() {
     expect(find.text('1.0×'), findsOneWidget);
   });
 
-  testWidgets('SurahLessonScreen проверяет чтение в карточке аята', (
+  testWidgets('SurahLessonScreen раскрывает выбранный аят как карточку урока', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 1800);
+    tester.view.physicalSize = const Size(400, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: overrides(
-          extra: [
-            quranModelManagerProvider.overrideWithValue(_FakeModelManager()),
-            recitationAudioRecorderProvider.overrideWithValue(_FakeRecorder()),
-            onDeviceWhisperServiceProvider.overrideWithValue(
-              OnDeviceWhisperService(
-                modelManager: _FakeModelManager(),
-                transcriber: ({required audioPath, required modelPath}) async =>
-                    'قل هو الله احد',
-              ),
-            ),
-            recitationRepositoryProvider.overrideWithValue(_FakeRepository()),
-          ],
-        ),
+        overrides: overrides(),
         child: app(
           const SurahLessonScreen(childId: 'child-1', lessonId: 'ikhlas'),
         ),
@@ -221,23 +202,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final mic = find.byKey(const ValueKey('recitation_check_ikhlas-1'));
-    await tester.tap(mic);
-    await tester.pump();
-    expect(
-      find.text('Читай аят. Нажми ещё раз, когда закончишь'),
-      findsOneWidget,
-    );
+    expect(find.text('Что это значит'), findsOneWidget);
+    expect(find.text('Слушать этот аят'), findsOneWidget);
 
-    await tester.tap(mic);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('اللَّهُ الصَّمَدُ'));
+    await tester.pump(const Duration(milliseconds: 350));
 
-    expect(find.text('Молодец! Всё верно'), findsOneWidget);
-    expect(find.byType(RecitationHighlightedText), findsOneWidget);
-    expect(find.text('قُلْ'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsWidgets);
+    expect(find.text('Allahu as-samad'), findsOneWidget);
+    expect(find.text('Аллах Самодостаточный'), findsOneWidget);
+    expect(find.text('Слушать этот аят'), findsOneWidget);
   });
 
   testWidgets('SurahLessonScreen без квиза сохраняет максимум 1★', (
@@ -354,55 +327,4 @@ class _FakeProgressRepository extends ProgressRepository {
 
 class _UnusedApiClient extends ApiClient {
   _UnusedApiClient() : super(secureStorage: const FlutterSecureStorage());
-}
-
-class _FakeModelManager extends QuranModelManager {
-  _FakeModelManager()
-    : super(
-        apiClient: ApiClient(secureStorage: const FlutterSecureStorage()),
-        minModelBytes: 1,
-      );
-
-  @override
-  Future<bool> isModelDownloaded() async => true;
-
-  @override
-  Future<String> localModelPath() async => '/tmp/model.bin';
-}
-
-class _FakeRecorder extends RecitationAudioRecorder {
-  @override
-  Future<bool> hasPermission() async => true;
-
-  @override
-  Future<String> start() async => '/tmp/recitation.wav';
-
-  @override
-  Future<String?> stop() async => '/tmp/recitation.wav';
-
-  @override
-  Future<void> cancel() async {}
-}
-
-class _FakeRepository extends RecitationRepository {
-  _FakeRepository()
-    : super(apiClient: ApiClient(secureStorage: const FlutterSecureStorage()));
-
-  @override
-  Future<RecitationCheckResult> check({
-    required String ayahId,
-    required String transcribedText,
-  }) async {
-    return const RecitationCheckResult(
-      overallCorrect: true,
-      similarityScore: 1,
-      words: [
-        RecitationWord(
-          position: 0,
-          expected: 'قُلْ',
-          status: RecitationWordStatus.correct,
-        ),
-      ],
-    );
-  }
 }

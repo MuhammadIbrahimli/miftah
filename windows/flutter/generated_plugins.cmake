@@ -7,7 +7,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   connectivity_plus
   flutter_secure_storage_windows
   real_page_flip
-  record_windows
   sqlite3_flutter_libs
 )
 

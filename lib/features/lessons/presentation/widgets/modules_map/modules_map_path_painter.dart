@@ -3,14 +3,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../module_path_palette.dart';
+import 'modules_map_palette.dart';
 
 /// Фон карты мира + мягкая тропинка между центрами островов.
 class ModulesMapPathPainter extends CustomPainter {
   /// Создаёт painter для центров [islandCenters].
   const ModulesMapPathPainter({
     required this.islandCenters,
-    this.blendTopColor = ModulePathPalette.groundLight,
+    this.blendTopColor = ModulesMapPalette.horizon,
     this.topBlendHeight = 20,
   });
 
@@ -23,14 +23,11 @@ class ModulesMapPathPainter extends CustomPainter {
   /// Высота зоны мягкого перехода в песок (px).
   final double topBlendHeight;
 
-  static const Color _pearl = Color(0xFFFFF8EC);
-  static const Color _pearlEdge = Color(0xFFE0C48A);
-
   @override
   void paint(Canvas canvas, Size size) {
     _paintAtmosphere(canvas, size);
-    _paintHills(canvas, size);
-    _paintSoftDecor(canvas, size);
+    _paintWaves(canvas, size);
+    _paintMarineLife(canvas, size);
     if (islandCenters.length >= 2) {
       _paintTrail(canvas);
     }
@@ -40,7 +37,7 @@ class ModulesMapPathPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final blendEnd = (topBlendHeight / size.height).clamp(0.04, 0.35);
 
-    // Сплошная заливка без скруглений — края не «выпирают» другим цветом.
+    // Сплошная заливка без скруглений — край под шапкой остаётся бесшовным.
     canvas.drawRect(
       rect,
       Paint()
@@ -49,74 +46,97 @@ class ModulesMapPathPainter extends CustomPainter {
           Offset(0, size.height),
           [
             blendTopColor,
-            Color.lerp(blendTopColor, ModulePathPalette.groundLight, 0.35)!,
-            ModulePathPalette.groundLight,
-            ModulePathPalette.groundMid,
-            ModulePathPalette.groundDeep,
+            Color.lerp(blendTopColor, ModulesMapPalette.horizon, 0.72)!,
+            ModulesMapPalette.horizon,
+            ModulesMapPalette.oceanSurface,
+            ModulesMapPalette.oceanDeep,
           ],
           [0, blendEnd * 0.55, blendEnd, 0.55, 1],
         ),
     );
   }
 
-  void _paintHills(Canvas canvas, Size size) {
-    final rnd = math.Random(21);
-    final startY = topBlendHeight + 8;
-    for (var i = 0; i < 8; i++) {
-      final cy = startY + (size.height - startY) * (0.08 + i * 0.11);
-      if (cy > size.height) {
-        break;
-      }
-      final left = i.isEven;
-      final cx = left
-          ? size.width * (0.06 + rnd.nextDouble() * 0.16)
-          : size.width * (0.78 + rnd.nextDouble() * 0.16);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(cx, cy),
-          width: size.width * (0.2 + rnd.nextDouble() * 0.1),
-          height: 22 + rnd.nextDouble() * 14,
-        ),
-        Paint()..color = ModulePathPalette.hill,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(cx + (left ? 8 : -8), cy + 6),
-          width: size.width * 0.1,
-          height: 12,
-        ),
-        Paint()..color = ModulePathPalette.hillSoft,
+  void _paintWaves(Canvas canvas, Size size) {
+    final bands = <({double y, double amplitude, double phase, Color color})>[
+      (y: size.height * 0.11, amplitude: 3.0, phase: 0.0, color: ModulesMapPalette.waveLight),
+      (y: size.height * 0.27, amplitude: 4.2, phase: 1.7, color: ModulesMapPalette.waveDeep),
+      (y: size.height * 0.45, amplitude: 3.4, phase: 2.4, color: ModulesMapPalette.waveLight),
+      (y: size.height * 0.66, amplitude: 4.6, phase: 0.8, color: ModulesMapPalette.waveDeep),
+      (y: size.height * 0.84, amplitude: 3.2, phase: 2.8, color: ModulesMapPalette.waveLight),
+    ];
+
+    for (final band in bands) {
+      canvas.drawPath(
+        _wavePath(size, band.y, band.amplitude, band.phase),
+        Paint()
+          ..color = band.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.round,
       );
     }
-  }
 
-  void _paintSoftDecor(Canvas canvas, Size size) {
     final rnd = math.Random(77);
-    final speck = Paint()..color = const Color(0x33FFF0C8);
-    final startY = topBlendHeight * 0.65;
-    for (var i = 0; i < 36; i++) {
-      final y = startY + rnd.nextDouble() * (size.height - startY);
+    final bubblePaint = Paint()..color = ModulesMapPalette.foamSoft;
+    for (var i = 0; i < 25; i++) {
+      final y = topBlendHeight + rnd.nextDouble() * (size.height - topBlendHeight);
       canvas.drawCircle(
         Offset(rnd.nextDouble() * size.width, y),
-        1.0 + rnd.nextDouble() * 1.8,
-        speck,
+        0.8 + rnd.nextDouble() * 1.6,
+        bubblePaint,
       );
-    }
-
-    for (var i = 0; i < 6; i++) {
-      final y =
-          topBlendHeight + (size.height - topBlendHeight) * (0.12 + i * 0.14);
-      final left = i.isEven;
-      final x = left ? size.width * 0.09 : size.width * 0.91;
-      _drawTinyBush(canvas, Offset(x, y));
     }
   }
 
-  void _drawTinyBush(Canvas canvas, Offset c) {
-    final leaf = Paint()..color = const Color(0x447A9E6A);
-    canvas.drawCircle(c, 11, leaf);
-    canvas.drawCircle(c.translate(-7, 2), 8, leaf);
-    canvas.drawCircle(c.translate(7, 2), 8, leaf);
+  Path _wavePath(Size size, double y, double amplitude, double phase) {
+    const step = 18.0;
+    final path = Path()..moveTo(-step, y);
+    for (var x = 0.0; x <= size.width + step; x += step) {
+      final nextY = y + math.sin(x / 31 + phase) * amplitude;
+      path.lineTo(x, nextY);
+    }
+    return path;
+  }
+
+  void _paintMarineLife(Canvas canvas, Size size) {
+    _drawFish(canvas, Offset(size.width * 0.84, size.height * 0.13), flip: true);
+    _drawFish(canvas, Offset(size.width * 0.12, size.height * 0.58));
+    _drawFish(canvas, Offset(size.width * 0.78, size.height * 0.81), scale: 0.76);
+    _drawWhale(canvas, Offset(size.width * 0.18, size.height * 0.33));
+  }
+
+  void _drawFish(
+    Canvas canvas,
+    Offset center, {
+    bool flip = false,
+    double scale = 1,
+  }) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(flip ? -scale : scale, scale);
+    final paint = Paint()..color = ModulesMapPalette.fish;
+    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 13, height: 7), paint);
+    final tail = Path()
+      ..moveTo(-6, 0)
+      ..lineTo(-11, -5)
+      ..lineTo(-11, 5)
+      ..close();
+    canvas.drawPath(tail, paint);
+    canvas.restore();
+  }
+
+  void _drawWhale(Canvas canvas, Offset center) {
+    final paint = Paint()
+      ..color = ModulesMapPalette.whale
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    final back = Path()
+      ..moveTo(center.dx - 16, center.dy + 3)
+      ..quadraticBezierTo(center.dx, center.dy - 10, center.dx + 18, center.dy + 2);
+    canvas.drawPath(back, paint);
+    canvas.drawCircle(Offset(center.dx + 7, center.dy - 2), 1.1, Paint()..color = ModulesMapPalette.foamSoft);
+    canvas.drawCircle(Offset(center.dx + 11, center.dy - 8), 1.5, Paint()..color = ModulesMapPalette.foamSoft);
   }
 
   void _paintTrail(Canvas canvas) {
@@ -128,7 +148,7 @@ class ModulesMapPathPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = const Color(0x182F4F3E)
+        ..color = ModulesMapPalette.routeShadow
         ..style = PaintingStyle.stroke
         ..strokeWidth = 20
         ..strokeCap = StrokeCap.round
@@ -137,7 +157,7 @@ class ModulesMapPathPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = ModulePathPalette.pathEdge.withValues(alpha: 0.75)
+        ..color = ModulesMapPalette.foamSoft
         ..style = PaintingStyle.stroke
         ..strokeWidth = 14
         ..strokeCap = StrokeCap.round
@@ -146,7 +166,7 @@ class ModulesMapPathPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = ModulePathPalette.pathFill
+        ..color = ModulesMapPalette.foam.withValues(alpha: 0.72)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 9
         ..strokeCap = StrokeCap.round
@@ -158,8 +178,8 @@ class ModulesMapPathPainter extends CustomPainter {
       while (d < metric.length) {
         final pos = metric.getTangentForOffset(d)?.position;
         if (pos != null) {
-          canvas.drawCircle(pos, 3.6, Paint()..color = _pearlEdge);
-          canvas.drawCircle(pos, 2.4, Paint()..color = _pearl);
+          canvas.drawCircle(pos, 3.4, Paint()..color = ModulesMapPalette.oceanMid);
+          canvas.drawCircle(pos, 2.15, Paint()..color = ModulesMapPalette.foam);
         }
         d += 18;
       }

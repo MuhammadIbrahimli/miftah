@@ -15,6 +15,8 @@ _$GodNameImpl _$$GodNameImplFromJson(Map<String, dynamic> json) =>
       arabicText: json['arabic_text'] as String? ?? '',
       transliteration: json['transliteration'] as String? ?? '',
       translationRu: json['translation_ru'] as String? ?? '',
+      literalTranslationRu: json['literal_translation_ru'] as String? ?? '',
+      explanationRu: json['explanation_ru'] as String? ?? '',
       audioFile: json['audio_file'] as String? ?? '',
       translationAudioFile: json['translation_audio_file'] as String? ?? '',
     );
@@ -28,6 +30,8 @@ Map<String, dynamic> _$$GodNameImplToJson(_$GodNameImpl instance) =>
       'arabic_text': instance.arabicText,
       'transliteration': instance.transliteration,
       'translation_ru': instance.translationRu,
+      'literal_translation_ru': instance.literalTranslationRu,
+      'explanation_ru': instance.explanationRu,
       'audio_file': instance.audioFile,
       'translation_audio_file': instance.translationAudioFile,
     };

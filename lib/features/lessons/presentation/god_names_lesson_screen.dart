@@ -11,10 +11,11 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/module_colors.dart';
 import '../../../shared/widgets/error_view.dart';
-import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../shared/widgets/lesson_chrome.dart';
 import '../../../shared/widgets/lesson_text_scale.dart';
+import '../../../shared/widgets/skeletons/lesson_content_skeleton.dart';
 import '../../../theme/kids_ui.dart';
+import '../../progress/presentation/providers/progress.dart';
 import '../domain/models/god_name.dart';
 import '../domain/models/lesson.dart';
 import '../domain/models/quiz_question.dart';
@@ -23,25 +24,18 @@ import 'quiz_screen.dart';
 import 'widgets/listen_again_checkpoint.dart';
 import 'widgets/micro_quiz_prompt.dart';
 
-/// Акценты урока имён — тёплый фиолетовый.
 abstract final class _GodNamesLessonColors {
   static const Color accent = ModuleColors.godNamesAccent;
   static const Color accentSoft = ModuleColors.godNamesBg;
   static const Color accentBorder = ModuleColors.godNamesBorder;
-
-  /// Страница урока — следует активной палитре ребёнка.
   static Color get page => AppColors.background;
 }
 
 enum _AudioKind { original, translation }
 
 String _godNamesCountLabel(int count) {
-  if (count <= 0) {
-    return 'Нет имён';
-  }
-  if (count == 1) {
-    return '1 имя';
-  }
+  if (count <= 0) return 'Нет имён';
+  if (count == 1) return '1 имя';
   final mod10 = count % 10;
   final mod100 = count % 100;
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
@@ -50,40 +44,32 @@ String _godNamesCountLabel(int count) {
   return '$count имён';
 }
 
-/// Экран прохождения урока модуля «Имена Аллаха»: список карточек на одном экране.
-///
-/// У каждого имени — озвучка оригинала и перевода. Общая кнопка в шапке
-/// воспроизводит только оригиналы по очереди.
+/// Урок об Именах Аллаха как последовательность спокойных страниц книги.
 class GodNamesLessonScreen extends ConsumerStatefulWidget {
-  /// Создаёт экран для урока [lessonId] профиля [childId].
   const GodNamesLessonScreen({
     required this.childId,
     required this.lessonId,
     super.key,
   });
 
-  /// Идентификатор профиля ребёнка из маршрута.
   final String childId;
-
-  /// Идентификатор урока из маршрута.
   final String lessonId;
 
   @override
-  ConsumerState<GodNamesLessonScreen> createState() => _GodNamesLessonScreenState();
+  ConsumerState<GodNamesLessonScreen> createState() =>
+      _GodNamesLessonScreenState();
 }
 
 class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
-  final ScrollController _scrollController = ScrollController();
-  final Map<int, GlobalKey> _nameKeys = {};
+  final PageController _pageController = PageController();
+  final Set<int> _openedMeanings = <int>{};
   StreamSubscription<PlayerState>? _playerStateSub;
   StreamSubscription<int?>? _currentIndexSub;
 
-  /// Индексы имён в текущем плейлисте «прослушать всё».
   List<int> _playlistIndexes = const [];
-
+  int _currentPage = 0;
   int? _highlightedIndex;
-  int _maxReachedIndex = 0;
   String? _playingNameId;
   _AudioKind? _playingKind;
   String? _loadedSingleAudioUrl;
@@ -91,12 +77,6 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
   bool _isPlaying = false;
   bool _isSaving = false;
   bool _microActionDone = false;
-
-  void _markReached(int index) {
-    if (index > _maxReachedIndex) {
-      _maxReachedIndex = index;
-    }
-  }
 
   @override
   void initState() {
@@ -107,39 +87,28 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
           state.playing &&
           state.processingState != ProcessingState.completed &&
           state.processingState != ProcessingState.idle;
-      if (!mounted) {
-        return;
-      }
-      if (playing != _isPlaying) {
-        setState(() {
-          _isPlaying = playing;
-          if (!playing) {
-            _highlightedIndex = null;
-            _playingNameId = null;
-            _playingKind = null;
-            _isPlayingAll = false;
-            _playlistIndexes = const [];
-          }
-        });
-      }
+      if (!mounted || playing == _isPlaying) return;
+      setState(() {
+        _isPlaying = playing;
+        if (!playing) {
+          _playingNameId = null;
+          _playingKind = null;
+          _isPlayingAll = false;
+          _playlistIndexes = const [];
+        }
+      });
     });
     _currentIndexSub = _audioPlayer.currentIndexStream.listen((playlistIndex) {
-      if (!_isPlayingAll || playlistIndex == null || !mounted) {
-        return;
-      }
-      if (playlistIndex < 0 || playlistIndex >= _playlistIndexes.length) {
-        return;
-      }
+      if (!_isPlayingAll || playlistIndex == null || !mounted) return;
+      if (playlistIndex < 0 || playlistIndex >= _playlistIndexes.length) return;
       final nameIndex = _playlistIndexes[playlistIndex];
-      if (nameIndex != _highlightedIndex) {
-        setState(() {
-          _highlightedIndex = nameIndex;
-          _playingNameId = null;
-          _playingKind = _AudioKind.original;
-          _markReached(nameIndex);
-        });
-        _scrollToName(nameIndex);
-      }
+      if (nameIndex == _highlightedIndex) return;
+      setState(() {
+        _highlightedIndex = nameIndex;
+        _playingNameId = null;
+        _playingKind = _AudioKind.original;
+      });
+      _goToPage(nameIndex);
     });
   }
 
@@ -147,41 +116,28 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
   void dispose() {
     _playerStateSub?.cancel();
     _currentIndexSub?.cancel();
-    _scrollController.dispose();
+    _pageController.dispose();
     _audioPlayer.dispose();
     super.dispose();
   }
 
-  GlobalKey _keyForName(int index) {
-    return _nameKeys.putIfAbsent(index, GlobalKey.new);
-  }
-
-  /// Прокручивает список так, чтобы имён [index] был виден.
-  void _scrollToName(int index) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _nameKeys[index]?.currentContext;
-      if (context == null || !mounted) {
-        return;
-      }
-      Scrollable.ensureVisible(
-        context,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOut,
-        alignment: 0.2,
-      );
-    });
+  void _goToPage(int page) {
+    if (!_pageController.hasClients) return;
+    _pageController.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOutCubic,
+    );
   }
 
   Future<AudioSource> _sourceFor(String audioFile) {
     return ref.read(lessonAudioCacheProvider).sourceFor(audioFile);
   }
 
-  String _fileFor(GodName name, _AudioKind kind) {
-    return switch (kind) {
-      _AudioKind.original => name.audioFile,
-      _AudioKind.translation => name.translationAudioFile,
-    };
-  }
+  String _fileFor(GodName name, _AudioKind kind) => switch (kind) {
+    _AudioKind.original => name.audioFile,
+    _AudioKind.translation => name.translationAudioFile,
+  };
 
   Future<void> _toggleNameAudio(
     GodName name,
@@ -189,28 +145,21 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
     _AudioKind kind,
   ) async {
     final audioFile = _fileFor(name, kind);
-    if (audioFile.isEmpty) {
-      return;
-    }
-
-    if (_playingNameId == name.id &&
-        _playingKind == kind &&
-        !_isPlayingAll) {
+    if (audioFile.isEmpty) return;
+    if (_playingNameId == name.id && _playingKind == kind && !_isPlayingAll) {
       await _stopAudio();
       return;
     }
-
     try {
       await _audioPlayer.stop();
+      if (!mounted) return;
       setState(() {
         _playingNameId = name.id;
         _playingKind = kind;
         _highlightedIndex = index;
         _isPlayingAll = false;
         _playlistIndexes = const [];
-        _markReached(index);
       });
-      _scrollToName(index);
       final audioUrl = LessonAudioCache.resolveUrl(audioFile);
       if (_loadedSingleAudioUrl != audioUrl) {
         await _audioPlayer.setAudioSource(await _sourceFor(audioFile));
@@ -220,9 +169,7 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
       }
       await _audioPlayer.play();
     } on Exception {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       setState(() {
         _playingNameId = null;
         _playingKind = null;
@@ -239,40 +186,33 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
       await _stopAudio();
       return;
     }
-
-    final withAudio = <({int index, GodName name})>[];
-    for (var i = 0; i < names.length; i++) {
-      if (names[i].audioFile.isNotEmpty) {
-        withAudio.add((index: i, name: names[i]));
-      }
-    }
-    if (withAudio.isEmpty) {
-      return;
-    }
-
+    final withAudio = <({int index, GodName name})>[
+      for (var i = 0; i < names.length; i++)
+        if (names[i].audioFile.isNotEmpty) (index: i, name: names[i]),
+    ];
+    if (withAudio.isEmpty) return;
     try {
       await _audioPlayer.stop();
+      if (!mounted) return;
       setState(() {
         _isPlayingAll = true;
         _playingNameId = null;
         _playingKind = _AudioKind.original;
         _highlightedIndex = withAudio.first.index;
         _playlistIndexes = withAudio.map((entry) => entry.index).toList();
-        _markReached(withAudio.first.index);
       });
-      _scrollToName(withAudio.first.index);
+      _goToPage(withAudio.first.index);
       _loadedSingleAudioUrl = null;
-      final playlist = <AudioSource>[
-        for (final entry in withAudio) await _sourceFor(entry.name.audioFile),
-      ];
       await _audioPlayer.setAudioSource(
-        ConcatenatingAudioSource(children: playlist),
+        ConcatenatingAudioSource(
+          children: [
+            for (final entry in withAudio) await _sourceFor(entry.name.audioFile),
+          ],
+        ),
       );
       await _audioPlayer.play();
     } on Exception {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       setState(() {
         _isPlayingAll = false;
         _highlightedIndex = null;
@@ -286,30 +226,23 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
 
   Future<void> _stopAudio() async {
     await _audioPlayer.stop();
-    if (mounted) {
-      setState(() {
-        _isPlaying = false;
-        _isPlayingAll = false;
-        _playingNameId = null;
-        _playingKind = null;
-        _highlightedIndex = null;
-        _playlistIndexes = const [];
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _isPlaying = false;
+      _isPlayingAll = false;
+      _playingNameId = null;
+      _playingKind = null;
+      _highlightedIndex = null;
+      _playlistIndexes = const [];
+    });
   }
 
-  /// Завершает урок: опционально показывает квиз и сохраняет прогресс.
   Future<void> _completeLesson(Lesson lesson) async {
-    if (_isSaving) {
-      return;
-    }
-
+    if (_isSaving) return;
     setState(() => _isSaving = true);
     try {
       await _audioPlayer.stop();
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       final questions = lesson.content.quizQuestions ?? const <QuizQuestion>[];
       final micro = _firstPlayableQuiz(lesson);
       final endQuestions = micro != null && _microActionDone
@@ -326,25 +259,18 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
         lessonTitle: lesson.title,
       );
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(ErrorMessageMapper.map(error))));
     } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   QuizQuestion? _firstPlayableQuiz(Lesson lesson) {
-    final questions = lesson.content.quizQuestions ?? const <QuizQuestion>[];
-    for (final q in questions) {
-      if (q.isPlayable && !q.isDragMatch) {
-        return q;
-      }
+    for (final question in lesson.content.quizQuestions ?? const <QuizQuestion>[]) {
+      if (question.isPlayable && !question.isDragMatch) return question;
     }
     return null;
   }
@@ -352,10 +278,16 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
   @override
   Widget build(BuildContext context) {
     final lessonAsync = ref.watch(lessonDetailProvider(widget.lessonId));
-
+    final progressAsync = ref.watch(progressProvider(widget.childId));
+    final isFirstPass = progressAsync.maybeWhen(
+      data: (progress) => !progress.any(
+        (entry) => entry.lessonId == widget.lessonId && entry.completed,
+      ),
+      orElse: () => true,
+    );
     return LessonTextScale(
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: _GodNamesLessonColors.page,
         body: lessonAsync.when(
           loading: () => const LessonContentSkeleton(),
           error: (error, _) => ErrorView(
@@ -366,20 +298,25 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
           ),
           data: (lesson) {
             final names = lesson.content.godNames ?? const <GodName>[];
-            final hasPlaylist = names.any((d) => d.audioFile.isNotEmpty);
-            final microQuiz = _firstPlayableQuiz(lesson);
-
+            final hasPlaylist = names.any((name) => name.audioFile.isNotEmpty);
+            final visibleStep = _currentPage >= names.length
+                ? names.length
+                : _currentPage + 1;
             return Column(
               children: [
                 LessonTopBar(
-                  title: lesson.title.isNotEmpty ? lesson.title : 'Имена Аллаха',
-                  subtitle: _godNamesCountLabel(names.length),
+                  title: lesson.title.isEmpty ? 'Имена Аллаха' : lesson.title,
+                  subtitle: names.isEmpty
+                      ? 'Нет имён'
+                      : _currentPage >= names.length
+                      ? 'Разворот главы'
+                      : 'Страница $visibleStep из ${names.length}',
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (names.isNotEmpty)
                         KidsStepProgress(
-                          current: _maxReachedIndex + 1,
+                          current: visibleStep,
                           total: names.length,
                           width: 72,
                           height: 11,
@@ -396,43 +333,51 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
                           icon: Icons.play_arrow_rounded,
                           onPressed: () => _togglePlayAll(names),
                         ),
-                      ] else ...[
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 22,
-                          color: _GodNamesLessonColors.accent,
-                        ),
                       ],
                     ],
                   ),
                 ),
                 Expanded(
-                  child: _GodNamesLessonBody(
-                    lesson: lesson,
-                    scrollController: _scrollController,
-                    nameKeyBuilder: _keyForName,
-                    highlightedIndex: _highlightedIndex,
-                    playingNameId: _playingNameId,
-                    playingKind: _playingKind,
+                  child: names.isEmpty
+                      ? const Center(child: _GodNamesEmptyState())
+                      : _GodNamesBook(
+                          names: names,
+                          pageController: _pageController,
+                          lockPageTurns: isFirstPass,
+                          openedMeanings: _openedMeanings,
+                          highlightedIndex: _highlightedIndex,
+                          playingNameId: _playingNameId,
+                          playingKind: _playingKind,
+                          isPlayingAll: _isPlayingAll,
+                          microQuiz: _firstPlayableQuiz(lesson),
+                          microActionDone: _microActionDone,
+                          onPageChanged: (page) {
+                            setState(() {
+                              _currentPage = page;
+                            });
+                          },
+                          onRevealMeaning: (index) {
+                            setState(() => _openedMeanings.add(index));
+                          },
+                          onToggleName: _toggleNameAudio,
+                          onPlayAgain: () => unawaited(_togglePlayAll(names)),
+                          onMicroActionCompleted: () {
+                            setState(() => _microActionDone = true);
+                          },
+                        ),
+                ),
+                if (names.isNotEmpty)
+                  _GodNamesBottomAction(
+                    isRecap: _currentPage >= names.length,
                     isSaving: _isSaving,
-                    isPlayingAll: _isPlayingAll,
-                    microActionDone: _microActionDone,
-                    microQuiz: microQuiz,
-                    onToggleName: (name, index, kind) =>
-                        _toggleNameAudio(name, index, kind),
-                    onPlayAgain: () {
-                      if (names.isEmpty) {
-                        return;
-                      }
-                      unawaited(_togglePlayAll(names));
-                    },
-                    onMicroActionCompleted: () {
-                      setState(() => _microActionDone = true);
-                    },
+                    isReadyToComplete: _microActionDone,
+                    isNextLocked:
+                        isFirstPass &&
+                        _currentPage < names.length &&
+                        !_openedMeanings.contains(_currentPage),
+                    onNext: () => _goToPage(_currentPage + 1),
                     onComplete: () => _completeLesson(lesson),
                   ),
-                ),
               ],
             );
           },
@@ -442,377 +387,302 @@ class _GodNamesLessonScreenState extends ConsumerState<GodNamesLessonScreen> {
   }
 }
 
-class _GodNamesLessonBody extends StatelessWidget {
-  const _GodNamesLessonBody({
-    required this.lesson,
-    required this.scrollController,
-    required this.nameKeyBuilder,
+class _GodNamesBook extends StatelessWidget {
+  const _GodNamesBook({
+    required this.names,
+    required this.pageController,
+    required this.lockPageTurns,
+    required this.openedMeanings,
     required this.highlightedIndex,
     required this.playingNameId,
     required this.playingKind,
-    required this.isSaving,
     required this.isPlayingAll,
-    required this.microActionDone,
     required this.microQuiz,
+    required this.microActionDone,
+    required this.onPageChanged,
+    required this.onRevealMeaning,
     required this.onToggleName,
     required this.onPlayAgain,
     required this.onMicroActionCompleted,
-    required this.onComplete,
   });
 
-  final Lesson lesson;
-  final ScrollController scrollController;
-  final GlobalKey Function(int index) nameKeyBuilder;
+  final List<GodName> names;
+  final PageController pageController;
+  final bool lockPageTurns;
+  final Set<int> openedMeanings;
   final int? highlightedIndex;
   final String? playingNameId;
   final _AudioKind? playingKind;
-  final bool isSaving;
   final bool isPlayingAll;
-  final bool microActionDone;
   final QuizQuestion? microQuiz;
+  final bool microActionDone;
+  final ValueChanged<int> onPageChanged;
+  final ValueChanged<int> onRevealMeaning;
   final void Function(GodName name, int index, _AudioKind kind) onToggleName;
   final VoidCallback onPlayAgain;
   final VoidCallback onMicroActionCompleted;
-  final VoidCallback onComplete;
 
   @override
   Widget build(BuildContext context) {
-    final names = lesson.content.godNames ?? const <GodName>[];
-
-    if (names.isEmpty) {
-      return Center(
-        child: Text(
-          'В этом уроке пока нет имён',
-          style: TextStyle(
-            fontFamily: 'Fredoka',
-            fontSize: 16,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      );
-    }
-
-    final hasAudio = names.any((d) => d.audioFile.isNotEmpty);
-
     return ColoredBox(
-      color: _GodNamesLessonColors.page.withValues(alpha: 0.55),
+      color: _GodNamesLessonColors.accentSoft.withValues(alpha: 0.28),
+      child: PageView.builder(
+        key: const ValueKey('god-names-pages'),
+        controller: pageController,
+        physics: lockPageTurns
+            ? const NeverScrollableScrollPhysics()
+            : const PageScrollPhysics(),
+        itemCount: names.length + 1,
+        onPageChanged: onPageChanged,
+        itemBuilder: (context, index) {
+          if (index == names.length) {
+            return _GodNamesRecapPage(
+              names: names,
+              microQuiz: microQuiz,
+              microActionDone: microActionDone,
+              hasAudio: names.any((name) => name.audioFile.isNotEmpty),
+              onPlayAgain: onPlayAgain,
+              onMicroActionCompleted: onMicroActionCompleted,
+            );
+          }
+          final name = names[index];
+          return _GodNamePage(
+            index: index,
+            total: names.length,
+            name: name,
+            meaningOpened: openedMeanings.contains(index),
+            isOriginalPlaying:
+                (playingNameId == name.id &&
+                    playingKind == _AudioKind.original) ||
+                (isPlayingAll && highlightedIndex == index),
+            isTranslationPlaying:
+                playingNameId == name.id && playingKind == _AudioKind.translation,
+            onRevealMeaning: () => onRevealMeaning(index),
+            onToggleOriginal: name.audioFile.isEmpty
+                ? null
+                : () => onToggleName(name, index, _AudioKind.original),
+            onToggleTranslation: name.translationAudioFile.isEmpty
+                ? null
+                : () => onToggleName(name, index, _AudioKind.translation),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _GodNamePage extends StatelessWidget {
+  const _GodNamePage({
+    required this.index,
+    required this.total,
+    required this.name,
+    required this.meaningOpened,
+    required this.isOriginalPlaying,
+    required this.isTranslationPlaying,
+    required this.onRevealMeaning,
+    required this.onToggleOriginal,
+    required this.onToggleTranslation,
+  });
+
+  final int index;
+  final int total;
+  final GodName name;
+  final bool meaningOpened;
+  final bool isOriginalPlaying;
+  final bool isTranslationPlaying;
+  final VoidCallback onRevealMeaning;
+  final VoidCallback? onToggleOriginal;
+  final VoidCallback? onToggleTranslation;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: ValueKey('god-name-page-${name.id}'),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: ListView.separated(
-              controller: scrollController,
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
-              itemCount: names.length + 2,
-              separatorBuilder: (_, index) =>
-                  SizedBox(height: index == 0 ? 16 : 14),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return const _GodNamesIntroCard();
-                }
-                if (index == names.length + 1) {
-                  if (microActionDone) {
-                    return const SizedBox.shrink();
-                  }
-                  if (microQuiz != null) {
-                    return MicroQuizPrompt(
-                      question: microQuiz!,
-                      title: 'О чём это',
-                      onCompleted: onMicroActionCompleted,
-                    );
-                  }
-                  return ListenAgainCheckpoint(
-                    hasAudio: hasAudio,
-                    onPlayAgain: onPlayAgain,
-                    onCompleted: onMicroActionCompleted,
-                  );
-                }
-                final nameIndex = index - 1;
-                final name = names[nameIndex];
-                final isOriginalPlaying =
-                    (playingNameId == name.id &&
-                        playingKind == _AudioKind.original) ||
-                    (isPlayingAll && highlightedIndex == nameIndex);
-                final isTranslationPlaying =
-                    playingNameId == name.id &&
-                    playingKind == _AudioKind.translation;
-                return KeyedSubtree(
-                  key: nameKeyBuilder(nameIndex),
-                  child: _GodNameTile(
-                    index: nameIndex,
-                    name: name,
-                    isHighlighted: highlightedIndex == nameIndex,
-                    isOriginalPlaying: isOriginalPlaying,
-                    isTranslationPlaying: isTranslationPlaying,
-                    onToggleOriginal: name.audioFile.isEmpty
-                        ? null
-                        : () => onToggleName(
-                            name,
-                            nameIndex,
-                            _AudioKind.original,
-                          ),
-                    onToggleTranslation: name.translationAudioFile.isEmpty
-                        ? null
-                        : () => onToggleName(
-                            name,
-                            nameIndex,
-                            _AudioKind.translation,
-                          ),
-                  ),
-                );
-              },
-            ),
+          _GodNamesScene(index: index),
+          const SizedBox(height: 18),
+          _GodNamePaper(
+            index: index,
+            total: total,
+            name: name,
+            meaningOpened: meaningOpened,
+            isOriginalPlaying: isOriginalPlaying,
+            isTranslationPlaying: isTranslationPlaying,
+            onRevealMeaning: onRevealMeaning,
+            onToggleOriginal: onToggleOriginal,
+            onToggleTranslation: onToggleTranslation,
           ),
-          LessonBottomAction(
-            label: 'Страница прочитана',
-            onPressed: isSaving || !microActionDone ? null : onComplete,
-            isLoading: isSaving,
-            accentColor: _GodNamesLessonColors.accent,
-          ),
+          const SizedBox(height: 16),
+          const _GentleRepeatHint(),
         ],
       ),
     );
   }
 }
 
-class _GodNamesIntroCard extends StatelessWidget {
-  const _GodNamesIntroCard();
+class _GodNamesScene extends StatelessWidget {
+  const _GodNamesScene({required this.index});
+
+  final int index;
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Иллюстрация страницы книги',
+      image: true,
+      child: SizedBox(
+        height: 150,
+        child: CustomPaint(
+          painter: _GodNamesScenePainter(index),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Container(
+              margin: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.surface.withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                'Открываем страницу',
+                style: kidsUiTextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GodNamePaper extends StatelessWidget {
+  const _GodNamePaper({
+    required this.index,
+    required this.total,
+    required this.name,
+    required this.meaningOpened,
+    required this.isOriginalPlaying,
+    required this.isTranslationPlaying,
+    required this.onRevealMeaning,
+    required this.onToggleOriginal,
+    required this.onToggleTranslation,
+  });
+
+  final int index;
+  final int total;
+  final GodName name;
+  final bool meaningOpened;
+  final bool isOriginalPlaying;
+  final bool isTranslationPlaying;
+  final VoidCallback onRevealMeaning;
+  final VoidCallback? onToggleOriginal;
+  final VoidCallback? onToggleTranslation;
+
+  @override
+  Widget build(BuildContext context) {
+    final literalTranslation = name.literalTranslationRu.isNotEmpty
+        ? name.literalTranslationRu
+        : name.translationRu;
+    final explanation = name.explanationRu.isEmpty
+        ? 'Объяснение для этой страницы появится после проверки редактором.'
+        : name.explanationRu;
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       decoration: BoxDecoration(
         color: _GodNamesLessonColors.page,
         borderRadius: BorderRadius.circular(AppRadius.kidsCard),
         border: Border.all(color: _GodNamesLessonColors.accentBorder),
         boxShadow: [
           BoxShadow(
-            color: _GodNamesLessonColors.accent.withValues(alpha: 0.1),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: _GodNamesLessonColors.accent.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: Column(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: _GodNamesLessonColors.accentSoft,
-              border: Border.all(color: _GodNamesLessonColors.accentBorder),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 19, 22, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'ИМЯ ${index + 1} ИЗ $total',
+              style: kidsUiTextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: _GodNamesLessonColors.accent,
+              ).copyWith(letterSpacing: 1.05),
             ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 28,
-              color: _GodNamesLessonColors.accent.withValues(alpha: 0.9),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Имена Аллаха',
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Слушай арабское имя и перевод, повторяй и запоминай',
-            style: kidsUiTextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GodNameTile extends StatelessWidget {
-  const _GodNameTile({
-    required this.index,
-    required this.name,
-    required this.isHighlighted,
-    required this.isOriginalPlaying,
-    required this.isTranslationPlaying,
-    required this.onToggleOriginal,
-    required this.onToggleTranslation,
-  });
-
-  final int index;
-  final GodName name;
-  final bool isHighlighted;
-  final bool isOriginalPlaying;
-  final bool isTranslationPlaying;
-  final VoidCallback? onToggleOriginal;
-  final VoidCallback? onToggleTranslation;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      padding: const EdgeInsets.fromLTRB(18, 20, 16, 20),
-      decoration: BoxDecoration(
-        color: isHighlighted
-            ? _GodNamesLessonColors.accentSoft
-            : _GodNamesLessonColors.page,
-        borderRadius: BorderRadius.circular(AppRadius.kidsCard),
-        border: Border.all(
-          color: isHighlighted
-              ? _GodNamesLessonColors.accentBorder
-              : _GodNamesLessonColors.accentBorder.withValues(alpha: 0.55),
-          width: isHighlighted ? 2 : 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: _GodNamesLessonColors.accent.withValues(
-              alpha: isHighlighted ? 0.12 : 0.06,
-            ),
-            blurRadius: isHighlighted ? 18 : 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: isHighlighted
-                      ? _GodNamesLessonColors.accent
-                      : _GodNamesLessonColors.accentSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  border: Border.all(
-                    color: isHighlighted
-                        ? _GodNamesLessonColors.accent
-                        : _GodNamesLessonColors.accentBorder,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '${index + 1}',
-                  style: TextStyle(
-                    fontFamily: 'Fredoka',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: isHighlighted
-                        ? AppColors.surface
-                        : _GodNamesLessonColors.accent,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: name.title.isNotEmpty
-                    ? Text(
-                        name.title,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              _GodNameAudioButton(
-                key: ValueKey('god-name-audio-${name.id}'),
-                isPlaying: isOriginalPlaying,
-                onPressed: onToggleOriginal,
+            if (name.arabicText.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                name.arabicText,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.rtl,
+                style: arabicTextStyle(
+                  fontSize: 42,
+                  color: _GodNamesLessonColors.accent,
+                ).copyWith(height: 1.45),
               ),
             ],
-          ),
-          if (name.arabicText.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              name.arabicText,
-              style: arabicTextStyle(
-                fontSize: 24,
-                color: _GodNamesLessonColors.accent,
-              ).copyWith(height: 1.95),
-              textAlign: TextAlign.right,
-              textDirection: TextDirection.rtl,
+            if (name.title.isNotEmpty) ...[
+              const SizedBox(height: 7),
+              Text(
+                name.title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 25,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+            if (literalTranslation.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                literalTranslation,
+                textAlign: TextAlign.center,
+                style: kidsUiTextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+            const SizedBox(height: 21),
+            _NameAudioButton(
+              key: ValueKey('god-name-audio-${name.id}'),
+              isPlaying: isOriginalPlaying,
+              onPressed: onToggleOriginal,
             ),
-          ],
-          if (name.transliteration.isNotEmpty ||
-              name.translationRu.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Container(
-              height: 1,
-              color: _GodNamesLessonColors.accentBorder.withValues(alpha: 0.45),
-            ),
-          ],
-          if (name.transliteration.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(
-              name.transliteration,
-              style: TextStyle(
-                fontFamily: 'Fredoka',
-                fontSize: 14,
-                fontStyle: FontStyle.italic,
-                color: AppColors.textSecondary,
-                height: 1.5,
+            const SizedBox(height: 18),
+            _MeaningReveal(
+              key: ValueKey('god-name-meaning-${name.id}'),
+              meaningOpened: meaningOpened,
+              meaning: explanation,
+              isTranslationPlaying: isTranslationPlaying,
+              onRevealMeaning: onRevealMeaning,
+              onToggleTranslation: onToggleTranslation,
+              translationAudioKey: ValueKey(
+                'god-name-translation-audio-${name.id}',
               ),
             ),
           ],
-          if (name.translationRu.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    name.translationRu,
-                    style: TextStyle(
-                      fontFamily: 'Fredoka',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                      height: 1.55,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _GodNameAudioButton(
-                  key: ValueKey('god-name-translation-audio-${name.id}'),
-                  isPlaying: isTranslationPlaying,
-                  onPressed: onToggleTranslation,
-                ),
-              ],
-            ),
-          ] else if (onToggleTranslation != null) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: _GodNameAudioButton(
-                key: ValueKey('god-name-translation-audio-${name.id}'),
-                isPlaying: isTranslationPlaying,
-                onPressed: onToggleTranslation,
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _GodNameAudioButton extends StatelessWidget {
-  const _GodNameAudioButton({
+class _NameAudioButton extends StatelessWidget {
+  const _NameAudioButton({
     required this.isPlaying,
     required this.onPressed,
     super.key,
@@ -824,30 +694,550 @@ class _GodNameAudioButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    return Material(
-      color: !enabled
-          ? AppColors.inputFill
-          : isPlaying
-          ? AppColors.secondary
-          : _GodNamesLessonColors.accentSoft,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onPressed,
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(
-            isPlaying ? Icons.stop_rounded : Icons.volume_up_rounded,
-            size: 18,
-            color: !enabled
-                ? AppColors.letterLocked
-                : isPlaying
-                ? AppColors.primary
-                : _GodNamesLessonColors.accent,
+    return Semantics(
+      button: true,
+      label: isPlaying ? 'Остановить аудио имени' : 'Слушать имя',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(AppRadius.kidsCard),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            height: 64,
+            decoration: BoxDecoration(
+              color: !enabled
+                  ? AppColors.inputFill
+                  : isPlaying
+                  ? _GodNamesLessonColors.accent
+                  : _GodNamesLessonColors.accentSoft,
+              borderRadius: BorderRadius.circular(AppRadius.kidsCard),
+              border: Border.all(
+                color: isPlaying
+                    ? _GodNamesLessonColors.accent
+                    : _GodNamesLessonColors.accentBorder,
+                width: 1.4,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  isPlaying ? Icons.stop_rounded : Icons.volume_up_rounded,
+                  color: !enabled
+                      ? AppColors.letterLocked
+                      : isPlaying
+                      ? AppColors.surface
+                      : _GodNamesLessonColors.accent,
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  !enabled
+                      ? 'Аудио появится позже'
+                      : isPlaying
+                      ? 'Остановить'
+                      : 'Слушать имя',
+                  style: kidsUiTextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: !enabled
+                        ? AppColors.textSecondary
+                        : isPlaying
+                        ? AppColors.surface
+                        : _GodNamesLessonColors.accent,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+class _MeaningReveal extends StatelessWidget {
+  const _MeaningReveal({
+    required this.meaningOpened,
+    required this.meaning,
+    required this.isTranslationPlaying,
+    required this.onRevealMeaning,
+    required this.onToggleTranslation,
+    required this.translationAudioKey,
+    super.key,
+  });
+
+  final bool meaningOpened;
+  final String meaning;
+  final bool isTranslationPlaying;
+  final VoidCallback onRevealMeaning;
+  final VoidCallback? onToggleTranslation;
+  final Key translationAudioKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedCrossFade(
+      duration: const Duration(milliseconds: 250),
+      crossFadeState: meaningOpened
+          ? CrossFadeState.showSecond
+          : CrossFadeState.showFirst,
+      firstChild: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onRevealMeaning,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
+            decoration: BoxDecoration(
+              color: AppColors.inputFill,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: _GodNamesLessonColors.accentBorder.withValues(alpha: 0.75),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.menu_book_rounded, color: _GodNamesLessonColors.accent),
+                const SizedBox(width: 9),
+                Text(
+                  'Открыть объяснение',
+                  style: kidsUiTextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: _GodNamesLessonColors.accent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      secondChild: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(17, 15, 13, 14),
+        decoration: BoxDecoration(
+          color: _GodNamesLessonColors.accentSoft.withValues(alpha: 0.62),
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: _GodNamesLessonColors.accentBorder),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.auto_stories_rounded, size: 20, color: _GodNamesLessonColors.accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Объяснение',
+                    style: kidsUiTextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: _GodNamesLessonColors.accent,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    meaning,
+                    style: kidsUiTextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (onToggleTranslation != null)
+              _SmallAudioButton(
+                key: translationAudioKey,
+                isPlaying: isTranslationPlaying,
+                onPressed: onToggleTranslation,
+                semanticLabel: 'Слушать значение',
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SmallAudioButton extends StatelessWidget {
+  const _SmallAudioButton({
+    required this.isPlaying,
+    required this.onPressed,
+    required this.semanticLabel,
+    super.key,
+  });
+
+  final bool isPlaying;
+  final VoidCallback? onPressed;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: isPlaying
+            ? _GodNamesLessonColors.accent
+            : _GodNamesLessonColors.page,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(
+              isPlaying ? Icons.stop_rounded : Icons.volume_up_rounded,
+              size: 20,
+              color: isPlaying ? AppColors.surface : _GodNamesLessonColors.accent,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GentleRepeatHint extends StatelessWidget {
+  const _GentleRepeatHint();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.favorite_outline_rounded, size: 18, color: AppColors.textSecondary),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            'Повтори имя вслух столько раз, сколько захочешь.',
+            style: kidsUiTextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GodNamesRecapPage extends StatelessWidget {
+  const _GodNamesRecapPage({
+    required this.names,
+    required this.microQuiz,
+    required this.microActionDone,
+    required this.hasAudio,
+    required this.onPlayAgain,
+    required this.onMicroActionCompleted,
+  });
+
+  final List<GodName> names;
+  final QuizQuestion? microQuiz;
+  final bool microActionDone;
+  final bool hasAudio;
+  final VoidCallback onPlayAgain;
+  final VoidCallback onMicroActionCompleted;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: const ValueKey('god-names-recap-page'),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _GodNamesScene(index: 99),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(21),
+            decoration: BoxDecoration(
+              color: _GodNamesLessonColors.page,
+              borderRadius: BorderRadius.circular(AppRadius.kidsCard),
+              border: Border.all(color: _GodNamesLessonColors.accentBorder),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  'Разворот главы',
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Ты открыл${names.length == 1 ? '' : ' все'} ${_godNamesCountLabel(names.length)}.',
+                  textAlign: TextAlign.center,
+                  style: kidsUiTextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                for (var i = 0; i < names.length; i++) ...[
+                  _RecapNameRow(index: i, name: names[i]),
+                  if (i != names.length - 1) const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          if (!microActionDone)
+            microQuiz != null
+                ? MicroQuizPrompt(
+                    question: microQuiz!,
+                    title: 'Вспомни страницу',
+                    onCompleted: onMicroActionCompleted,
+                  )
+                : ListenAgainCheckpoint(
+                    hasAudio: hasAudio,
+                    onPlayAgain: onPlayAgain,
+                    onCompleted: onMicroActionCompleted,
+                  )
+          else
+            _ChapterOpenedCard(count: names.length),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecapNameRow extends StatelessWidget {
+  const _RecapNameRow({required this.index, required this.name});
+
+  final int index;
+  final GodName name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: _GodNamesLessonColors.accentSoft.withValues(alpha: 0.48),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 27,
+            height: 27,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: _GodNamesLessonColors.accent,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '${index + 1}',
+              style: kidsUiTextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: AppColors.surface,
+              ),
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name.title,
+                  style: kidsUiTextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                if (name.translationRu.isNotEmpty)
+                  Text(
+                    name.translationRu,
+                    style: kidsUiTextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (name.arabicText.isNotEmpty)
+            Text(
+              name.arabicText,
+              textDirection: TextDirection.rtl,
+              style: arabicTextStyle(
+                fontSize: 20,
+                color: _GodNamesLessonColors.accent,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChapterOpenedCard extends StatelessWidget {
+  const _ChapterOpenedCard({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: _GodNamesLessonColors.accentSoft,
+        borderRadius: BorderRadius.circular(AppRadius.kidsCard),
+        border: Border.all(color: _GodNamesLessonColors.accentBorder),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.menu_book_rounded, color: _GodNamesLessonColors.accent, size: 31),
+          const SizedBox(height: 7),
+          Text(
+            'Глава готова',
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Эти ${_godNamesCountLabel(count)} останутся на страницах твоей Книги.',
+            textAlign: TextAlign.center,
+            style: kidsUiTextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GodNamesBottomAction extends StatelessWidget {
+  const _GodNamesBottomAction({
+    required this.isRecap,
+    required this.isSaving,
+    required this.isReadyToComplete,
+    required this.isNextLocked,
+    required this.onNext,
+    required this.onComplete,
+  });
+
+  final bool isRecap;
+  final bool isSaving;
+  final bool isReadyToComplete;
+  final bool isNextLocked;
+  final VoidCallback onNext;
+  final VoidCallback onComplete;
+
+  @override
+  Widget build(BuildContext context) {
+    return LessonBottomAction(
+      label: isRecap
+          ? 'Завершить главу'
+          : isNextLocked
+          ? 'Открой объяснение, чтобы продолжить'
+          : 'Следующая страница',
+      onPressed: isRecap
+          ? isSaving || !isReadyToComplete
+                ? null
+                : onComplete
+          : isNextLocked
+          ? null
+          : onNext,
+      isLoading: isSaving,
+      accentColor: _GodNamesLessonColors.accent,
+    );
+  }
+}
+
+class _GodNamesEmptyState extends StatelessWidget {
+  const _GodNamesEmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(28),
+      child: Text(
+        'В этом уроке пока нет имён',
+        textAlign: TextAlign.center,
+        style: kidsUiTextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+class _GodNamesScenePainter extends CustomPainter {
+  const _GodNamesScenePainter(this.index);
+
+  final int index;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = Radius.circular(AppRadius.kidsCard);
+    final bounds = Offset.zero & size;
+    canvas.clipRRect(RRect.fromRectAndRadius(bounds, radius));
+    canvas.drawRect(bounds, Paint()..color = _GodNamesLessonColors.accentSoft);
+
+    final hill = Paint()..color = _GodNamesLessonColors.accent.withValues(alpha: 0.14);
+    final hillPath = Path()
+      ..moveTo(0, size.height * .74)
+      ..quadraticBezierTo(size.width * .26, size.height * .54, size.width * .53, size.height * .77)
+      ..quadraticBezierTo(size.width * .78, size.height * .94, size.width, size.height * .64)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(hillPath, hill);
+
+    final stem = Paint()
+      ..color = AppColors.primary.withValues(alpha: 0.55)
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    final leaf = Paint()..color = AppColors.primary.withValues(alpha: 0.26);
+    final leftX = 34.0 + (index % 3) * 7;
+    canvas.drawLine(Offset(leftX, size.height), Offset(leftX + 10, 55), stem);
+    canvas.drawOval(Rect.fromCenter(center: Offset(leftX - 2, 68), width: 26, height: 15), leaf);
+    canvas.drawOval(Rect.fromCenter(center: Offset(leftX + 20, 82), width: 26, height: 15), leaf);
+
+    final bookRect = Rect.fromCenter(
+      center: Offset(size.width * .67, size.height * .71),
+      width: 118,
+      height: 52,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bookRect, const Radius.circular(10)),
+      Paint()..color = AppColors.surface.withValues(alpha: 0.92),
+    );
+    final line = Paint()
+      ..color = _GodNamesLessonColors.accentBorder
+      ..strokeWidth = 1.4;
+    canvas.drawLine(Offset(bookRect.center.dx, bookRect.top + 7), Offset(bookRect.center.dx, bookRect.bottom - 7), line);
+    canvas.drawLine(Offset(bookRect.left + 13, bookRect.top + 16), Offset(bookRect.center.dx - 10, bookRect.top + 16), line);
+    canvas.drawLine(Offset(bookRect.center.dx + 10, bookRect.top + 16), Offset(bookRect.right - 13, bookRect.top + 16), line);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GodNamesScenePainter oldDelegate) {
+    return oldDelegate.index != index;
   }
 }

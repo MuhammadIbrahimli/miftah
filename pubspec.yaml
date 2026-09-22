@@ -37,15 +37,6 @@ dependencies:
   # Audio playback
   just_audio: ^0.9.42
 
-  # On-device Whisper (ggml / whisper.cpp)
-  whisper_cpp_flutter_plus: ^0.4.1
-
-  # Microphone recording (16 kHz WAV for Whisper)
-  record: ^6.1.2
-
-  # SHA-256 проверки скачанной модели
-  crypto: ^3.0.6
-
   # Local SQLite cache
   drift: 2.26.0
   drift_flutter: 0.2.4

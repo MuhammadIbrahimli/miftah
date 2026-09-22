@@ -30,7 +30,5 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Микрофон нужен, чтобы проверить, как ты читаешь аят. Аудио остаётся на устройстве.</string>
 </dict>
 </plist>
