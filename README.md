@@ -19,6 +19,14 @@ Miftah is an Islamic learning app designed to help children build a foundation i
 
 Parents can manage child profiles, review learning progress, set screen-time limits, configure reminders, and manage parental security settings. Each child has a separate learning journey and progress record.
 
+## Screenshots
+
+Captured from the actual Flutter widgets at a 420 × 900 mobile-sized viewport using synthetic test fixtures. The app interface is in Russian; the child and parent data shown here are examples, not real user accounts.
+
+| Learning dashboard | Arabic letter lesson | Parent dashboard |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/learning-dashboard.png" width="240" alt="Learning dashboard with daily goal and map"> | <img src="docs/screenshots/arabic-letter-lesson.png" width="240" alt="Interactive Arabic alphabet lesson"> | <img src="docs/screenshots/parent-dashboard.png" width="240" alt="Parent dashboard with progress and settings"> |
+
 ## Technology
 
 | Area | Implementation |
